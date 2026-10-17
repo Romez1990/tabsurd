@@ -3010,7 +3010,12 @@ components:
           type: number
           minimum: 0.0
           title: Played
-          description: Times the logarithm of the minutes played
+          description: Per minute played, while it is still close to a minute
+        slowdown_minutes:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Slowdown Minutes
+          description: About this many minutes later the played time grows slower
         share:
           type: number
           minimum: 0.0
@@ -3047,6 +3052,7 @@ components:
       - short_seek
       - loop
       - played
+      - slowdown_minutes
       - share
       - days
       - opens

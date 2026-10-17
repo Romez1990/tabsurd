@@ -1564,9 +1564,14 @@ export interface components {
             loop: number;
             /**
              * Played
-             * @description Times the logarithm of the minutes played
+             * @description Per minute played, while it is still close to a minute
              */
             played: number;
+            /**
+             * Slowdown Minutes
+             * @description About this many minutes later the played time grows slower
+             */
+            slowdown_minutes: number;
             /**
              * Share
              * @description Times the share of the video reached
