@@ -1172,6 +1172,32 @@ paths:
           description: Wrong category or name
       security:
       - HTTPBearer: []
+  /api/downloads/models/link:
+    post:
+      tags:
+      - downloads
+      summary: Link Model
+      description: Put the link of the channel into an existing model (downloader.md, section 4).
+      operationId: link_model
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelLinkRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '409':
+          description: The link already leads to another model; the detail names it
+        '422':
+          description: Not a model of the archive
+      security:
+      - HTTPBearer: []
   /api/downloads/folders:
     get:
       tags:
@@ -1815,6 +1841,536 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/observations:
+    post:
+      tags:
+      - watch
+      summary: Post Observations
+      description: Take a batch of observations of players; one with a number already taken is skipped.
+      operationId: post_observations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObservationsRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationsResponse'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/watch/videos/{video_id}/like:
+    put:
+      tags:
+      - watch
+      summary: Put Video Like
+      operationId: put_video_like
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Video Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LikeRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such video
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/channels/{channel_id}/like:
+    put:
+      tags:
+      - watch
+      summary: Put Channel Like
+      operationId: put_channel_like
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LikeRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such channel
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/videos:
+    get:
+      tags:
+      - watch
+      summary: Get Videos
+      description: The videos of the period with their scores, sorted, a page of them.
+      operationId: get_videos
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: group_kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/GroupKind'
+          - type: 'null'
+          description: 'With group_key: only the videos of the group'
+          title: Group Kind
+        description: 'With group_key: only the videos of the group'
+      - name: group_key
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Group Key
+      - name: sort
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/VideoSort'
+          default: interest
+      - name: descending
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+          title: Descending
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VideoReportModel'
+                title: Response Get Videos
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/groups:
+    get:
+      tags:
+      - watch
+      summary: Get Groups
+      description: Models, channels, tags or categories of the period with their scores.
+      operationId: get_groups
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: group
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/GroupKind'
+          description: What to group by
+        description: What to group by
+      - name: sort
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/VideoSort'
+          default: interest
+      - name: descending
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+          title: Descending
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroupReportModel'
+                title: Response Get Groups
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/videos/{video_id}:
+    get:
+      tags:
+      - watch
+      summary: Get Video
+      description: 'One video: its scores, the sessions of the period, the watch map.'
+      operationId: get_video
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Video Id
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoDetailModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such video
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/videos/{video_id}/map:
+    get:
+      tags:
+      - watch
+      summary: Get Watch Map
+      description: The map of the places watched most, for all time.
+      operationId: get_watch_map
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Video Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchMapModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'No such video or no map: a short video'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/videos/{video_id}/open-in-vlc:
+    post:
+      tags:
+      - watch
+      summary: Open In Vlc
+      description: Open the file of the video in VLC from a second.
+      operationId: open_in_vlc
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Video Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenInPlayerRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such video or its file is not in the collection
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AndNode:
@@ -1903,6 +2459,41 @@ components:
       - folder
       - recent
       title: ChannelCheckResponse
+    ChannelModel:
+      properties:
+        id:
+          type: integer
+          title: Id
+        site:
+          type: string
+          title: Site
+        account:
+          type: string
+          title: Account
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        folder:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Folder
+        sympathy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Sympathy
+      type: object
+      required:
+      - id
+      - site
+      - account
+      - title
+      - folder
+      - sympathy
+      title: ChannelModel
     ChannelRequest:
       properties:
         url:
@@ -2314,6 +2905,14 @@ components:
       - modified_at_ns
       - shortcuts
       title: FoundVideo
+    GroupKind:
+      type: string
+      enum:
+      - model
+      - channel
+      - tag
+      - category
+      title: GroupKind
     GroupModel:
       properties:
         id:
@@ -2341,6 +2940,46 @@ components:
       - paused
       - downloads
       title: GroupModel
+    GroupReportModel:
+      properties:
+        kind:
+          type: string
+          title: Kind
+        key:
+          type: string
+          title: Key
+        title:
+          type: string
+          title: Title
+        score:
+          $ref: '#/components/schemas/ScoreModel'
+        videos_opened:
+          type: integer
+          title: Videos Opened
+        videos_watched:
+          type: integer
+          title: Videos Watched
+        new_share:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: New Share
+        novelty:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Novelty
+      type: object
+      required:
+      - kind
+      - key
+      - title
+      - score
+      - videos_opened
+      - videos_watched
+      - new_share
+      - novelty
+      title: GroupReportModel
     HTTPValidationError:
       properties:
         detail:
@@ -2350,6 +2989,72 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    InterestModel:
+      properties:
+        replay:
+          type: number
+          minimum: 0.0
+          title: Replay
+          description: Per minute played again after a short seek back or a loop
+        short_seek:
+          type: number
+          minimum: 0.0
+          title: Short Seek
+          description: Per short seek back
+        loop:
+          type: number
+          minimum: 0.0
+          title: Loop
+          description: Per loop
+        played:
+          type: number
+          minimum: 0.0
+          title: Played
+          description: Times the logarithm of the minutes played
+        share:
+          type: number
+          minimum: 0.0
+          title: Share
+          description: Times the share of the video reached
+        days:
+          type: number
+          minimum: 0.0
+          title: Days
+          description: Times the logarithm of the days the video was opened
+        opens:
+          type: number
+          minimum: 0.0
+          title: Opens
+          description: Times the logarithm of the openings
+        k:
+          type: number
+          minimum: 0.0
+          title: K
+          description: How much the smaller component adds to the larger
+        a:
+          type: number
+          minimum: 0.0
+          title: A
+          description: Weight of the sympathy to the video
+        b:
+          type: number
+          minimum: 0.0
+          title: B
+          description: Weight of the sympathy to the channel
+      type: object
+      required:
+      - replay
+      - short_seek
+      - loop
+      - played
+      - share
+      - days
+      - opens
+      - k
+      - a
+      - b
+      title: InterestModel
+      description: Coefficients of the interest score (watch_stats.md, section 5.3).
     JobModel:
       properties:
         id:
@@ -2476,6 +3181,12 @@ components:
       - folder
       - preset
       title: JobRequest
+    Kind:
+      type: string
+      enum:
+      - view
+      - review
+      title: Kind
     KnownRequest:
       properties:
         url:
@@ -2499,6 +3210,20 @@ components:
       required:
       - downloaded
       title: KnownResponse
+    LikeRequest:
+      properties:
+        sympathy:
+          anyOf:
+          - type: number
+            maximum: 10.0
+            minimum: 0.0
+          - type: 'null'
+          title: Sympathy
+          description: From 0 to 10; none removes it
+      type: object
+      required:
+      - sympathy
+      title: LikeRequest
     MessageModel:
       properties:
         code:
@@ -2518,6 +3243,20 @@ components:
       - text
       title: MessageModel
       description: A code kept in the database (docs/codes.md) and its Russian text.
+    ModelLinkRequest:
+      properties:
+        model_folder:
+          type: string
+          title: Model Folder
+          description: The folder of an existing model of the archive
+        channel_url:
+          type: string
+          title: Channel Url
+      type: object
+      required:
+      - model_folder
+      - channel_url
+      title: ModelLinkRequest
     ModelRequest:
       properties:
         category:
@@ -2618,6 +3357,101 @@ components:
       - kind
       - text
       title: NoticeModel
+    ObservationModel:
+      properties:
+        player_id:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Player Id
+          description: Stable number of the player while it lives
+        seq:
+          type: integer
+          minimum: 0.0
+          title: Seq
+          description: Grows with every observation of the player; a seen one is skipped
+        at:
+          type: string
+          format: date-time
+          title: At
+          description: Time on the clock, with the time zone
+        state:
+          $ref: '#/components/schemas/PlayerState'
+        position:
+          type: number
+          minimum: 0.0
+          title: Position
+          description: Seconds from the start of the video
+        length:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Length
+          description: Length of the video in seconds, if known
+        url:
+          type: string
+          minLength: 1
+          title: Url
+          description: Address of the page with the video
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        channel_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Url
+        channel_title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Title
+      type: object
+      required:
+      - player_id
+      - seq
+      - at
+      - state
+      - position
+      - url
+      title: ObservationModel
+    ObservationsRequest:
+      properties:
+        observations:
+          items:
+            $ref: '#/components/schemas/ObservationModel'
+          type: array
+          maxItems: 2000
+          title: Observations
+      type: object
+      required:
+      - observations
+      title: ObservationsRequest
+    ObservationsResponse:
+      properties:
+        accepted:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Accepted
+          description: The last number taken, per player
+      type: object
+      required:
+      - accepted
+      title: ObservationsResponse
+    OpenInPlayerRequest:
+      properties:
+        start_seconds:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Start Seconds
+      type: object
+      title: OpenInPlayerRequest
     OrNode:
       properties:
         op:
@@ -2635,6 +3469,13 @@ components:
       - op
       - items
       title: OrNode
+    Origin:
+      type: string
+      enum:
+      - archive
+      - flat
+      - external
+      title: Origin
     PauseRequest:
       properties:
         paused:
@@ -2654,6 +3495,13 @@ components:
           description: Open the dialog at this folder
       type: object
       title: PickRequest
+    PlayerState:
+      type: string
+      enum:
+      - playing
+      - paused
+      - stopped
+      title: PlayerState
     PresetRequest:
       properties:
         name:
@@ -2758,6 +3606,49 @@ components:
       - count
       title: RemainingModel
       description: What is left of a group, a job or a whole queue (recompress.md, section 2.12.1).
+    ScoreModel:
+      properties:
+        engagement:
+          type: number
+          title: Engagement
+        attraction:
+          type: number
+          title: Attraction
+        auto:
+          type: number
+          title: Auto
+        interest:
+          type: number
+          title: Interest
+        profile:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Profile
+        opens:
+          type: integer
+          title: Opens
+        watched:
+          type: integer
+          title: Watched
+        days:
+          type: integer
+          title: Days
+        played_seconds:
+          type: number
+          title: Played Seconds
+      type: object
+      required:
+      - engagement
+      - attraction
+      - auto
+      - interest
+      - profile
+      - opens
+      - watched
+      - days
+      - played_seconds
+      title: ScoreModel
     SearchRequest:
       properties:
         query:
@@ -2796,6 +3687,79 @@ components:
       - videos
       - total
       title: SearchResponse
+    SessionModel:
+      properties:
+        id:
+          type: integer
+          title: Id
+        source:
+          type: string
+          title: Source
+        kind:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Kind
+        origin:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Origin
+        started_at:
+          type: string
+          format: date-time
+          title: Started At
+        ended_at:
+          type: string
+          format: date-time
+          title: Ended At
+        played_seconds:
+          type: number
+          title: Played Seconds
+        rewatched_seconds:
+          type: number
+          title: Rewatched Seconds
+        replayed_seconds:
+          type: number
+          title: Replayed Seconds
+        length_seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Length Seconds
+        max_position:
+          type: number
+          title: Max Position
+        seeks_back_short:
+          type: integer
+          title: Seeks Back Short
+        seeks_back_long:
+          type: integer
+          title: Seeks Back Long
+        seeks_forward:
+          type: integer
+          title: Seeks Forward
+        loops:
+          type: integer
+          title: Loops
+      type: object
+      required:
+      - id
+      - source
+      - kind
+      - origin
+      - started_at
+      - ended_at
+      - played_seconds
+      - rewatched_seconds
+      - replayed_seconds
+      - length_seconds
+      - max_position
+      - seeks_back_short
+      - seeks_back_long
+      - seeks_forward
+      - loops
+      title: SessionModel
     SettingsModel:
       properties:
         notify_every_minutes:
@@ -2808,10 +3772,14 @@ components:
           type: boolean
           title: Strict Order
           description: 'The queues go strictly in order: an error or missing cookies pause the whole queue'
+        interest:
+          $ref: '#/components/schemas/InterestModel'
+          description: Coefficients of the interest score of the viewing statistics
       type: object
       required:
       - notify_every_minutes
       - strict_order
+      - interest
       title: SettingsModel
     Sort:
       type: string
@@ -2819,6 +3787,12 @@ components:
       - relevance
       - date
       title: Sort
+    Source:
+      type: string
+      enum:
+      - vlc
+      - browser
+      title: Source
     SourceNode:
       properties:
         op:
@@ -3046,6 +4020,25 @@ components:
       - msg
       - type
       title: ValidationError
+    VideoDetailModel:
+      properties:
+        video:
+          $ref: '#/components/schemas/VideoReportModel'
+        sessions:
+          items:
+            $ref: '#/components/schemas/SessionModel'
+          type: array
+          title: Sessions
+        watch_map:
+          anyOf:
+          - $ref: '#/components/schemas/WatchMapModel'
+          - type: 'null'
+      type: object
+      required:
+      - video
+      - sessions
+      - watch_map
+      title: VideoDetailModel
     VideoInfoModel:
       properties:
         url:
@@ -3097,6 +4090,105 @@ components:
       - published_at
       - duration
       title: VideoInfoModel
+    VideoReportModel:
+      properties:
+        id:
+          type: integer
+          title: Id
+        site:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Site
+        video_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Video Id
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        content_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Content Id
+        path:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Path
+          description: A present file of the video in the collection
+        sympathy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Sympathy
+        channel:
+          anyOf:
+          - $ref: '#/components/schemas/ChannelModel'
+          - type: 'null'
+        score:
+          $ref: '#/components/schemas/ScoreModel'
+        last_viewed:
+          type: string
+          format: date-time
+          title: Last Viewed
+      type: object
+      required:
+      - id
+      - site
+      - video_id
+      - url
+      - title
+      - content_id
+      - path
+      - sympathy
+      - channel
+      - score
+      - last_viewed
+      title: VideoReportModel
+    VideoSort:
+      type: string
+      enum:
+      - engagement
+      - attraction
+      - auto
+      - interest
+      - last_viewed
+      - played
+      - opens
+      title: VideoSort
+    WatchMapModel:
+      properties:
+        length_seconds:
+          type: number
+          title: Length Seconds
+        views:
+          items:
+            type: number
+          type: array
+          title: Views
+          description: 'Per place of the video: how many times it was watched'
+        replays:
+          items:
+            type: number
+          type: array
+          title: Replays
+          description: 'Per place: how many of them were after a short seek back'
+      type: object
+      required:
+      - length_seconds
+      - views
+      - replays
+      title: WatchMapModel
     local_service__routes__recompress__CheckRequest:
       properties:
         folder:

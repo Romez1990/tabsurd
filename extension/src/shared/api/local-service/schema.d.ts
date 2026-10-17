@@ -621,6 +621,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/downloads/models/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Model
+         * @description Put the link of the channel into an existing model (downloader.md, section 4).
+         */
+        post: operations["link_model"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/downloads/folders": {
         parameters: {
             query?: never;
@@ -968,6 +988,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watch/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Observations
+         * @description Take a batch of observations of players; one with a number already taken is skipped.
+         */
+        post: operations["post_observations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/videos/{video_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Video Like */
+        put: operations["put_video_like"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/channels/{channel_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Channel Like */
+        put: operations["put_channel_like"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Videos
+         * @description The videos of the period with their scores, sorted, a page of them.
+         */
+        get: operations["get_videos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Groups
+         * @description Models, channels, tags or categories of the period with their scores.
+         */
+        get: operations["get_groups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Video
+         * @description One video: its scores, the sessions of the period, the watch map.
+         */
+        get: operations["get_video"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/videos/{video_id}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Watch Map
+         * @description The map of the places watched most, for all time.
+         */
+        get: operations["get_watch_map"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/videos/{video_id}/open-in-vlc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open In Vlc
+         * @description Open the file of the video in VLC from a second.
+         */
+        post: operations["open_in_vlc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1020,6 +1194,21 @@ export interface components {
             folder: string | null;
             /** Recent */
             recent: string[];
+        };
+        /** ChannelModel */
+        ChannelModel: {
+            /** Id */
+            id: number;
+            /** Site */
+            site: string;
+            /** Account */
+            account: string;
+            /** Title */
+            title: string | null;
+            /** Folder */
+            folder: string | null;
+            /** Sympathy */
+            sympathy: number | null;
         };
         /** ChannelRequest */
         ChannelRequest: {
@@ -1312,6 +1501,11 @@ export interface components {
              */
             page_url?: string | null;
         };
+        /**
+         * GroupKind
+         * @enum {string}
+         */
+        GroupKind: "model" | "channel" | "tag" | "category";
         /** GroupModel */
         GroupModel: {
             /** Id */
@@ -1325,10 +1519,84 @@ export interface components {
             /** Downloads */
             downloads: components["schemas"]["DownloadModel"][];
         };
+        /** GroupReportModel */
+        GroupReportModel: {
+            /** Kind */
+            kind: string;
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            score: components["schemas"]["ScoreModel"];
+            /** Videos Opened */
+            videos_opened: number;
+            /** Videos Watched */
+            videos_watched: number;
+            /** New Share */
+            new_share: number | null;
+            /** Novelty */
+            novelty: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * InterestModel
+         * @description Coefficients of the interest score (watch_stats.md, section 5.3).
+         */
+        InterestModel: {
+            /**
+             * Replay
+             * @description Per minute played again after a short seek back or a loop
+             */
+            replay: number;
+            /**
+             * Short Seek
+             * @description Per short seek back
+             */
+            short_seek: number;
+            /**
+             * Loop
+             * @description Per loop
+             */
+            loop: number;
+            /**
+             * Played
+             * @description Times the logarithm of the minutes played
+             */
+            played: number;
+            /**
+             * Share
+             * @description Times the share of the video reached
+             */
+            share: number;
+            /**
+             * Days
+             * @description Times the logarithm of the days the video was opened
+             */
+            days: number;
+            /**
+             * Opens
+             * @description Times the logarithm of the openings
+             */
+            opens: number;
+            /**
+             * K
+             * @description How much the smaller component adds to the larger
+             */
+            k: number;
+            /**
+             * A
+             * @description Weight of the sympathy to the video
+             */
+            a: number;
+            /**
+             * B
+             * @description Weight of the sympathy to the channel
+             */
+            b: number;
         };
         /** JobModel */
         JobModel: {
@@ -1399,6 +1667,11 @@ export interface components {
              */
             start: boolean;
         };
+        /**
+         * Kind
+         * @enum {string}
+         */
+        Kind: "view" | "review";
         /** KnownRequest */
         KnownRequest: {
             /** Url */
@@ -1412,6 +1685,14 @@ export interface components {
              */
             downloaded: string | null;
         };
+        /** LikeRequest */
+        LikeRequest: {
+            /**
+             * Sympathy
+             * @description From 0 to 10; none removes it
+             */
+            sympathy: number | null;
+        };
         /**
          * MessageModel
          * @description A code kept in the database (docs/codes.md) and its Russian text.
@@ -1423,6 +1704,16 @@ export interface components {
             detail?: string | null;
             /** Text */
             text: string;
+        };
+        /** ModelLinkRequest */
+        ModelLinkRequest: {
+            /**
+             * Model Folder
+             * @description The folder of an existing model of the archive
+             */
+            model_folder: string;
+            /** Channel Url */
+            channel_url: string;
         };
         /** ModelRequest */
         ModelRequest: {
@@ -1483,6 +1774,67 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ObservationModel */
+        ObservationModel: {
+            /**
+             * Player Id
+             * @description Stable number of the player while it lives
+             */
+            player_id: string;
+            /**
+             * Seq
+             * @description Grows with every observation of the player; a seen one is skipped
+             */
+            seq: number;
+            /**
+             * At
+             * Format: date-time
+             * @description Time on the clock, with the time zone
+             */
+            at: string;
+            state: components["schemas"]["PlayerState"];
+            /**
+             * Position
+             * @description Seconds from the start of the video
+             */
+            position: number;
+            /**
+             * Length
+             * @description Length of the video in seconds, if known
+             */
+            length?: number | null;
+            /**
+             * Url
+             * @description Address of the page with the video
+             */
+            url: string;
+            /** Title */
+            title?: string | null;
+            /** Channel Url */
+            channel_url?: string | null;
+            /** Channel Title */
+            channel_title?: string | null;
+        };
+        /** ObservationsRequest */
+        ObservationsRequest: {
+            /** Observations */
+            observations: components["schemas"]["ObservationModel"][];
+        };
+        /** ObservationsResponse */
+        ObservationsResponse: {
+            /**
+             * Accepted
+             * @description The last number taken, per player
+             */
+            accepted: {
+                [key: string]: number;
+            };
+        };
+        /** OpenInPlayerRequest */
+        OpenInPlayerRequest: {
+            /** Start Seconds */
+            start_seconds?: number | null;
+        };
         /** OrNode */
         OrNode: {
             /**
@@ -1493,6 +1845,11 @@ export interface components {
             /** Items */
             items: components["schemas"]["Node"][];
         };
+        /**
+         * Origin
+         * @enum {string}
+         */
+        Origin: "archive" | "flat" | "external";
         /** PauseRequest */
         PauseRequest: {
             /** Paused */
@@ -1506,6 +1863,11 @@ export interface components {
              */
             initial?: string | null;
         };
+        /**
+         * PlayerState
+         * @enum {string}
+         */
+        PlayerState: "playing" | "paused" | "stopped";
         /** PresetRequest */
         PresetRequest: {
             /** Name */
@@ -1591,6 +1953,27 @@ export interface components {
              */
             approximate: boolean;
         };
+        /** ScoreModel */
+        ScoreModel: {
+            /** Engagement */
+            engagement: number;
+            /** Attraction */
+            attraction: number;
+            /** Auto */
+            auto: number;
+            /** Interest */
+            interest: number;
+            /** Profile */
+            profile: string | null;
+            /** Opens */
+            opens: number;
+            /** Watched */
+            watched: number;
+            /** Days */
+            days: number;
+            /** Played Seconds */
+            played_seconds: number;
+        };
         /** SearchRequest */
         SearchRequest: {
             /** @description The condition tree: local_service.md, section 7.2 */
@@ -1615,6 +1998,45 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** SessionModel */
+        SessionModel: {
+            /** Id */
+            id: number;
+            /** Source */
+            source: string;
+            /** Kind */
+            kind: string | null;
+            /** Origin */
+            origin: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Played Seconds */
+            played_seconds: number;
+            /** Rewatched Seconds */
+            rewatched_seconds: number;
+            /** Replayed Seconds */
+            replayed_seconds: number;
+            /** Length Seconds */
+            length_seconds: number | null;
+            /** Max Position */
+            max_position: number;
+            /** Seeks Back Short */
+            seeks_back_short: number;
+            /** Seeks Back Long */
+            seeks_back_long: number;
+            /** Seeks Forward */
+            seeks_forward: number;
+            /** Loops */
+            loops: number;
+        };
         /** SettingsModel */
         SettingsModel: {
             /**
@@ -1627,12 +2049,19 @@ export interface components {
              * @description The queues go strictly in order: an error or missing cookies pause the whole queue
              */
             strict_order: boolean;
+            /** @description Coefficients of the interest score of the viewing statistics */
+            interest: components["schemas"]["InterestModel"];
         };
         /**
          * Sort
          * @enum {string}
          */
         Sort: "relevance" | "date";
+        /**
+         * Source
+         * @enum {string}
+         */
+        Source: "vlc" | "browser";
         /** SourceNode */
         SourceNode: {
             /**
@@ -1770,6 +2199,13 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VideoDetailModel */
+        VideoDetailModel: {
+            video: components["schemas"]["VideoReportModel"];
+            /** Sessions */
+            sessions: components["schemas"]["SessionModel"][];
+            watch_map: components["schemas"]["WatchMapModel"] | null;
+        };
         /** VideoInfoModel */
         VideoInfoModel: {
             /** Url */
@@ -1788,6 +2224,55 @@ export interface components {
             published_at: string | null;
             /** Duration */
             duration: number | null;
+        };
+        /** VideoReportModel */
+        VideoReportModel: {
+            /** Id */
+            id: number;
+            /** Site */
+            site: string | null;
+            /** Video Id */
+            video_id: string | null;
+            /** Url */
+            url: string | null;
+            /** Title */
+            title: string | null;
+            /** Content Id */
+            content_id: number | null;
+            /**
+             * Path
+             * @description A present file of the video in the collection
+             */
+            path: string | null;
+            /** Sympathy */
+            sympathy: number | null;
+            channel: components["schemas"]["ChannelModel"] | null;
+            score: components["schemas"]["ScoreModel"];
+            /**
+             * Last Viewed
+             * Format: date-time
+             */
+            last_viewed: string;
+        };
+        /**
+         * VideoSort
+         * @enum {string}
+         */
+        VideoSort: "engagement" | "attraction" | "auto" | "interest" | "last_viewed" | "played" | "opens";
+        /** WatchMapModel */
+        WatchMapModel: {
+            /** Length Seconds */
+            length_seconds: number;
+            /**
+             * Views
+             * @description Per place of the video: how many times it was watched
+             */
+            views: number[];
+            /**
+             * Replays
+             * @description Per place: how many of them were after a short seek back
+             */
+            replays: number[];
         };
         /** CheckRequest */
         local_service__routes__recompress__CheckRequest: {
@@ -4232,6 +4717,56 @@ export interface operations {
             };
         };
     };
+    link_model: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The link already leads to another model; the detail names it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a model of the archive */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_folders: {
         parameters: {
             query?: {
@@ -5235,6 +5770,451 @@ export interface operations {
                 content?: never;
             };
             /** @description Not in the trash */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_observations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationsResponse"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_video_like: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LikeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such video */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_channel_like: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LikeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_videos: {
+        parameters: {
+            query?: {
+                /** @description With group_key: only the videos of the group */
+                group_kind?: components["schemas"]["GroupKind"] | null;
+                group_key?: string | null;
+                sort?: components["schemas"]["VideoSort"];
+                descending?: boolean;
+                limit?: number;
+                offset?: number;
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoReportModel"][];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_groups: {
+        parameters: {
+            query: {
+                /** @description What to group by */
+                group: components["schemas"]["GroupKind"];
+                sort?: components["schemas"]["VideoSort"];
+                descending?: boolean;
+                limit?: number;
+                offset?: number;
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupReportModel"][];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_video: {
+        parameters: {
+            query?: {
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path: {
+                video_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoDetailModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such video */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_watch_map: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchMapModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such video or no map: a short video */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_in_vlc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenInPlayerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such video or its file is not in the collection */
             404: {
                 headers: {
                     [name: string]: unknown;
