@@ -1,7 +1,7 @@
 # Tabsurd: расширение браузера
 
 Статус: набросок требований, 2026-10-11; разделён по страницам 2026-10-13.
-Связанные документы: `docs/specification.md` (идея, части и режимы, принятые решения), `docs/extension/technologies.md` (технологии расширения), `docs/sync_server/specification.md` (сервер синхронизации), `tidy-reel/docs/local_service/local_service.md` (локальный сервис Tidy Reel), `tidy-reel/docs/watch_stats.md` (общая логика учёта просмотров и оценки), `tidy-reel/docs/Prime Time/vlc_tracking.md` (учёт просмотров в VLC), `tidy-reel/docs/web_links.md` (ссылки `.url` и поиск папки модели), `tidy-reel/docs/specification.md`.
+Связанные документы: `docs/specification.md` (идея, части и режимы, принятые решения), `docs/extension/technologies.md` (технологии расширения), `docs/sync_server/specification.md` (сервер синхронизации), `tidy-reel/docs/local_service/local_service.md` (локальный сервис Tidy Reel), `tidy-reel/docs/Prime Time/watch_stats.md` (общая логика учёта просмотров и оценки), `tidy-reel/docs/Prime Time/vlc_tracking.md` (учёт просмотров в VLC), `tidy-reel/docs/web_links.md` (ссылки `.url` и поиск папки модели), `tidy-reel/docs/specification.md`.
 
 Это общая часть; у каждой страницы свой файл в `docs/extension/pages/` (раздел 2).
 
@@ -110,7 +110,7 @@
 Только в профиле, подключённом к Tidy Reel (раздел 1.1).
 
 - Расширение находит HTML5-плеер на любой странице, в том числе во встроенном плеере (iframe), и передаёт локальному сервису наблюдения: открытие, воспроизведение, пауза, перемотка, позиция, длительность.
-- Сессии, перемотки, пересмотр и оценка считаются по `tidy-reel/docs/watch_stats.md` с `source = browser`.
+- Сессии, перемотки, пересмотр и оценка считаются по `tidy-reel/docs/Prime Time/watch_stats.md` с `source = browser`.
 - Со страницы берутся адрес, название видео и адрес канала.
 - Если локальный сервис недоступен, наблюдения копятся в расширении и уходят, когда он снова доступен.
 - **Выключается галочкой «Учёт просмотров»** в настройках, на каждом компьютере отдельно (`docs/extension/pages/settings.md`, раздел 6). Выключен — скрипт учёта не внедряется в сайты вовсе (`docs/extension/technologies.md`, раздел 2.7).

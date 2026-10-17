@@ -1,7 +1,7 @@
 # Tabsurd
 
 Статус: набросок требований, 2026-10-11.
-Связанные документы: `docs/extension/specification.md` (расширение), `docs/extension/technologies.md` (технологии расширения), `docs/sync_server/specification.md` (сервер синхронизации), `docs/sync_server/technologies.md` (технологии сервера), `docs/plan.md` (план работ), `tidy-reel/docs/local_service/local_service.md` (локальный сервис Tidy Reel), `tidy-reel/docs/watch_stats.md` (общая логика учёта просмотров и оценки), `tidy-reel/docs/Prime Time/vlc_tracking.md` (учёт просмотров в VLC), `tidy-reel/docs/web_links.md` (ссылки `.url` и поиск папки модели), `tidy-reel/docs/specification.md`.
+Связанные документы: `docs/extension/specification.md` (расширение), `docs/extension/technologies.md` (технологии расширения), `docs/sync_server/specification.md` (сервер синхронизации), `docs/sync_server/technologies.md` (технологии сервера), `docs/plan.md` (план работ), `tidy-reel/docs/local_service/local_service.md` (локальный сервис Tidy Reel), `tidy-reel/docs/Prime Time/watch_stats.md` (общая логика учёта просмотров и оценки), `tidy-reel/docs/Prime Time/vlc_tracking.md` (учёт просмотров в VLC), `tidy-reel/docs/web_links.md` (ссылки `.url` и поиск папки модели), `tidy-reel/docs/specification.md`.
 
 Код расширения, сервера синхронизации и эти документы — в репозитории `tabsurd`. Ссылки `tidy-reel/docs/…` ведут в репозиторий Tidy Reel: там локальный сервис, Prime Time и общая логика просмотров.
 
@@ -79,7 +79,7 @@
 
 ## 3. Принятые решения
 
-- **Интернет локальному сервису — только для скачивания.** Ключ видео и канал определяются без обращения к сайту: по адресу и по открытой странице (`tidy-reel/docs/watch_stats.md`, раздел 2).
+- **Интернет локальному сервису — только для скачивания.** Ключ видео и канал определяются без обращения к сайту: по адресу и по открытой странице (`tidy-reel/docs/Prime Time/watch_stats.md`, раздел 2).
 - **Учитываются все открытые видео** (в подключённом профиле).
 - **Никакого автоскачивания.** Видео скачивается только по кнопке.
 - **Качество скачивания — из пресета сжатия.** Разрешение, которое выбрано в пресете (по умолчанию 1080p), скачивается само, отдельного выбора качества нет (`tidy-reel/docs/downloader.md`, раздел 3.1).
