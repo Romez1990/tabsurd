@@ -42,6 +42,7 @@ export type DownloadAction =
   | 'skip'
   | 'open'
   | 'show'
+  | 'show-original'
   | 'up'
   | 'down'
   | 'original-open'
@@ -243,6 +244,10 @@ export async function downloadAction(id: number, action: DownloadAction): Promis
   if (action === 'up' || action === 'down')
     return done(
       await c.POST('/api/downloads/{download_id}/move', { ...path, body: { steps: action === 'up' ? -1 : 1 } }),
+    );
+  if (action === 'show-original')
+    return done(
+      await c.POST('/api/downloads/{download_id}/show', { params: { ...path.params, query: { which: 'original' } } }),
     );
   const routes = {
     cancel: '/api/downloads/{download_id}/cancel',

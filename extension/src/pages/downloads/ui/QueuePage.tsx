@@ -1,5 +1,6 @@
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
+import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
@@ -70,6 +71,8 @@ const ACTIVE = new Set([
   'checking_duplicates',
   'compressing',
 ]);
+/** The video has a result to play and to show in the folder. */
+const PLAYABLE = new Set(['done', 'original_waiting']);
 /** The new video is compressed: its path is final, "Keep the new one" is available (tidy-reel/docs/downloader.md, section 5.1). */
 const COMPRESSED = new Set(['done', 'original_waiting']);
 
@@ -216,6 +219,7 @@ function DownloadRow({ download, target, run }: { download: DownloadItem; target
   const state = STATES[download.state] ?? { label: download.state, color: 'default' as const };
   const act = (action: DownloadAction) => run(() => downloadAction(download.id, action));
   const times = videoTimes(download);
+  const playable = PLAYABLE.has(download.state);
   const below = download.error?.text ?? displayPath(download.file_path ?? download.folder);
   return (
     <Box
@@ -223,11 +227,17 @@ function DownloadRow({ download, target, run }: { download: DownloadItem; target
       sx={[
         { py: 0.5, pl: 1, mt: 0.5, bgcolor: target ? 'action.selected' : undefined },
         // Downloading and compressing share one bar, each from zero (docs/extension/queues.md, section 7).
-        queueRowSx(queueColor(download.state), download.state === 'done' ? 1 : download.progress),
+        queueRowSx(queueColor(download.state), PLAYABLE.has(download.state) ? 1 : download.progress),
       ]}
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Stack>
+      {/* A click on the row of a ready video plays it; the buttons inside do their own thing. */}
+      <Stack
+        direction="row"
+        spacing={1}
+        onClick={playable ? () => act('open') : undefined}
+        sx={{ alignItems: 'center', cursor: playable ? 'pointer' : undefined }}
+      >
+        <Stack onClick={(e) => e.stopPropagation()}>
           <IconButton size="small" sx={{ p: 0 }} aria-label="Выше" onClick={() => act('up')}>
             <ArrowUpward sx={{ fontSize: 14 }} />
           </IconButton>
@@ -259,28 +269,40 @@ function DownloadRow({ download, target, run }: { download: DownloadItem; target
           </Typography>
         )}
         <Chip size="small" color={state.color} label={state.label} />
-        {download.state === 'done' && (
-          <>
-            <Button size="small" onClick={() => act('show')}>
-              Показать в папке
-            </Button>
-            <Button size="small" onClick={() => act('open')}>
-              Открыть
-            </Button>
-          </>
+        {playable && (
+          <Tooltip title="Показать в папке">
+            <IconButton
+              size="small"
+              aria-label="Показать в папке"
+              // With the kept original, the folder button shows it: the compressed one is what a click plays.
+              onClick={(e) => {
+                e.stopPropagation();
+                act(download.state === 'original_waiting' ? 'show-original' : 'show');
+              }}
+            >
+              <FolderOpenOutlined fontSize="small" />
+            </IconButton>
+          </Tooltip>
         )}
         {download.state === 'original_waiting' && (
           <>
-            <Button size="small" onClick={() => act('show')}>
-              Показать в папке
-            </Button>
-            <Button size="small" onClick={() => act('original-open')}>
+            <Button
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                act('original-open');
+              }}
+            >
               Открыть оригинал
             </Button>
-            <Button size="small" onClick={() => act('open')}>
-              Открыть сжатое
-            </Button>
-            <Button size="small" variant="contained" onClick={() => act('original-done')}>
+            <Button
+              size="small"
+              variant="contained"
+              onClick={(e) => {
+                e.stopPropagation();
+                act('original-done');
+              }}
+            >
               Готово
             </Button>
           </>
