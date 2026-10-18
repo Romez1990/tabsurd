@@ -6,7 +6,6 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { type ComponentType, useEffect, useState } from 'react';
 import { AttentionBanner } from '@/features/queue-attention';
-import { DownloadWindow } from '@/pages/download';
 import { DownloadsPage } from '@/pages/downloads';
 import { DuplicatesPage } from '@/pages/duplicates';
 import { RecompressPage } from '@/pages/recompress';
@@ -23,8 +22,6 @@ const sections: Record<string, { title: string; page: ComponentType; hidden?: bo
   duplicates: { title: 'Дубликаты', page: DuplicatesPage },
   downloads: { title: 'Скачивание', page: DownloadsPage },
   recompress: { title: 'Сжатие', page: RecompressPage },
-  // The "Download" window: opened by the button on a site or in the popup, address after #download/.
-  download: { title: 'Скачать', page: DownloadWindow, hidden: true },
   windows: { title: 'Окна', page: WindowsPage },
   recovery: { title: 'Восстановление', page: RecoveryPage },
   settings: { title: 'Настройки', page: SettingsPage },

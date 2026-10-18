@@ -1,6 +1,8 @@
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
+import Collapse from '@mui/material/Collapse';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
@@ -25,7 +27,6 @@ import {
   categories as listCategories,
   type PageKind,
   pageKind,
-  pickFolder,
   requestCookieAccess,
   subscribe,
 } from '@/entities/download';
@@ -42,9 +43,19 @@ import { displayPath, errorText, hostOf } from '@/shared/lib';
 /** Where to: the model's `New` folder, a tag inside a model, a new model or a folder without a model. */
 type Target = { kind: 'folder'; folder: string } | { kind: 'create' } | { kind: 'other' };
 
-/** The "Download" window (docs/extension/pages/downloads.md): video or channel, folder, one-time preset. */
-export function DownloadWindow() {
-  const url = useMemo(addressFromHash, []);
+/**
+ * The "Download" form (docs/extension/pages/downloads.md, section 0) inside the popup: video or channel, folder,
+ * one-time preset. `onQueued` gets the folder when the download is queued, `onClose` is Esc.
+ */
+export function DownloadForm({
+  url,
+  onQueued,
+  onClose,
+}: {
+  url: string;
+  onQueued: (folder: string) => void;
+  onClose: () => void;
+}) {
   const [kind, setKind] = useState<PageKind>(() => pageKind(url) ?? 'video');
   const [check, setCheck] = useState<Check | ChannelCheck | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,6 +67,7 @@ export function DownloadWindow() {
   const [onlyNew, setOnlyNew] = useState(true);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [start, setStart] = useState(true);
+  const [presetOpen, setPresetOpen] = useState(false);
   /** How many pass the filters; `null` means still counting (tidy-reel/docs/downloader.md, section 6.0). */
   const [matching, setMatching] = useState<number | null>(null);
 
@@ -118,7 +130,7 @@ export function DownloadWindow() {
       if (action === 'video') await enqueueVideo(url, folder, (check as Check).video.title, presetEdits, options);
       else if (action === 'channel') await enqueueChannel(url, folder, filters, presetEdits, options);
       else await subscribe(url, folder, filters, presetEdits, onlyNew);
-      location.hash = action === 'subscribe' ? 'downloads/subscriptions' : 'downloads';
+      onQueued(folder);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -128,124 +140,145 @@ export function DownloadWindow() {
 
   const video = check && 'video' in check ? check : null;
   const channel = check && 'videos' in check ? check : null;
+  const canSubmit = Boolean(folder) && !busy && matching !== 0;
+  // Enter queues what is in the form (in a text field only: a focused button handles Enter itself); Esc closes the popup.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Enter' || e.isComposing || !(e.target instanceof HTMLInputElement) || !canSubmit) return;
+      if (e.target.type === 'checkbox' || e.target.type === 'radio') return;
+      void submit(video ? 'video' : 'channel');
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
   return (
-    <Stack spacing={2} sx={{ maxWidth: 900 }}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-        <Typography variant="h6" sx={{ flex: 1 }} noWrap title={url}>
-          {url}
-        </Typography>
-        <ToggleButtonGroup
-          size="small"
-          exclusive
-          value={kind}
-          onChange={(_, v: PageKind | null) => {
-            if (!v) return;
-            setKind(v);
-            void load(v);
-          }}
-        >
-          <ToggleButton value="video">Видео</ToggleButton>
-          <ToggleButton value="channel">Канал</ToggleButton>
-        </ToggleButtonGroup>
-        <Button size="small" onClick={() => void requestCookieAccess(url).then(() => load())}>
-          Разрешить куки сайта
-        </Button>
-      </Stack>
-      {busy && <LinearProgress />}
-      {error && <Alert severity="error">{error}</Alert>}
-      {video && (
-        <Paper variant="outlined" sx={{ p: 1.5 }}>
-          <Typography>{video.video.title}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {[
-              video.video.channel,
-              video.video.published_at,
-              video.video.duration ? `${Math.round(video.video.duration / 60)} мин` : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+    <Stack sx={{ height: '100%', minHeight: 0 }}>
+      <Stack spacing={2} sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+          <Typography variant="subtitle1" sx={{ flex: 1 }} noWrap title={url}>
+            {url}
           </Typography>
-          {video.downloaded && <Alert severity="info">Уже скачано: {displayPath(video.downloaded)}</Alert>}
-        </Paper>
-      )}
-      {channel && (
-        <Paper variant="outlined" sx={{ p: 1.5 }}>
-          <Typography>{channel.title}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Видео на канале: {channel.videos}, уже скачано: {channel.downloaded}
-          </Typography>
-          <Typography variant="body2" color={matching === 0 ? 'error' : 'text.primary'}>
-            {matching === null
-              ? 'Считается, сколько скачается…'
-              : matching === 0
-                ? 'По фильтрам видео нет'
-                : `Скачается видео: ${matching}`}
-          </Typography>
-        </Paper>
-      )}
-      {check && (
-        <FolderChoice
-          found={check}
-          channelUrl={video ? (video.video.channel_url ?? url) : url}
-          channelName={video ? (video.video.channel ?? '') : (channel?.title ?? '')}
-          onFolder={setFolder}
-        />
-      )}
-      {channel && <FiltersForm filters={filters} onChange={setFilters} />}
-      {check && presets.length > 0 && (
-        <Stack spacing={1}>
-          <Typography variant="subtitle2">
-            Сжатие: {site ? `пресет «${site.name}»` : '«По умолчанию»'}; галочка — своё значение на этот раз
-          </Typography>
-          <PresetFieldsEditor fields={edits} base={base} onChange={setEdits} />
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            value={kind}
+            onChange={(_, v: PageKind | null) => {
+              if (!v) return;
+              setKind(v);
+              void load(v);
+            }}
+          >
+            <ToggleButton value="video">Видео</ToggleButton>
+            <ToggleButton value="channel">Канал</ToggleButton>
+          </ToggleButtonGroup>
+          <Button size="small" onClick={() => void requestCookieAccess(url).then(() => load())}>
+            Разрешить куки сайта
+          </Button>
         </Stack>
-      )}
-      {check && (
-        <FormControlLabel
-          control={<Checkbox size="small" checked={keepOriginal} onChange={(_, v) => setKeepOriginal(v)} />}
-          label="Временно сохранить оригинал — рядом со сжатым до галочки «Готово» в очереди"
-        />
-      )}
-      {check && (
-        <CreateFooter start={start} onStart={setStart}>
-          {video && (
-            <Button variant="contained" disabled={!folder || busy} onClick={() => void submit('video')}>
-              {video.downloaded ? 'Скачать ещё раз' : 'Скачать'}
-            </Button>
-          )}
-          {channel && (
-            <>
-              {/* No need to wait for the count: the group is queued showing "counting…". */}
-              <Button
-                variant="contained"
-                disabled={!folder || busy || matching === 0}
-                onClick={() => void submit('channel')}
-              >
-                Скачать канал
-              </Button>
-              <Button variant="outlined" disabled={!folder || busy} onClick={() => void submit('subscribe')}>
-                Подписаться
-              </Button>
-              <FormControlLabel
-                control={<Checkbox size="small" checked={onlyNew} onChange={(_, v) => setOnlyNew(v)} />}
-                label="Подписка: только новое"
-              />
-            </>
-          )}
-          {!folder && (
+        {busy && <LinearProgress />}
+        {error && <Alert severity="error">{error}</Alert>}
+        {video && (
+          <Paper variant="outlined" sx={{ p: 1.5 }}>
+            <Typography>{video.video.title}</Typography>
             <Typography variant="body2" color="text.secondary">
-              Выберите папку
+              {[
+                video.video.channel,
+                video.video.published_at,
+                video.video.duration ? `${Math.round(video.video.duration / 60)} мин` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </Typography>
-          )}
-        </CreateFooter>
+            {video.downloaded && <Alert severity="info">Уже скачано: {displayPath(video.downloaded)}</Alert>}
+          </Paper>
+        )}
+        {channel && (
+          <Paper variant="outlined" sx={{ p: 1.5 }}>
+            <Typography>{channel.title}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Видео на канале: {channel.videos}, уже скачано: {channel.downloaded}
+            </Typography>
+            <Typography variant="body2" color={matching === 0 ? 'error' : 'text.primary'}>
+              {matching === null
+                ? 'Считается, сколько скачается…'
+                : matching === 0
+                  ? 'По фильтрам видео нет'
+                  : `Скачается видео: ${matching}`}
+            </Typography>
+          </Paper>
+        )}
+        {check && (
+          <FolderChoice
+            found={check}
+            channelUrl={video ? (video.video.channel_url ?? url) : url}
+            channelName={video ? (video.video.channel ?? '') : (channel?.title ?? '')}
+            onFolder={setFolder}
+          />
+        )}
+        {channel && <FiltersForm filters={filters} onChange={setFilters} />}
+        {check && presets.length > 0 && (
+          <Stack spacing={1}>
+            <Button
+              size="small"
+              sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
+              onClick={() => setPresetOpen((open) => !open)}
+            >
+              Сжатие: {site ? `пресет «${site.name}»` : '«По умолчанию»'} {presetOpen ? '▴' : '▾'}
+            </Button>
+            <Collapse in={presetOpen} unmountOnExit>
+              <Typography variant="body2" color="text.secondary">
+                Галочка — своё значение на этот раз
+              </Typography>
+              <PresetFieldsEditor fields={edits} base={base} onChange={setEdits} />
+            </Collapse>
+          </Stack>
+        )}
+        {check && (
+          <FormControlLabel
+            control={<Checkbox size="small" checked={keepOriginal} onChange={(_, v) => setKeepOriginal(v)} />}
+            label="Временно сохранить оригинал — рядом со сжатым до галочки «Готово» в очереди"
+          />
+        )}
+      </Stack>
+      {check && (
+        <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
+          <CreateFooter start={start} onStart={setStart}>
+            {video && (
+              <Button variant="contained" disabled={!folder || busy} onClick={() => void submit('video')}>
+                {video.downloaded ? 'Скачать ещё раз' : 'Скачать'}
+              </Button>
+            )}
+            {channel && (
+              <>
+                {/* No need to wait for the count: the group is queued showing "counting…". */}
+                <Button
+                  variant="contained"
+                  disabled={!folder || busy || matching === 0}
+                  onClick={() => void submit('channel')}
+                >
+                  Скачать канал
+                </Button>
+                <Button variant="outlined" disabled={!folder || busy} onClick={() => void submit('subscribe')}>
+                  Подписаться
+                </Button>
+                <FormControlLabel
+                  control={<Checkbox size="small" checked={onlyNew} onChange={(_, v) => setOnlyNew(v)} />}
+                  label="Подписка: только новое"
+                />
+              </>
+            )}
+            {!folder && (
+              <Typography variant="body2" color="text.secondary">
+                Выберите папку
+              </Typography>
+            )}
+          </CreateFooter>
+        </Box>
       )}
     </Stack>
   );
-}
-
-function addressFromHash(): string {
-  const [, ...rest] = location.hash.slice(1).split('/');
-  return decodeURIComponent(rest.join('/'));
 }
 
 /** Site preset by address: the site label appears in the domain (YouTube for youtube.com). */
@@ -286,15 +319,6 @@ function FolderChoice({
     if (target.kind === 'create' && categoryList.length === 0) void listCategories().then(setCategoryList);
   }, [target, categoryList.length]);
 
-  async function choose(initial?: string) {
-    try {
-      const folder = await pickFolder(initial);
-      if (folder) setTarget({ kind: 'folder', folder });
-    } catch (e) {
-      setError(errorText(e));
-    }
-  }
-
   async function create() {
     try {
       setTarget({ kind: 'folder', folder: await createModel(category, channelUrl, name) });
@@ -319,9 +343,6 @@ function FolderChoice({
         {options.map((o) => (
           <Stack key={o.folder} direction="row" sx={{ alignItems: 'center' }}>
             <FormControlLabel value={o.folder} control={<Radio size="small" />} label={o.label} />
-            <Button size="small" onClick={() => void choose(o.folder.replace(/\\New$/, ''))}>
-              Другой тег…
-            </Button>
           </Stack>
         ))}
         {extra && <FormControlLabel value={extra} control={<Radio size="small" />} label={displayPath(extra)} />}
@@ -362,9 +383,11 @@ function FolderChoice({
               {displayPath(folder)}
             </Button>
           ))}
-          <Button size="small" sx={{ alignSelf: 'flex-start' }} onClick={() => void choose()}>
-            Выбрать папку…
-          </Button>
+          {found.recent.length === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              Недавних папок нет
+            </Typography>
+          )}
         </Stack>
       )}
       {error && <Alert severity="error">{error}</Alert>}

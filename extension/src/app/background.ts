@@ -1,7 +1,7 @@
 import { getSaved } from '@/entities/saved';
 import { AUTO_CLOSE_NOTIFICATION_PREFIX, runAutoClose } from '@/features/auto-close';
 import { onCheckMessage, resumeBackgroundCheck } from '@/features/background-check';
-import { showDownloadBanner } from '@/features/download-banner';
+import { onDownloadFormMessage, openDownloadForm, showDownloadBanner } from '@/features/download-banner';
 import { restoreTabs, restoreWindows, returnSaved } from '@/features/restore-windows';
 import { saveAndCloseGroup, saveAndCloseWindow } from '@/features/save-close';
 import { showBannerIfSaved } from '@/features/saved-banner';
@@ -69,11 +69,25 @@ export function startBackground(): void {
   });
 
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => onCheckMessage(message, sendResponse));
+  browser.runtime.onMessage.addListener((message, _sender, sendResponse) =>
+    onDownloadFormMessage(message, sendResponse),
+  );
+  browser.commands.onCommand.addListener((command) => {
+    if (command === DOWNLOAD_FORM_COMMAND) void openFormOfActiveTab();
+  });
 
   void ensureHistoryAlarm();
   startServiceEvents();
   void resumeBackgroundCheck();
   void startTracking();
+}
+
+const DOWNLOAD_FORM_COMMAND = 'download-form';
+
+/** Alt+Shift+D: the "Download" form for the current page (docs/extension/hotkeys.md). */
+async function openFormOfActiveTab(): Promise<void> {
+  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+  if (tab?.url && /^https?:/i.test(tab.url)) await openDownloadForm(tab.url);
 }
 
 /** After installation the "First run" page opens (docs/extension/pages/onboarding.md). */

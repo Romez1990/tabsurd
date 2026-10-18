@@ -1,6 +1,7 @@
 import { knownDownload, type PageKind, pageKind } from '@/entities/download';
 import { connectedClient, ServiceUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
+import { displayPath } from '@/shared/lib';
 
 /**
  * The "Download" banner on video and channel pages of known sites (docs/extension/pages/site_page.md,
@@ -24,9 +25,69 @@ export type DownloadFrameMessage =
 
 const recent = new Set<string>();
 
-/** The "Download" window for an address, from the banner and from the popup. */
-export async function openDownloadWindow(url: string): Promise<void> {
-  await browser.tabs.create({ url: `${browser.runtime.getURL('/app.html')}#download/${encodeURIComponent(url)}` });
+const OPEN_FORM_MESSAGE = 'tabsurd:open-download-form';
+const PENDING_FORM_KEY = 'tabsurd.downloadForm';
+const QUEUED_NOTE_KEY = 'tabsurd.downloadQueued';
+/** A mark older than this is a leftover of an earlier attempt, not a request to show the form. */
+const PENDING_FORM_TTL = 15_000;
+
+/**
+ * Opens the popup straight with the "Download" form (docs/extension/pages/downloads.md, section 0): the background
+ * script leaves a mark for the popup in `storage.session` and opens it. False if the browser did not open the popup.
+ */
+export async function openDownloadForm(url: string): Promise<boolean> {
+  await browser.storage.session.set({ [PENDING_FORM_KEY]: { url, at: Date.now() } });
+  try {
+    await browser.action.openPopup();
+    return true;
+  } catch {
+    // The browser window is not in focus.
+    await browser.storage.session.remove(PENDING_FORM_KEY);
+    return false;
+  }
+}
+
+/** The popup asks what to show: the address of the form that was requested, once. */
+export async function takePendingForm(): Promise<string | null> {
+  const stored = (await browser.storage.session.get(PENDING_FORM_KEY))[PENDING_FORM_KEY] as
+    | { url: string; at: number }
+    | undefined;
+  if (!stored) return null;
+  await browser.storage.session.remove(PENDING_FORM_KEY);
+  return Date.now() - stored.at <= PENDING_FORM_TTL ? stored.url : null;
+}
+
+/** From the banner (an extension page in a frame): the background script opens the popup with the form. */
+export async function requestDownloadForm(url: string): Promise<boolean> {
+  return Boolean(await browser.runtime.sendMessage({ type: OPEN_FORM_MESSAGE, url }));
+}
+
+/** Background script: answers `requestDownloadForm`. */
+export function onDownloadFormMessage(message: unknown, sendResponse: (opened: boolean) => void): boolean {
+  const request = message as { type?: string; url?: string } | undefined;
+  if (request?.type !== OPEN_FORM_MESSAGE || !request.url) return false;
+  void openDownloadForm(request.url).then(sendResponse);
+  return true;
+}
+
+/** The first and the last path parts of the folder as "Model/Tag", for the line "In the queue". */
+function queuedLabel(folder: string): string {
+  return displayPath(folder).split('/').filter(Boolean).slice(-2).join('/');
+}
+
+/** After queueing: the banner of the page shows "In the queue" (the popup closes and cannot tell the page itself). */
+export async function noteQueued(url: string, folder: string): Promise<void> {
+  await browser.storage.session.set({ [QUEUED_NOTE_KEY]: { url, text: `✓ В очереди: ${queuedLabel(folder)}` } });
+}
+
+/** The banner follows the note about its own page; returns the unsubscribe function. */
+export function watchQueuedNote(url: string, onNote: (text: string) => void): () => void {
+  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+    const note = changes[QUEUED_NOTE_KEY]?.newValue as { url: string; text: string } | undefined;
+    if (area === 'session' && note?.url === url) onNote(note.text);
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
 }
 
 export async function showDownloadBanner(tabId: number, url: string | undefined): Promise<void> {

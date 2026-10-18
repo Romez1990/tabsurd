@@ -16,17 +16,20 @@ import { useEffect, useState } from 'react';
 import { useAttention } from '@/entities/queue';
 import { findSavedByUrl, type SavedMatch, SavedMatches } from '@/entities/saved';
 import { useWindows, WindowRow } from '@/entities/window';
-import { openDownloadWindow } from '@/features/download-banner';
+import { noteQueued, takePendingForm } from '@/features/download-banner';
 import { SaveCloseButton } from '@/features/save-close';
 import { openSavedItem } from '@/features/saved-banner';
 import { browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
 import { groupColor } from '@/shared/ui';
+import { DownloadForm } from '@/widgets/download-form';
 
 export function PopupPage() {
   const { windows, reload } = useWindows();
   const [saved, setSaved] = useState<SavedMatch[]>([]);
   const [tabUrl, setTabUrl] = useState('');
+  /** The address the "Download" form is open for; null — the list of buttons. */
+  const [formUrl, setFormUrl] = useState<string | null>(null);
   // "Download" works for any page, including sites outside the banner patterns (docs/extension/pages/site_page.md, section 3).
   const connected = Boolean(useSettings()?.localServiceKey);
   // Each queue has its own count of videos waiting for a decision (docs/extension/pages/popup.md).
@@ -36,6 +39,10 @@ export function PopupPage() {
     downloads: attention?.downloads.decisions ?? 0,
     recompress: attention?.recompress.decisions ?? 0,
   };
+  // The form opens at once from the banner or the key (docs/extension/pages/downloads.md, section 0).
+  useEffect(() => {
+    void takePendingForm().then(setFormUrl);
+  }, []);
   useEffect(() => {
     void browser.tabs
       .query({ active: true, currentWindow: true })
@@ -46,15 +53,27 @@ export function PopupPage() {
       .then(setSaved);
   }, []);
 
+  if (formUrl !== null) {
+    return (
+      <Box sx={{ width: 600, height: 580, display: 'flex', flexDirection: 'column' }}>
+        <DownloadForm
+          url={formUrl}
+          onQueued={(folder) => void noteQueued(formUrl, folder).then(() => window.close())}
+          onClose={() => window.close()}
+        />
+      </Box>
+    );
+  }
+
   return (
-    <Box sx={{ width: 420, maxHeight: 580, display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ width: 600, maxHeight: 580, display: 'flex', flexDirection: 'column' }}>
       <Stack direction="row" sx={{ alignItems: 'center', px: 2, py: 1, borderBottom: 1, borderColor: 'divider' }}>
         <Typography variant="h6" sx={{ fontWeight: 700, flex: 1 }}>
           Tabsurd
         </Typography>
         {connected && /^https?:/i.test(tabUrl) && (
           <Tooltip title="Скачать видео или канал этой страницы">
-            <IconButton onClick={() => void openDownloadWindow(tabUrl).then(() => window.close())}>
+            <IconButton onClick={() => setFormUrl(tabUrl)}>
               <DownloadIcon />
             </IconButton>
           </Tooltip>
