@@ -8,7 +8,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
-import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -36,6 +35,9 @@ import {
   type QueueMessage,
   QueuePager,
   QueuePanel,
+  queueColor,
+  queueRowSx,
+  readyShare,
   remainingText,
   useQueueAddress,
   useScrollTarget,
@@ -165,7 +167,8 @@ function GroupItem({
   }
   return (
     <Accordion disableGutters variant="outlined" defaultExpanded>
-      <AccordionSummary>
+      {/* The bar of the group is the share of the finished videos (docs/extension/queues.md, section 7). */}
+      <AccordionSummary sx={queueRowSx(queueColor(group.state), readyShare(group.finished, group.videos))}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography noWrap>{group.title}</Typography>
@@ -211,14 +214,17 @@ function GroupItem({
 
 function DownloadRow({ download, target, run }: { download: DownloadItem; target: boolean; run: Run }) {
   const state = STATES[download.state] ?? { label: download.state, color: 'default' as const };
-  const working = download.state === 'downloading' || download.state === 'compressing';
   const act = (action: DownloadAction) => run(() => downloadAction(download.id, action));
   const times = videoTimes(download);
   const below = download.error?.text ?? displayPath(download.file_path ?? download.folder);
   return (
     <Box
       id={`queue-item-${download.id}`}
-      sx={{ py: 0.5, borderRadius: 1, bgcolor: target ? 'action.selected' : undefined }}
+      sx={[
+        { py: 0.5, pl: 1, mt: 0.5, bgcolor: target ? 'action.selected' : undefined },
+        // Downloading and compressing share one bar, each from zero (docs/extension/queues.md, section 7).
+        queueRowSx(queueColor(download.state), download.state === 'done' ? 1 : download.progress),
+      ]}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Stack>
@@ -295,13 +301,6 @@ function DownloadRow({ download, target, run }: { download: DownloadItem; target
           </Button>
         )}
       </Stack>
-      {working && (
-        <LinearProgress
-          variant={download.progress == null ? 'indeterminate' : 'determinate'}
-          value={(download.progress ?? 0) * 100}
-          sx={{ mt: 0.5 }}
-        />
-      )}
       {download.messages.map((m) => (
         <MessageLine key={m.id} message={m} onRead={() => run(() => readMessage(m.id))}>
           <MessageActions message={m} download={download} run={run} />

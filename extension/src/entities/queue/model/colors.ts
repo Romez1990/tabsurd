@@ -1,0 +1,38 @@
+/**
+ * The colour of a queue element by its state (docs/extension/queues.md, section 7): the same for the videos and the
+ * groups of the download queue and for the jobs and the files of the compression queue.
+ */
+export type QueueColor = 'waiting' | 'working' | 'done' | 'paused' | 'error' | 'cancelled';
+
+const COLORS: Record<string, QueueColor> = {
+  // A video of the download queue.
+  counting: 'working',
+  queued: 'waiting',
+  paused: 'paused',
+  downloading: 'working',
+  checking_music: 'working',
+  checking_duplicates: 'working',
+  compressing: 'working',
+  // The video is ready, only its original waits for the user.
+  original_waiting: 'done',
+  done: 'done',
+  error: 'error',
+  cancelled: 'cancelled',
+  // Skipped, not downloaded.
+  no_music: 'cancelled',
+  // A job or a file of the compression queue.
+  running: 'working',
+  // A group of the download queue (`state` of the group).
+  waiting: 'waiting',
+  working: 'working',
+};
+
+/** The colour of a state of the service (a video, a group, a job or a file); an unknown one counts as waiting. */
+export function queueColor(state: string): QueueColor {
+  return COLORS[state] ?? 'waiting';
+}
+
+/** The share of a group that is ready, for its progress bar: "3 of 12" fills a quarter. */
+export function readyShare(finished: number, total: number | null): number {
+  return total ? Math.min(1, finished / total) : 0;
+}

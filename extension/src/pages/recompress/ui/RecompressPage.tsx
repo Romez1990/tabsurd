@@ -30,6 +30,9 @@ import {
   QueueFilters,
   QueuePager,
   QueuePanel,
+  queueColor,
+  queueRowSx,
+  readyShare,
   remainingText,
   useQueueAddress,
   useScrollTarget,
@@ -343,7 +346,8 @@ function JobItem({ job, files, target, run }: { job: Job; files: JobFile[]; targ
   const state = JOB_STATES[job.state] ?? { label: job.state, color: 'default' as const };
   return (
     <Accordion disableGutters variant="outlined" defaultExpanded>
-      <AccordionSummary>
+      {/* The bar of the job is the share of the finished files (docs/extension/queues.md, section 7). */}
+      <AccordionSummary sx={queueRowSx(queueColor(job.state), readyShare(job.done, job.total))}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography noWrap title={displayPath(job.folder)}>
@@ -386,25 +390,36 @@ function JobItem({ job, files, target, run }: { job: Job; files: JobFile[]; targ
       </AccordionSummary>
       <AccordionDetails>
         {job.state === 'running' && job.current && (
-          <Box sx={{ pb: 1 }}>
-            <Typography variant="body2" noWrap title={job.current}>
-              Сейчас: {fileName(job.current)}
-            </Typography>
-            <LinearProgress
-              variant={job.progress == null ? 'indeterminate' : 'determinate'}
-              value={(job.progress ?? 0) * 100}
-            />
-          </Box>
+          <Typography variant="body2" noWrap title={job.current} sx={{ pb: 1 }}>
+            Сейчас: {fileName(job.current)}
+          </Typography>
         )}
         {files.map((f) => (
-          <FileRow key={f.id} file={f} target={target === f.id} run={run} />
+          <FileRow
+            key={f.id}
+            file={f}
+            progress={f.state === 'running' ? job.progress : null}
+            target={target === f.id}
+            run={run}
+          />
         ))}
       </AccordionDetails>
     </Accordion>
   );
 }
 
-function FileRow({ file, target, run }: { file: JobFile; target: boolean; run: Run }) {
+function FileRow({
+  file,
+  progress,
+  target,
+  run,
+}: {
+  file: JobFile;
+  /** The progress of the running file, the job knows it; the others are empty or whole. */
+  progress: number | null;
+  target: boolean;
+  run: Run;
+}) {
   const sizes =
     file.size_before != null && file.size_after != null
       ? `${formatSize(file.size_before)} → ${formatSize(file.size_after)}`
@@ -413,7 +428,10 @@ function FileRow({ file, target, run }: { file: JobFile; target: boolean; run: R
   return (
     <Box
       id={`queue-item-${file.id}`}
-      sx={{ py: 0.5, borderRadius: 1, bgcolor: target ? 'action.selected' : undefined }}
+      sx={[
+        { py: 0.5, pl: 1, mt: 0.5, bgcolor: target ? 'action.selected' : undefined },
+        queueRowSx(queueColor(file.state), file.state === 'done' ? 1 : progress),
+      ]}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Typography variant="body2" noWrap title={displayPath(file.path)} sx={{ flex: 1, minWidth: 0 }}>
