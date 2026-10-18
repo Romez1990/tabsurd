@@ -301,9 +301,9 @@ paths:
       tags:
       - archive
       summary: Get Cover
+      description: 'The cover by a signed address, without the key: an <img src> sends no Authorization
+        (local_service.md, 7.2.1).'
       operationId: get_cover
-      security:
-      - HTTPBearer: []
       parameters:
       - name: file_id
         in: path
@@ -311,15 +311,20 @@ paths:
         schema:
           type: integer
           title: File Id
+      - name: sig
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Sig
       responses:
         '200':
           description: The cover, jpg, 320 px wide at most
           content:
             image/jpeg: {}
-        '401':
-          description: Wrong key
         '403':
-          description: Not the connected extension
+          description: No signature, a wrong one, or no connected profile
         '404':
           description: The file was moved (indexing is needed) or no cover can be taken from it
         '422':
@@ -2974,6 +2979,11 @@ components:
           - type: 'null'
           title: Popularity
           description: Percentile of the video among the downloaded ones with numbers
+        cover_url:
+          type: string
+          title: Cover Url
+          description: 'The signed address of the cover without the host: an <img src> opens it without
+            the key (local_service.md, section 7.2.1)'
       type: object
       required:
       - id
@@ -2981,6 +2991,7 @@ components:
       - size
       - modified_at_ns
       - shortcuts
+      - cover_url
       title: FoundVideo
     GroupKind:
       type: string

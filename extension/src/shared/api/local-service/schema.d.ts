@@ -134,7 +134,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Cover */
+        /**
+         * Get Cover
+         * @description The cover by a signed address, without the key: an <img src> sends no Authorization (local_service.md, 7.2.1).
+         */
         get: operations["get_cover"];
         put?: never;
         post?: never;
@@ -1548,6 +1551,11 @@ export interface components {
              * @description Percentile of the video among the downloaded ones with numbers
              */
             popularity?: number | null;
+            /**
+             * Cover Url
+             * @description The signed address of the cover without the host: an <img src> opens it without the key (local_service.md, section 7.2.1)
+             */
+            cover_url: string;
         };
         /**
          * GroupKind
@@ -3365,7 +3373,9 @@ export interface operations {
     };
     get_cover: {
         parameters: {
-            query?: never;
+            query?: {
+                sig?: string;
+            };
             header?: never;
             path: {
                 file_id: number;
@@ -3383,14 +3393,7 @@ export interface operations {
                     "image/jpeg": unknown;
                 };
             };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
+            /** @description No signature, a wrong one, or no connected profile */
             403: {
                 headers: {
                     [name: string]: unknown;
