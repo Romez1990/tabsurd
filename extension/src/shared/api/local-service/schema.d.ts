@@ -4494,7 +4494,9 @@ export interface operations {
     };
     show_download: {
         parameters: {
-            query?: never;
+            query?: {
+                which?: "compressed" | "original";
+            };
             header?: never;
             path: {
                 download_id: number;

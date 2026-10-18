@@ -975,6 +975,16 @@ paths:
         schema:
           type: integer
           title: Download Id
+      - name: which
+        in: query
+        required: false
+        schema:
+          enum:
+          - compressed
+          - original
+          type: string
+          default: compressed
+          title: Which
       responses:
         '204':
           description: Successful Response
