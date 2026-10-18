@@ -364,6 +364,37 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/downloads/known/show:
+    post:
+      tags:
+      - downloads
+      summary: Show Known Download
+      description: 'The downloaded video of the page in Explorer: the "Downloaded" button of the banner
+        on the site.'
+      operationId: show_known_download
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnownRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: Not downloaded or no file
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/downloads/check:
     post:
       tags:
