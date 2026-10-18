@@ -176,6 +176,7 @@ async function archive(query: Condition): Promise<{ found: Found[]; total: numbe
       body: {
         query: query as LocalServiceSchemas['SearchRequest']['query'],
         sort: 'relevance',
+        direction: 'desc',
         page,
         page_size: ARCHIVE_PAGE,
       },
