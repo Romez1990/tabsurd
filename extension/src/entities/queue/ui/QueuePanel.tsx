@@ -86,7 +86,16 @@ export function QueueCounters({
   );
 }
 
-/** Queue filters, several allowed; clearing all returns to "Active". */
+/** The colour of a filter button by its meaning (docs/extension/queues.md, section 7): the pause and "needs a decision" share one. */
+const FILTER_COLORS: Record<QueueFilter, 'primary' | 'warning' | 'info' | 'error' | 'success'> = {
+  active: 'primary',
+  decision: 'warning',
+  unread: 'info',
+  errors: 'error',
+  done: 'success',
+};
+
+/** Queue filters, several allowed; clearing all returns to "Active". Each button has the colour of its meaning. */
 export function QueueFilters({
   value,
   onChange,
@@ -103,7 +112,19 @@ export function QueueFilters({
       }
     >
       {QUEUE_FILTERS.map((f) => (
-        <ToggleButton key={f} value={f}>
+        <ToggleButton
+          key={f}
+          value={f}
+          sx={(theme) => {
+            const tone = (theme.vars ?? theme).palette[FILTER_COLORS[f]];
+            return {
+              color: tone.main,
+              borderColor: tone.main,
+              '&.Mui-selected, &.Mui-selected:hover': { color: tone.contrastText, bgcolor: tone.main },
+              '&:hover': { bgcolor: `color-mix(in srgb, ${tone.main} 12%, transparent)` },
+            };
+          }}
+        >
           {FILTER_TITLES[f]}
         </ToggleButton>
       ))}
