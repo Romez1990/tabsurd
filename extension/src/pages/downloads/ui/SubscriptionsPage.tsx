@@ -1,12 +1,15 @@
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
-import { checkSubscriptionsNow, unsubscribe, updateSubscription } from '@/entities/download';
+import { checkSubscriptionsNow, type Subscription, unsubscribe, updateSubscription } from '@/entities/download';
 import { useServiceTopic } from '@/shared/api';
 import { displayPath, errorText, formatDateTime } from '@/shared/lib';
+import { DownloadForm } from '@/widgets/download-form';
 import { describeFilters } from '../model/filters';
 
 /** "Subscriptions" (docs/extension/pages/downloads.md, section 2): filters, pause, "Check now". */
@@ -14,6 +17,8 @@ export function SubscriptionsPage() {
   // The list comes over the WebSocket: after an action the service sends a new snapshot itself.
   const { snapshot: subscriptions, online } = useServiceTopic('subscriptions', true);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  /** The subscription whose settings dialog is open (docs/extension/pages/downloads.md, section 2). */
+  const [editing, setEditing] = useState<Subscription | null>(null);
 
   const run = (action: () => Promise<unknown>, done?: string) =>
     void action()
@@ -63,6 +68,9 @@ export function SubscriptionsPage() {
             >
               Проверить сейчас
             </Button>
+            <Button size="small" onClick={() => setEditing(s)}>
+              Настройки
+            </Button>
             <Button size="small" onClick={() => run(() => updateSubscription(s.id, { paused: !s.paused }))}>
               {s.paused ? 'Продолжить' : 'Пауза'}
             </Button>
@@ -76,6 +84,23 @@ export function SubscriptionsPage() {
           </Stack>
         </Paper>
       ))}
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} fullWidth maxWidth="md">
+        {editing && (
+          <Box sx={{ height: 600, display: 'flex', flexDirection: 'column' }}>
+            <DownloadForm
+              url={editing.channel_url}
+              mode="edit"
+              subscription={editing}
+              onDone={(result) => {
+                setEditing(null);
+                if (result.action === 'unsubscribed')
+                  setMessage({ text: `Отписка от «${editing.title}»`, error: false });
+              }}
+              onClose={() => setEditing(null)}
+            />
+          </Box>
+        )}
+      </Dialog>
     </Stack>
   );
 }
