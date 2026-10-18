@@ -4784,6 +4784,16 @@ components:
       - error
       title: ErrorMessage
       type: object
+    GroupState:
+      enum:
+      - waiting
+      - working
+      - done
+      - paused
+      - error
+      - cancelled
+      title: GroupState
+      type: string
     GroupSummaryModel:
       description: 'A group in the queue, without its videos: they come by pages (/api/downloads/items).'
       properties:
@@ -4799,6 +4809,9 @@ components:
         paused:
           title: Paused
           type: boolean
+        state:
+          $ref: '#/components/schemas/GroupState'
+          description: By it the group is coloured (docs/extension/queues.md, section 7)
         videos:
           title: Videos
           type: integer
@@ -4812,6 +4825,7 @@ components:
       - title
       - kind
       - paused
+      - state
       - videos
       - finished
       - remaining

@@ -2643,6 +2643,11 @@ export interface components {
             error: string;
         };
         /**
+         * GroupState
+         * @enum {string}
+         */
+        GroupState: "waiting" | "working" | "done" | "paused" | "error" | "cancelled";
+        /**
          * GroupSummaryModel
          * @description A group in the queue, without its videos: they come by pages (/api/downloads/items).
          */
@@ -2655,6 +2660,8 @@ export interface components {
             kind: string;
             /** Paused */
             paused: boolean;
+            /** @description By it the group is coloured (docs/extension/queues.md, section 7) */
+            state: components["schemas"]["GroupState"];
             /** Videos */
             videos: number;
             /** Finished */
