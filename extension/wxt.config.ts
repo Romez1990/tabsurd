@@ -27,6 +27,13 @@ export default defineConfig({
     name: 'Tabsurd',
     description: 'Сохраняет окна и группы вкладок, восстанавливает пропавшие и освобождает память.',
     key: MANIFEST_KEY,
+    // Keys of the extension (docs/extension/hotkeys.md); the user can change them in chrome://extensions/shortcuts.
+    commands: {
+      'download-form': {
+        suggested_key: { default: 'Alt+Shift+D' },
+        description: 'Открыть форму «Скачать» для текущей страницы',
+      },
+    },
     permissions: [
       'tabs',
       'tabGroups',
