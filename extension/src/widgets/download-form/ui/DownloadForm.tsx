@@ -2,7 +2,6 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
-import Collapse from '@mui/material/Collapse';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
@@ -19,52 +18,73 @@ import {
   enqueueChannel,
   enqueueVideo,
   type Filters,
+  type FormMode,
   linkModel,
   type PageKind,
   pageKind,
   requestCookieAccess,
+  type Subscription,
   subscribe,
 } from '@/entities/download';
 import { CreateFooter } from '@/entities/queue';
-import {
-  DEFAULT_FIELDS,
-  listPresets,
-  type Preset,
-  type PresetFields,
-  PresetFieldsEditor,
-} from '@/features/recompress-presets';
-import { displayPath, errorText, hostOf } from '@/shared/lib';
+import type { PresetFields } from '@/features/recompress-presets';
+import { displayPath, errorText } from '@/shared/lib';
+import type { FormResult } from '../model/result';
+import { ChannelActions, type ChannelMode } from './ChannelActions';
 import { ChannelTarget } from './ChannelTarget';
 import { FiltersForm } from './FiltersForm';
 import { FolderChoice } from './FolderChoice';
+import { PresetSection } from './PresetSection';
+import { SubscriptionEdit } from './SubscriptionEdit';
 
 /**
- * The "Download" form (docs/extension/pages/downloads.md, section 0) inside the popup: video or channel, folder,
- * one-time preset. `onQueued` gets the folder when the download is queued, `onClose` is Esc.
+ * The form of a video, a channel or a subscription (docs/extension/pages/downloads.md, sections 0 and 0.1): one
+ * component in the popup and in the dialog of the "Subscriptions" page. `mode` is "edit" for an existing subscription
+ * (`subscription` is given in the dialog; the popup finds it by the address). `onDone` gets what was done, `onClose` is Esc.
  */
 export function DownloadForm({
   url,
-  onQueued,
+  mode = 'download',
+  subscription,
+  onDone,
   onClose,
 }: {
   url: string;
-  onQueued: (folder: string) => void;
+  mode?: FormMode;
+  subscription?: Subscription;
+  onDone: (result: FormResult) => void;
+  onClose: () => void;
+}) {
+  if (mode === 'edit')
+    return <SubscriptionEdit url={url} subscription={subscription} onDone={onDone} onClose={onClose} />;
+  return <NewDownload url={url} initialMode={mode} onDone={onDone} onClose={onClose} />;
+}
+
+/** A video or a channel that is not subscribed to yet: download it, or (a channel) subscribe. */
+function NewDownload({
+  url,
+  initialMode,
+  onDone,
+  onClose,
+}: {
+  url: string;
+  initialMode: ChannelMode;
+  onDone: (result: FormResult) => void;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<PageKind>(() => pageKind(url) ?? 'video');
+  const [mode, setMode] = useState<ChannelMode>(initialMode);
   const [check, setCheck] = useState<Check | ChannelCheck | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   /** The folder of the video, or the model of a channel; and the model to save the channel link in. */
   const [folder, setFolder] = useState<string | null>(null);
   const [linkTo, setLinkTo] = useState<string | null>(null);
-  const [presets, setPresets] = useState<Preset[]>([]);
   const [edits, setEdits] = useState<Partial<PresetFields>>({});
   const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false });
-  const [onlyNew, setOnlyNew] = useState(true);
+  const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [start, setStart] = useState(true);
-  const [presetOpen, setPresetOpen] = useState(false);
   /** How many pass the filters; `null` means still counting (tidy-reel/docs/downloader.md, section 6.0). */
   const [matching, setMatching] = useState<number | null>(null);
 
@@ -102,21 +122,8 @@ export function DownloadForm({
   // biome-ignore lint/correctness/useExhaustiveDependencies: the check runs once when the window opens; later only on demand.
   useEffect(() => {
     void load();
-    void listPresets()
-      .then((r) => setPresets(r.presets))
-      .catch((e: unknown) => {
-        console.error(e);
-        setPresets([]);
-      });
   }, []);
 
-  const defaults = presets.find((p) => p.is_default);
-  const site = sitePreset(presets, url);
-  const base: PresetFields = {
-    ...DEFAULT_FIELDS,
-    ...(defaults?.fields ?? {}),
-    ...(site?.fields ?? {}),
-  } as PresetFields;
   const presetEdits = Object.keys(edits).length ? (edits as Record<string, unknown>) : null;
 
   const onTarget = useCallback((model: string | null, link: string | null) => {
@@ -124,18 +131,20 @@ export function DownloadForm({
     setLinkTo(link);
   }, []);
 
-  async function submit(action: 'video' | 'channel' | 'subscribe') {
+  async function submit() {
     if (!folder) return;
     setBusy(true);
     try {
       const options = { keepOriginal, start };
-      if (action === 'video') await enqueueVideo(url, folder, (check as Check).video.title, presetEdits, options);
-      else {
-        if (linkTo) await linkModel(linkTo, url);
-        if (action === 'channel') await enqueueChannel(url, folder, filters, presetEdits, options);
-        else await subscribe(url, folder, filters, presetEdits, onlyNew);
+      if (kind === 'video') {
+        await enqueueVideo(url, folder, (check as Check).video.title, presetEdits, options);
+        onDone({ action: 'video', folder });
+        return;
       }
-      onQueued(action === 'video' ? folder : `${folder}/All`);
+      if (linkTo) await linkModel(linkTo, url);
+      if (mode === 'download') await enqueueChannel(url, folder, filters, presetEdits, options);
+      else await subscribe(url, folder, filters, presetEdits, onlyNew);
+      onDone({ action: mode === 'download' ? 'channel' : 'subscribed' });
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -145,14 +154,15 @@ export function DownloadForm({
 
   const video = check && 'video' in check ? check : null;
   const channel = check && 'videos' in check ? check : null;
-  const canSubmit = Boolean(folder) && !busy && matching !== 0;
+  // No need to wait for the count of a download: the group is queued showing "counting…".
+  const canSubmit = Boolean(folder) && !busy && !(mode === 'download' && matching === 0);
   // Enter queues what is in the form (in a text field only: a focused button handles Enter itself); Esc closes the popup.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key !== 'Enter' || e.isComposing || !(e.target instanceof HTMLInputElement) || !canSubmit) return;
       if (e.target.type === 'checkbox' || e.target.type === 'radio') return;
-      void submit(video ? 'video' : 'channel');
+      void submit();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -233,24 +243,8 @@ export function DownloadForm({
           />
         )}
         {channel && <FiltersForm filters={filters} onChange={setFilters} />}
-        {check && presets.length > 0 && (
-          <Stack spacing={1}>
-            <Button
-              size="small"
-              sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
-              onClick={() => setPresetOpen((open) => !open)}
-            >
-              Сжатие: {site ? `пресет «${site.name}»` : '«По умолчанию»'} {presetOpen ? '▴' : '▾'}
-            </Button>
-            <Collapse in={presetOpen} unmountOnExit>
-              <Typography variant="body2" color="text.secondary">
-                Галочка — своё значение на этот раз
-              </Typography>
-              <PresetFieldsEditor fields={edits} base={base} onChange={setEdits} />
-            </Collapse>
-          </Stack>
-        )}
-        {check && (
+        {check && <PresetSection url={url} edits={edits} onChange={setEdits} />}
+        {check && !(channel && mode === 'subscribe') && (
           <FormControlLabel
             control={<Checkbox size="small" checked={keepOriginal} onChange={(_, v) => setKeepOriginal(v)} />}
             label="Временно сохранить оригинал — рядом со сжатым до галочки «Готово» в очереди"
@@ -259,45 +253,39 @@ export function DownloadForm({
       </Stack>
       {check && (
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
-          <CreateFooter start={start} onStart={setStart}>
-            {video && (
-              <Button variant="contained" disabled={!folder || busy} onClick={() => void submit('video')}>
+          {video && (
+            <CreateFooter start={start} onStart={setStart}>
+              <Button variant="contained" disabled={!folder || busy} onClick={() => void submit()}>
                 {video.downloaded ? 'Скачать ещё раз' : 'Скачать'}
               </Button>
-            )}
-            {channel && (
-              <>
-                {/* No need to wait for the count: the group is queued showing "counting…". */}
-                <Button
-                  variant="contained"
-                  disabled={!folder || busy || matching === 0}
-                  onClick={() => void submit('channel')}
-                >
-                  Скачать канал
-                </Button>
-                <Button variant="outlined" disabled={!folder || busy} onClick={() => void submit('subscribe')}>
-                  Подписаться
-                </Button>
-                <FormControlLabel
-                  control={<Checkbox size="small" checked={onlyNew} onChange={(_, v) => setOnlyNew(v)} />}
-                  label="Подписка: только новое"
-                />
-              </>
-            )}
-            {!folder && (
-              <Typography variant="body2" color="text.secondary">
-                {channel ? 'Выберите или создайте модель' : 'Выберите папку'}
-              </Typography>
-            )}
-          </CreateFooter>
+              {!folder && <NeedFolder text="Выберите папку" />}
+            </CreateFooter>
+          )}
+          {channel && (
+            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+              <ChannelActions
+                mode={mode}
+                onMode={setMode}
+                onlyNew={onlyNew}
+                onOnlyNew={setOnlyNew}
+                start={start}
+                onStart={setStart}
+                disabled={!canSubmit}
+                onSubmit={() => void submit()}
+              />
+              {!folder && <NeedFolder text="Выберите или создайте модель" />}
+            </Stack>
+          )}
         </Box>
       )}
     </Stack>
   );
 }
 
-/** Site preset by address: the site label appears in the domain (YouTube for youtube.com). */
-function sitePreset(presets: readonly Preset[], url: string): Preset | undefined {
-  const host = hostOf(url).toLowerCase();
-  return presets.find((p) => !p.is_default && p.sites.some((label) => host.includes(label.toLowerCase())));
+function NeedFolder({ text }: { text: string }) {
+  return (
+    <Typography variant="body2" color="text.secondary">
+      {text}
+    </Typography>
+  );
 }

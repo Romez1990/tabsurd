@@ -31,3 +31,9 @@ export function pageKind(url: string): PageKind | undefined {
   if (CHANNEL_PAGES.some((re) => re.test(url))) return 'channel';
   return undefined;
 }
+
+/**
+ * The three cases of the channel form (docs/extension/pages/downloads.md, section 0.1): download a page or its channel,
+ * subscribe to a channel, edit an existing subscription.
+ */
+export type FormMode = 'download' | 'subscribe' | 'edit';

@@ -19,7 +19,9 @@ export {
   type GroupAction,
   type GroupSummary,
   groupAction,
+  type KnownDownload,
   knownDownload,
+  knownSubscription,
   linkModel,
   messageAction,
   nextItem,
@@ -33,4 +35,4 @@ export {
   unsubscribe,
   updateSubscription,
 } from './api/downloads';
-export { type PageKind, pageKind } from './model/pages';
+export { type FormMode, type PageKind, pageKind } from './model/pages';

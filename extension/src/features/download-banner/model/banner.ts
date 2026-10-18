@@ -1,4 +1,4 @@
-import { knownDownload, type PageKind, pageKind } from '@/entities/download';
+import { type FormMode, knownDownload, type PageKind, pageKind } from '@/entities/download';
 import { connectedClient, ServiceUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { displayPath } from '@/shared/lib';
@@ -31,12 +31,18 @@ const QUEUED_NOTE_KEY = 'tabsurd.downloadQueued';
 /** A mark older than this is a leftover of an earlier attempt, not a request to show the form. */
 const PENDING_FORM_TTL = 15_000;
 
+/** The form the popup shows at once: for which address and in which mode (docs/extension/pages/downloads.md, section 0.1). */
+export interface PendingForm {
+  url: string;
+  mode: FormMode;
+}
+
 /**
- * Opens the popup straight with the "Download" form (docs/extension/pages/downloads.md, section 0): the background
- * script leaves a mark for the popup in `storage.session` and opens it. False if the browser did not open the popup.
+ * Opens the popup straight with the form (docs/extension/pages/downloads.md, section 0): the background script
+ * leaves a mark for the popup in `storage.session` and opens it. False if the browser did not open the popup.
  */
-export async function openDownloadForm(url: string): Promise<boolean> {
-  await browser.storage.session.set({ [PENDING_FORM_KEY]: { url, at: Date.now() } });
+export async function openDownloadForm(url: string, mode: FormMode = 'download'): Promise<boolean> {
+  await browser.storage.session.set({ [PENDING_FORM_KEY]: { url, mode, at: Date.now() } });
   try {
     await browser.action.openPopup();
     return true;
@@ -47,26 +53,26 @@ export async function openDownloadForm(url: string): Promise<boolean> {
   }
 }
 
-/** The popup asks what to show: the address of the form that was requested, once. */
-export async function takePendingForm(): Promise<string | null> {
+/** The popup asks what to show: the form that was requested, once. */
+export async function takePendingForm(): Promise<PendingForm | null> {
   const stored = (await browser.storage.session.get(PENDING_FORM_KEY))[PENDING_FORM_KEY] as
-    | { url: string; at: number }
+    | (PendingForm & { at: number })
     | undefined;
   if (!stored) return null;
   await browser.storage.session.remove(PENDING_FORM_KEY);
-  return Date.now() - stored.at <= PENDING_FORM_TTL ? stored.url : null;
+  return Date.now() - stored.at <= PENDING_FORM_TTL ? { url: stored.url, mode: stored.mode } : null;
 }
 
 /** From the banner (an extension page in a frame): the background script opens the popup with the form. */
-export async function requestDownloadForm(url: string): Promise<boolean> {
-  return Boolean(await browser.runtime.sendMessage({ type: OPEN_FORM_MESSAGE, url }));
+export async function requestDownloadForm(url: string, mode: FormMode = 'download'): Promise<boolean> {
+  return Boolean(await browser.runtime.sendMessage({ type: OPEN_FORM_MESSAGE, url, mode }));
 }
 
 /** Background script: answers `requestDownloadForm`. */
 export function onDownloadFormMessage(message: unknown, sendResponse: (opened: boolean) => void): boolean {
-  const request = message as { type?: string; url?: string } | undefined;
+  const request = message as { type?: string; url?: string; mode?: FormMode } | undefined;
   if (request?.type !== OPEN_FORM_MESSAGE || !request.url) return false;
-  void openDownloadForm(request.url).then(sendResponse);
+  void openDownloadForm(request.url, request.mode).then(sendResponse);
   return true;
 }
 
@@ -100,7 +106,8 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
   recent.add(key);
   setTimeout(() => recent.delete(key), 2000);
   if (!(await hasSiteAccess()) || !(await connectedClient())) return;
-  const downloaded = kind === 'video' ? await knownDownload(url).catch(nullIfUnreachable) : null;
+  const downloaded =
+    kind === 'video' ? ((await knownDownload(url).catch(nullIfUnreachable))?.downloaded ?? null) : null;
   const info: DownloadBannerInfo = { kind, downloaded };
   try {
     await browser.scripting.executeScript({

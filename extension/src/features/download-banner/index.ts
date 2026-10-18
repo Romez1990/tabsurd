@@ -1,4 +1,4 @@
-export type { DownloadFrameMessage } from './model/banner';
+export type { DownloadFrameMessage, PendingForm } from './model/banner';
 export {
   noteQueued,
   onDownloadFormMessage,

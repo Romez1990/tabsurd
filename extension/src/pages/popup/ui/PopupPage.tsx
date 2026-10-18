@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react';
 import { useAttention } from '@/entities/queue';
 import { findSavedByUrl, type SavedMatch, SavedMatches } from '@/entities/saved';
 import { useWindows, WindowRow } from '@/entities/window';
-import { noteQueued, takePendingForm } from '@/features/download-banner';
+import { noteQueued, type PendingForm, takePendingForm } from '@/features/download-banner';
 import { SaveCloseButton } from '@/features/save-close';
 import { openSavedItem } from '@/features/saved-banner';
 import { browser } from '@/shared/browser';
@@ -28,8 +28,8 @@ export function PopupPage() {
   const { windows, reload } = useWindows();
   const [saved, setSaved] = useState<SavedMatch[]>([]);
   const [tabUrl, setTabUrl] = useState('');
-  /** The address the "Download" form is open for; null — the list of buttons. */
-  const [formUrl, setFormUrl] = useState<string | null>(null);
+  /** The form that is open (the address and the mode); null — the list of buttons. */
+  const [form, setForm] = useState<PendingForm | null>(null);
   // "Download" works for any page, including sites outside the banner patterns (docs/extension/pages/site_page.md, section 3).
   const connected = Boolean(useSettings()?.localServiceKey);
   // Each queue has its own count of videos waiting for a decision (docs/extension/pages/popup.md).
@@ -41,7 +41,7 @@ export function PopupPage() {
   };
   // The form opens at once from the banner or the key (docs/extension/pages/downloads.md, section 0).
   useEffect(() => {
-    void takePendingForm().then(setFormUrl);
+    void takePendingForm().then(setForm);
   }, []);
   useEffect(() => {
     void browser.tabs
@@ -53,12 +53,18 @@ export function PopupPage() {
       .then(setSaved);
   }, []);
 
-  if (formUrl !== null) {
+  if (form !== null) {
     return (
       <Box sx={{ width: 600, height: 580, display: 'flex', flexDirection: 'column' }}>
         <DownloadForm
-          url={formUrl}
-          onQueued={(folder) => void noteQueued(formUrl, folder).then(() => window.close())}
+          url={form.url}
+          mode={form.mode}
+          onDone={(result) =>
+            // Only a video has its own mark on the page; a channel or a subscription is shown by the banner itself.
+            void (result.action === 'video' ? noteQueued(form.url, result.folder) : Promise.resolve()).then(() =>
+              window.close(),
+            )
+          }
           onClose={() => window.close()}
         />
       </Box>
@@ -73,7 +79,7 @@ export function PopupPage() {
         </Typography>
         {connected && /^https?:/i.test(tabUrl) && (
           <Tooltip title="Скачать видео или канал этой страницы">
-            <IconButton onClick={() => setFormUrl(tabUrl)}>
+            <IconButton onClick={() => setForm({ url: tabUrl, mode: 'download' })}>
               <DownloadIcon />
             </IconButton>
           </Tooltip>

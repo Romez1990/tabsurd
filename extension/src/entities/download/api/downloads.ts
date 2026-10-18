@@ -52,8 +52,16 @@ export function requestCookieAccess(url: string): Promise<boolean> {
   return browser.permissions.request({ permissions: ['cookies'], origins: [`${new URL(url).origin}/*`] });
 }
 
-export async function knownDownload(url: string): Promise<string | null> {
-  return unwrap(await (await client()).POST('/api/downloads/known', { body: { url } })).downloaded;
+/** What the service knows about a video by its address, without contacting the site. */
+export type KnownDownload = S['KnownResponse'];
+
+export async function knownDownload(url: string): Promise<KnownDownload> {
+  return unwrap(await (await client()).POST('/api/downloads/known', { body: { url } }));
+}
+
+/** The id of the subscription to the channel at this address, or null (docs/extension/pages/site_page.md). */
+export async function knownSubscription(url: string): Promise<number | null> {
+  return unwrap(await (await client()).POST('/api/subscriptions/known', { body: { url } })).id;
 }
 
 /** Service response or an error with a readable text. */
