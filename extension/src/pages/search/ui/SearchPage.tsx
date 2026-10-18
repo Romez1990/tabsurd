@@ -1,10 +1,10 @@
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import CloseIcon from '@mui/icons-material/Close';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
@@ -17,6 +17,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
 import { savedItemPageUrl } from '@/entities/saved';
@@ -312,21 +313,56 @@ function pushAddress(state: SearchState) {
   if (location.hash !== hash) history.pushState(null, '', hash);
 }
 
+/**
+ * One result (docs/extension/pages/search.md, section 3): no text buttons, a click on the row acts and the wheel does
+ * the same in the background where that makes sense. What is inside the row (the path, the page icon, the shortcuts)
+ * does its own thing.
+ */
 function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: string) => void }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const isArchive = found.source === 'archive';
+  const act = (background: boolean) => {
+    if (isArchive) return void archiveAction(found.fileId, 'open').then((m) => m && onMessage(m));
+    void goTo(found, background);
+  };
   return (
     <Paper variant="outlined" sx={{ px: 1.5, py: 1 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+      <Stack
+        direction="row"
+        spacing={1.5}
+        onClick={() => act(false)}
+        // The wheel does not make sense for an open tab: it only switches to it.
+        onAuxClick={(e) => e.button === 1 && found.source !== 'open' && act(true)}
+        sx={{ alignItems: 'center', cursor: 'pointer' }}
+      >
         {isArchive ? <Cover url={found.coverUrl} /> : <Favicon url={found.url} size={16} />}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap title={found.title}>
             {found.title}
           </Typography>
-          <Typography variant="body2" color="text.secondary" noWrap>
-            {isArchive ? displayPath(found.path) : found.url}
-            {found.source === 'saved' && found.group ? ` · ${found.group}` : ''}
-          </Typography>
+          {isArchive ? (
+            <Tooltip title="Показать в папке">
+              <Link
+                component="button"
+                variant="body2"
+                color="text.secondary"
+                underline="hover"
+                noWrap
+                sx={{ display: 'block', maxWidth: '100%', textAlign: 'left' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void archiveAction(found.fileId, 'show').then((m) => m && onMessage(m));
+                }}
+              >
+                {displayPath(found.path)}
+              </Link>
+            </Tooltip>
+          ) : (
+            <Typography variant="body2" color="text.secondary" noWrap>
+              {found.url}
+              {found.source === 'saved' && found.group ? ` · ${found.group}` : ''}
+            </Typography>
+          )}
           {isArchive && numbersLine(found) && (
             <Typography variant="body2" color="text.secondary" noWrap>
               {numbersLine(found)}
@@ -337,30 +373,7 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
         <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
           {found.date ? formatDateTime(found.date) : ''}
         </Typography>
-        {isArchive ? (
-          <>
-            <Button
-              size="small"
-              onClick={() => void archiveAction(found.fileId, 'open').then((m) => m && onMessage(m))}
-            >
-              Открыть
-            </Button>
-            <Button
-              size="small"
-              onClick={() => void archiveAction(found.fileId, 'show').then((m) => m && onMessage(m))}
-            >
-              Показать в папке
-            </Button>
-          </>
-        ) : (
-          <Button
-            size="small"
-            onClick={() => void goTo(found, false)}
-            onAuxClick={(e) => e.button === 1 && void goTo(found, true)}
-          >
-            {found.source === 'open' ? 'Перейти к вкладке' : found.source === 'saved' ? 'Перейти к группе' : 'Открыть'}
-          </Button>
-        )}
+        {isArchive && found.pageUrl && <VideoPageButton url={found.pageUrl} />}
       </Stack>
       {isArchive && found.shortcuts.length > 0 && (
         <>
@@ -377,6 +390,28 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
         </>
       )}
     </Paper>
+  );
+}
+
+/** The page the video was downloaded from: a click opens it and goes there, the wheel opens it in the background. */
+function VideoPageButton({ url }: { url: string }) {
+  return (
+    <Tooltip title="Открыть страницу видео">
+      <IconButton
+        size="small"
+        aria-label="Открыть страницу видео"
+        onClick={(e) => {
+          e.stopPropagation();
+          void browser.tabs.create({ url, active: true });
+        }}
+        onAuxClick={(e) => {
+          e.stopPropagation();
+          if (e.button === 1) void browser.tabs.create({ url, active: false });
+        }}
+      >
+        <OpenInNewIcon fontSize="small" />
+      </IconButton>
+    </Tooltip>
   );
 }
 

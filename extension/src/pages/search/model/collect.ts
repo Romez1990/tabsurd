@@ -56,6 +56,8 @@ export type Found =
       popularity: number | null;
       /** The full address of the cover for `<img src>`, signed by the service. */
       coverUrl: string;
+      /** The page the video was downloaded from; none for a video not downloaded by the downloader. */
+      pageUrl: string | null;
     };
 
 export type Sort = 'relevance' | 'date' | 'views' | 'likes' | 'popularity';
@@ -238,6 +240,7 @@ async function archive(query: Condition, sort: Sort, direction: Direction): Prom
         likeCount: video.like_count ?? null,
         popularity: video.popularity ?? null,
         coverUrl: `${origin}${video.cover_url}`,
+        pageUrl: video.page_url ?? null,
       });
     }
     if (found.length >= total) break;

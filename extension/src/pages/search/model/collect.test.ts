@@ -15,6 +15,7 @@ function video(id: number, viewCount: number | null, date = 0, rank = 0): Found 
     likeCount: null,
     popularity: null,
     coverUrl: '',
+    pageUrl: null,
   };
 }
 
