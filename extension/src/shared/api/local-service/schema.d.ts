@@ -1870,6 +1870,11 @@ export interface components {
             channel_url?: string | null;
             /** Channel Title */
             channel_title?: string | null;
+            /**
+             * Thumbnail Url
+             * @description The preview of the page (og:image)
+             */
+            thumbnail_url?: string | null;
         };
         /** ObservationsRequest */
         ObservationsRequest: {
@@ -2304,6 +2309,11 @@ export interface components {
             path: string | null;
             /** Sympathy */
             sympathy: number | null;
+            /**
+             * Thumbnail Url
+             * @description The preview on the page of the video (og:image), if the extension sent it
+             */
+            thumbnail_url: string | null;
             channel: components["schemas"]["ChannelModel"] | null;
             score: components["schemas"]["ScoreModel"];
             /**
