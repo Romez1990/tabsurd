@@ -127,6 +127,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/archive/files/{file_id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cover */
+        get: operations["get_cover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/downloads/known": {
         parameters: {
             query?: never;
@@ -1315,6 +1332,11 @@ export interface components {
                 [key: string]: components["schemas"]["Cookie"][];
             };
         };
+        /**
+         * Direction
+         * @enum {string}
+         */
+        Direction: "desc" | "asc";
         /** DownloadModel */
         DownloadModel: {
             /** Id */
@@ -1342,6 +1364,11 @@ export interface components {
             folder: string;
             /** File Path */
             file_path: string | null;
+            /**
+             * Thumbnail Url
+             * @description The preview on the site (downloader.md, section 5.2)
+             */
+            thumbnail_url?: string | null;
             /**
              * Original Path
              * @description The original kept for now: «waits for the original to be deleted», downloader.md section 2.2
@@ -1472,6 +1499,12 @@ export interface components {
              */
             music_only: boolean;
         };
+        /**
+         * FolderKind
+         * @description What a folder of a library is (specification, section 3.4).
+         * @enum {string}
+         */
+        FolderKind: "library" | "category" | "subcategory" | "tag" | "model" | "service";
         /** FolderResponse */
         FolderResponse: {
             /** Folder */
@@ -1500,6 +1533,21 @@ export interface components {
              * @description The page it was downloaded from
              */
             page_url?: string | null;
+            /**
+             * View Count
+             * @description Views of the downloaded video; the site may give none
+             */
+            view_count?: number | null;
+            /**
+             * Like Count
+             * @description Likes of the downloaded video; the site may give none
+             */
+            like_count?: number | null;
+            /**
+             * Popularity
+             * @description Percentile of the video among the downloaded ones with numbers
+             */
+            popularity?: number | null;
         };
         /**
          * GroupKind
@@ -1722,7 +1770,10 @@ export interface components {
         };
         /** ModelRequest */
         ModelRequest: {
-            /** Category */
+            /**
+             * Category
+             * @description A category from GET /api/downloads/categories: R lang T/Games/Captions/PMV
+             */
             category: string;
             /** Channel Url */
             channel_url: string;
@@ -1985,6 +2036,8 @@ export interface components {
             query: components["schemas"]["Node"];
             /** @default relevance */
             sort: components["schemas"]["Sort"];
+            /** @default desc */
+            direction: components["schemas"]["Direction"];
             /**
              * Page
              * @default 0
@@ -2061,7 +2114,7 @@ export interface components {
          * Sort
          * @enum {string}
          */
-        Sort: "relevance" | "date";
+        Sort: "relevance" | "date" | "views" | "likes" | "popularity";
         /**
          * Source
          * @enum {string}
@@ -2086,14 +2139,14 @@ export interface components {
             name: string;
             /** Path */
             path: string;
-            /** Tag */
-            tag: boolean;
+            /** @description What the folder is (specification.md, section 3.4); library for the roots */
+            kind: components["schemas"]["FolderKind"];
         };
         /** SubfoldersResponse */
         SubfoldersResponse: {
             /**
              * Parent
-             * @description The parent inside the categories, if any
+             * @description The parent inside the library, if any
              */
             parent: string | null;
             /** Folders */
@@ -2443,6 +2496,12 @@ export interface components {
             folder: string;
             /** File Path */
             file_path: string | null;
+            /**
+             * Thumbnail Url
+             * @description The preview on the site (downloader.md, section 5.2)
+             * @default null
+             */
+            thumbnail_url: string | null;
             /**
              * Original Path
              * @description The original kept for now: «waits for the original to be deleted», downloader.md section 2.2
@@ -3162,6 +3221,13 @@ export interface operations {
                     "application/json": components["schemas"]["SearchResponse"];
                 };
             };
+            /** @description An empty query sorted by relevance: there is nothing to match */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Wrong key */
             401: {
                 headers: {
@@ -3270,6 +3336,58 @@ export interface operations {
                 content?: never;
             };
             /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cover, jpg, 320 px wide at most */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved (indexing is needed) or no cover can be taken from it */
             404: {
                 headers: {
                     [name: string]: unknown;

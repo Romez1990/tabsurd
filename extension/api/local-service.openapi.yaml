@@ -226,6 +226,8 @@ paths:
           description: Wrong key
         '403':
           description: Not the connected extension
+        '400':
+          description: 'An empty query sorted by relevance: there is nothing to match'
         '422':
           description: Validation Error
           content:
@@ -288,6 +290,38 @@ paths:
           description: Not the connected extension
         '404':
           description: 'The file was moved: indexing is needed'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/archive/files/{file_id}/cover:
+    get:
+      tags:
+      - archive
+      summary: Get Cover
+      operationId: get_cover
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      responses:
+        '200':
+          description: The cover, jpg, 320 px wide at most
+          content:
+            image/jpeg: {}
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: The file was moved (indexing is needed) or no cover can be taken from it
         '422':
           description: Validation Error
           content:
@@ -2630,6 +2664,12 @@ components:
       required:
       - sites
       title: CookiesRequest
+    Direction:
+      type: string
+      enum:
+      - desc
+      - asc
+      title: Direction
     DownloadModel:
       properties:
         id:
@@ -2680,6 +2720,12 @@ components:
           - type: string
           - type: 'null'
           title: File Path
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
+          description: The preview on the site (downloader.md, section 5.2)
         original_path:
           anyOf:
           - type: string
@@ -2859,6 +2905,17 @@ components:
       type: object
       title: FiltersModel
       description: downloader.md, sections 6.1 and 8.
+    FolderKind:
+      type: string
+      enum:
+      - library
+      - category
+      - subcategory
+      - tag
+      - model
+      - service
+      title: FolderKind
+      description: What a folder of a library is (specification, section 3.4).
     FolderResponse:
       properties:
         folder:
@@ -2897,6 +2954,26 @@ components:
           - type: 'null'
           title: Page Url
           description: The page it was downloaded from
+        view_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: View Count
+          description: Views of the downloaded video; the site may give none
+        like_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Like Count
+          description: Likes of the downloaded video; the site may give none
+        popularity:
+          anyOf:
+          - type: integer
+            maximum: 100.0
+            minimum: 0.0
+          - type: 'null'
+          title: Popularity
+          description: Percentile of the video among the downloaded ones with numbers
       type: object
       required:
       - id
@@ -3268,6 +3345,7 @@ components:
         category:
           type: string
           title: Category
+          description: 'A category from GET /api/downloads/categories: R lang T/Games/Captions/PMV'
         channel_url:
           type: string
           title: Channel Url
@@ -3663,6 +3741,9 @@ components:
         sort:
           $ref: '#/components/schemas/Sort'
           default: relevance
+        direction:
+          $ref: '#/components/schemas/Direction'
+          default: desc
         page:
           type: integer
           minimum: 0.0
@@ -3792,6 +3873,9 @@ components:
       enum:
       - relevance
       - date
+      - views
+      - likes
+      - popularity
       title: Sort
     Source:
       type: string
@@ -3827,14 +3911,14 @@ components:
         path:
           type: string
           title: Path
-        tag:
-          type: boolean
-          title: Tag
+        kind:
+          $ref: '#/components/schemas/FolderKind'
+          description: What the folder is (specification.md, section 3.4); library for the roots
       type: object
       required:
       - name
       - path
-      - tag
+      - kind
       title: SubfolderModel
     SubfoldersResponse:
       properties:
@@ -3843,7 +3927,7 @@ components:
           - type: string
           - type: 'null'
           title: Parent
-          description: The parent inside the categories, if any
+          description: The parent inside the library, if any
         folders:
           items:
             $ref: '#/components/schemas/SubfolderModel'
@@ -4454,6 +4538,13 @@ components:
           - type: string
           - type: 'null'
           title: File Path
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The preview on the site (downloader.md, section 5.2)
+          title: Thumbnail Url
         original_path:
           anyOf:
           - type: string
