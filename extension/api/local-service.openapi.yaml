@@ -1334,6 +1334,37 @@ paths:
           description: The site did not answer
       security:
       - HTTPBearer: []
+  /api/subscriptions/known:
+    post:
+      tags:
+      - subscriptions
+      summary: Known Subscription
+      operationId: known_subscription
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionKnownRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionKnownResponse'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/subscriptions/{subscription_id}:
     put:
       tags:
@@ -3300,9 +3331,14 @@ components:
           - type: 'null'
           title: Downloaded
           description: Where the file is now; none — not downloaded
+        queued:
+          type: boolean
+          title: Queued
+          description: Not downloaded yet, but waits in the queue or is being downloaded
       type: object
       required:
       - downloaded
+      - queued
       title: KnownResponse
     LikeRequest:
       properties:
@@ -3995,6 +4031,29 @@ components:
       - channel_url
       - folder
       title: SubscribeRequest
+    SubscriptionKnownRequest:
+      properties:
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Url
+      type: object
+      required:
+      - url
+      title: SubscriptionKnownRequest
+    SubscriptionKnownResponse:
+      properties:
+        id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Id
+          description: The subscription to this channel; none — not subscribed
+      type: object
+      required:
+      - id
+      title: SubscriptionKnownResponse
     SubscriptionModel:
       properties:
         id:
