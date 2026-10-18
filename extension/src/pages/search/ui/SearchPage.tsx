@@ -446,7 +446,7 @@ function numbersLine(found: Extract<Found, { source: 'archive' }>): string {
 async function archiveAction(fileId: number, action: 'open' | 'show'): Promise<string | undefined> {
   const { localServicePort, localServiceKey } = await getSettings();
   const client = localServiceClient(localServicePort, localServiceKey);
-  const path = action === 'open' ? '/api/archive/files/{file_id}/open' : '/api/archive/files/{file_id}/show';
+  const path = action === 'open' ? '/api/files/{file_id}/open' : '/api/files/{file_id}/show';
   try {
     const { response, error } = await client.POST(path, { params: { path: { file_id: fileId } } });
     if (response.ok) return undefined;

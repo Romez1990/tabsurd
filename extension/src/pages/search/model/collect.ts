@@ -214,7 +214,7 @@ async function archive(query: Condition, sort: Sort, direction: Direction): Prom
   const found: Found[] = [];
   let total = 0;
   for (let page = 0; page * ARCHIVE_PAGE < ARCHIVE_LIMIT; page++) {
-    const { data, error } = await client.POST('/api/archive/search', {
+    const { data, error } = await client.POST('/api/files/search', {
       body: {
         query: query as LocalServiceSchemas['SearchRequest']['query'],
         sort,

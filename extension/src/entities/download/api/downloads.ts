@@ -262,12 +262,12 @@ export async function downloadAction(id: number, action: DownloadAction): Promis
 }
 
 export async function categories(): Promise<string[]> {
-  return unwrap(await (await client()).GET('/api/downloads/categories'));
+  return unwrap(await (await client()).GET('/api/library/categories'));
 }
 
 export async function createModel(category: string, channelUrl: string, name: string): Promise<string> {
   const folder = unwrap(
-    await (await client()).POST('/api/downloads/models', { body: { category, channel_url: channelUrl, name } }),
+    await (await client()).POST('/api/library/models', { body: { category, channel_url: channelUrl, name } }),
   ).folder;
   if (!folder) throw new Error('Сервис не создал папку');
   return folder;
@@ -276,14 +276,14 @@ export async function createModel(category: string, channelUrl: string, name: st
 /** Saves the channel link in an existing model; the service refuses if another model has it (docs/extension/pages/downloads.md, section 0). */
 export async function linkModel(modelFolder: string, channelUrl: string): Promise<void> {
   done(
-    await (await client()).POST('/api/downloads/models/link', {
+    await (await client()).POST('/api/library/models/link', {
       body: { model_folder: modelFolder, channel_url: channelUrl },
     }),
   );
 }
 
 export async function pickFolder(initial?: string): Promise<string | null> {
-  return unwrap(await (await client()).POST('/api/downloads/folders/pick', { body: { initial: initial ?? null } }))
+  return unwrap(await (await client()).POST('/api/library/folders/pick', { body: { initial: initial ?? null } }))
     .folder;
 }
 

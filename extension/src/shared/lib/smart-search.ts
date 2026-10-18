@@ -1,7 +1,7 @@
 /**
  * "Smart search" (docs/extension/pages/search.md, section 2): the query is parsed into a condition tree
  * once. The extension checks tabs itself and sends the archive tree to the local service, in the same
- * format as `POST /api/archive/search` (tidy-reel/docs/local_service/local_service.md, section 7.2).
+ * format as `POST /api/files/search` (tidy-reel/docs/local_service/local_service.md, section 7.2).
  */
 
 export type Field = 'name' | 'path' | 'url' | 'title' | 'channel' | 'song' | 'group' | 'any';
