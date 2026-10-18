@@ -255,6 +255,15 @@ export async function createModel(category: string, channelUrl: string, name: st
   return folder;
 }
 
+/** Saves the channel link in an existing model; the service refuses if another model has it (docs/extension/pages/downloads.md, section 0). */
+export async function linkModel(modelFolder: string, channelUrl: string): Promise<void> {
+  done(
+    await (await client()).POST('/api/downloads/models/link', {
+      body: { model_folder: modelFolder, channel_url: channelUrl },
+    }),
+  );
+}
+
 export async function pickFolder(initial?: string): Promise<string | null> {
   return unwrap(await (await client()).POST('/api/downloads/folders/pick', { body: { initial: initial ?? null } }))
     .folder;

@@ -20,6 +20,7 @@ export {
   type GroupSummary,
   groupAction,
   knownDownload,
+  linkModel,
   messageAction,
   nextItem,
   pauseQueue,
