@@ -50,9 +50,22 @@ export type Found =
       rank: number;
       fileId: number;
       shortcuts: string[];
+      /** Numbers taken when the video was downloaded; null when the site gave none. */
+      viewCount: number | null;
+      likeCount: number | null;
+      popularity: number | null;
+      /** The full address of the cover for `<img src>`, signed by the service. */
+      coverUrl: string;
     };
 
-export type Sort = 'relevance' | 'date';
+export type Sort = 'relevance' | 'date' | 'views' | 'likes' | 'popularity';
+export type Direction = 'desc' | 'asc';
+
+/** Sorts by the numbers of a downloaded video; only the archive has them. */
+export const NUMBER_SORTS: readonly Sort[] = ['views', 'likes', 'popularity'];
+
+/** The tree of "show everything" (docs/extension/pages/search.md, section 2): an AND without items. */
+export const EVERYTHING: Condition = { op: 'and', items: [] };
 
 /** How many archive videos one search takes: a service page holds up to 200. */
 const ARCHIVE_LIMIT = 1000;
@@ -66,7 +79,12 @@ export interface SearchOutcome {
 }
 
 /** Search over the selected sources as one combined list. */
-export async function search(query: Condition, sources: readonly Source[], sort: Sort): Promise<SearchOutcome> {
+export async function search(
+  query: Condition,
+  sources: readonly Source[],
+  sort: Sort,
+  direction: Direction,
+): Promise<SearchOutcome> {
   const collectors: Partial<Record<Source, (q: Condition) => Promise<Found[]>>> = {
     open: openTabs,
     saved: savedTabs,
@@ -79,15 +97,36 @@ export async function search(query: Condition, sources: readonly Source[], sort:
   const results = local.flat();
   if (sources.includes('archive')) {
     try {
-      const archived = await archive(query);
+      const archived = await archive(query, sort, direction);
       results.push(...archived.found);
       archiveTotal = archived.total;
     } catch (error) {
       archiveError = errorText(error);
     }
   }
-  results.sort(sort === 'date' ? (a, b) => b.date - a.date : (a, b) => b.rank - a.rank || b.date - a.date);
+  results.sort(comparator(sort, direction));
   return { results, archiveTotal, archiveError };
+}
+
+/** The number a sort looks at; null for a row that has none (a tab, a video without numbers). */
+function numberOf(found: Found, sort: Sort): number | null {
+  if (found.source !== 'archive') return null;
+  return sort === 'views' ? found.viewCount : sort === 'likes' ? found.likeCount : found.popularity;
+}
+
+/** Rows without the numbers of a number sort go last at any direction, by relevance. */
+export function comparator(sort: Sort, direction: Direction): (a: Found, b: Found) => number {
+  const sign = direction === 'asc' ? -1 : 1;
+  const byRelevance = (a: Found, b: Found) => b.rank - a.rank || b.date - a.date;
+  if (NUMBER_SORTS.includes(sort)) {
+    return (a, b) => {
+      const x = numberOf(a, sort);
+      const y = numberOf(b, sort);
+      if (x === null || y === null) return x === y ? byRelevance(a, b) : x === null ? 1 : -1;
+      return sign * (y - x) || b.date - a.date;
+    };
+  }
+  return sort === 'date' ? (a, b) => sign * (b.date - a.date) : (a, b) => sign * byRelevance(a, b);
 }
 
 async function openTabs(query: Condition): Promise<Found[]> {
@@ -166,17 +205,18 @@ async function snapshotTabs(query: Condition): Promise<Found[]> {
   return [...byUrl.values()];
 }
 
-async function archive(query: Condition): Promise<{ found: Found[]; total: number }> {
+async function archive(query: Condition, sort: Sort, direction: Direction): Promise<{ found: Found[]; total: number }> {
   const { localServicePort, localServiceKey } = await getSettings();
   const client = localServiceClient(localServicePort, localServiceKey);
+  const origin = `http://127.0.0.1:${localServicePort}`;
   const found: Found[] = [];
   let total = 0;
   for (let page = 0; page * ARCHIVE_PAGE < ARCHIVE_LIMIT; page++) {
     const { data, error } = await client.POST('/api/archive/search', {
       body: {
         query: query as LocalServiceSchemas['SearchRequest']['query'],
-        sort: 'relevance',
-        direction: 'desc',
+        sort,
+        direction,
         page,
         page_size: ARCHIVE_PAGE,
       },
@@ -194,6 +234,10 @@ async function archive(query: Condition): Promise<{ found: Found[]; total: numbe
         rank: relevance(query, { name }),
         fileId: video.id,
         shortcuts: video.shortcuts,
+        viewCount: video.view_count ?? null,
+        likeCount: video.like_count ?? null,
+        popularity: video.popularity ?? null,
+        coverUrl: `${origin}${video.cover_url}`,
       });
     }
     if (found.length >= total) break;

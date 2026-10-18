@@ -1,3 +1,5 @@
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import CloseIcon from '@mui/icons-material/Close';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
@@ -24,6 +26,7 @@ import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import {
   type Condition,
+  formatCount,
   formatDateTime,
   mentionedSources,
   parseQuery,
@@ -31,8 +34,18 @@ import {
   SearchSyntaxError,
 } from '@/shared/lib';
 import { Favicon, SMART_SEARCH_HINT, SmartHint, usePaging } from '@/shared/ui';
-import { ARCHIVE_SHOWN_LIMIT, type Found, SOURCE_TITLES, type Sort, type Source, search } from '../model/collect';
-import { EMPTY_STATE, readState, type SearchState, writeState } from '../model/url-state';
+import {
+  ARCHIVE_SHOWN_LIMIT,
+  type Direction,
+  EVERYTHING,
+  type Found,
+  NUMBER_SORTS,
+  SOURCE_TITLES,
+  type Sort,
+  type Source,
+  search,
+} from '../model/collect';
+import { EMPTY_STATE, fitSort, readState, type SearchState, writeState } from '../model/url-state';
 
 /** "Search" (docs/extension/pages/search.md): tabs and archive in one list, "smart search" on Enter. */
 export function SearchPage() {
@@ -41,6 +54,7 @@ export function SearchPage() {
   const [sources, setSources] = useState<Source[]>(EMPTY_STATE.sources);
   const [connected, setConnected] = useState(false);
   const [sort, setSort] = useState<Sort>('relevance');
+  const [direction, setDirection] = useState<Direction>('desc');
   const [ran, setRan] = useState<SearchState | null>(null);
   const [results, setResults] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
@@ -51,32 +65,35 @@ export function SearchPage() {
   const generation = useRef(0);
 
   /** Shows the search from the state; the caller changes the address. */
-  async function show(state: SearchState) {
+  async function show(wanted: SearchState) {
     const turn = ++generation.current;
+    const archiveOn = wanted.sources.includes('archive') && connectedRef.current;
+    const state = { ...wanted, sort: fitSort(wanted.sort, wanted.query, archiveOn) };
     setError('');
     setNote('');
-    setInput(state.query);
+    setInput(state.query ?? '');
     setSources(state.sources);
     setSort(state.sort);
-    let condition: Condition | null;
-    try {
-      condition = parseQuery(state.query);
-    } catch (e) {
-      if (!(e instanceof SearchSyntaxError)) throw e;
-      setError(e.message);
-      return;
-    }
-    if (!condition) {
+    setDirection(state.direction);
+    if (state.query === null) {
       setRan(null);
       setResults([]);
       setDisabled([]);
+      return;
+    }
+    let condition: Condition;
+    try {
+      condition = parseQuery(state.query) ?? EVERYTHING;
+    } catch (e) {
+      if (!(e instanceof SearchSyntaxError)) throw e;
+      setError(e.message);
       return;
     }
     const active = state.sources.filter((s) => s !== 'archive' || connectedRef.current);
     setDisabled(mentionedSources(condition).filter((s) => !active.includes(s)));
     setBusy(true);
     try {
-      const outcome = await search(condition, active, state.sort);
+      const outcome = await search(condition, active, state.sort, state.direction);
       if (turn !== generation.current) return;
       setResults(outcome.results);
       setRan(state);
@@ -103,23 +120,34 @@ export function SearchPage() {
   }, []);
 
   /** Running a search: Enter, a history pick, a filter or sorting make a new entry and go to the first page. */
-  async function run(query: string, nextSort = sort, nextSources = sources) {
+  async function run(query: string, options: Partial<Pick<SearchState, 'sort' | 'sources' | 'direction'>> = {}) {
+    let condition: Condition | null;
     try {
-      if (!parseQuery(query)) return;
+      condition = parseQuery(query);
     } catch (e) {
       if (!(e instanceof SearchSyntaxError)) throw e;
       setError(e.message);
       return;
     }
-    setHistory(await rememberSearch(query));
-    const state = { query, sources: nextSources, sort: nextSort, page: 1 };
+    // An empty query is "show everything": it is run, but not kept in the history.
+    if (condition) setHistory(await rememberSearch(query));
+    const text = condition ? query : '';
+    const nextSources = options.sources ?? sources;
+    const archiveOn = nextSources.includes('archive') && connected;
+    const state = {
+      query: text,
+      sources: nextSources,
+      sort: fitSort(options.sort ?? sort, text, archiveOn),
+      direction: options.direction ?? direction,
+      page: 1,
+    };
     pushAddress(state);
     await show(state);
   }
 
   /** Filters and sorting run the search at once only if the text has not changed since the last search. */
-  function rerun(nextSort: Sort, nextSources: Source[]) {
-    if (ran && input === ran.query) void run(ran.query, nextSort, nextSources);
+  function rerun(options: Partial<Pick<SearchState, 'sort' | 'sources' | 'direction'>>) {
+    if (ran?.query != null && input === ran.query) void run(ran.query, options);
   }
 
   const { visible, footer } = usePaging(results, {
@@ -133,6 +161,7 @@ export function SearchPage() {
     },
   });
   const options = suggest(history, input).map((item) => item.query);
+  const archiveOn = sources.includes('archive') && connected;
 
   return (
     <Stack spacing={2}>
@@ -194,7 +223,7 @@ export function SearchPage() {
                 onChange={(_, checked) => {
                   const next = checked ? [...sources, source] : sources.filter((x) => x !== source);
                   setSources(next);
-                  rerun(sort, next);
+                  rerun({ sources: next });
                 }}
               />
             }
@@ -208,12 +237,30 @@ export function SearchPage() {
           onChange={(_, value: Sort | null) => {
             if (!value) return;
             setSort(value);
-            rerun(value, sources);
+            rerun({ sort: value });
           }}
         >
           <ToggleButton value="relevance">По совпадению</ToggleButton>
           <ToggleButton value="date">По дате</ToggleButton>
+          {archiveOn &&
+            NUMBER_SORTS.map((value) => (
+              <ToggleButton key={value} value={value}>
+                {SORT_TITLES[value]}
+              </ToggleButton>
+            ))}
         </ToggleButtonGroup>
+        <IconButton
+          size="small"
+          aria-label={direction === 'desc' ? 'По убыванию' : 'По возрастанию'}
+          title={direction === 'desc' ? 'По убыванию' : 'По возрастанию'}
+          onClick={() => {
+            const next = direction === 'desc' ? 'asc' : 'desc';
+            setDirection(next);
+            rerun({ direction: next });
+          }}
+        >
+          {direction === 'desc' ? <ArrowDownwardIcon /> : <ArrowUpwardIcon />}
+        </IconButton>
       </Stack>
       {!connected && (
         <Typography variant="body2" color="text.secondary">
@@ -247,6 +294,12 @@ export function SearchPage() {
   );
 }
 
+const SORT_TITLES: Partial<Record<Sort, string>> = {
+  views: 'По просмотрам',
+  likes: 'По лайкам',
+  popularity: 'По популярности',
+};
+
 /** Search in the address after `#search` (docs/extension/pages/search.md, section 4). */
 function stateOfAddress(): SearchState {
   const at = location.hash.indexOf('?');
@@ -264,7 +317,7 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
   return (
     <Paper variant="outlined" sx={{ px: 1.5, py: 1 }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-        {!isArchive && <Favicon url={found.url} size={16} />}
+        {isArchive ? <Cover url={found.coverUrl} /> : <Favicon url={found.url} size={16} />}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap title={found.title}>
             {found.title}
@@ -273,6 +326,11 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
             {isArchive ? found.path : found.url}
             {found.source === 'saved' && found.group ? ` · ${found.group}` : ''}
           </Typography>
+          {isArchive && numbersLine(found) && (
+            <Typography variant="body2" color="text.secondary" noWrap>
+              {numbersLine(found)}
+            </Typography>
+          )}
         </Box>
         <Chip size="small" label={SOURCE_TITLES[found.source]} />
         <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
@@ -319,6 +377,34 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
       )}
     </Paper>
   );
+}
+
+/** The preview of an archive video, 96x54; a gray square stays if the cover is not available. */
+function Cover({ url }: { url: string }) {
+  return (
+    <Box sx={{ width: 96, height: 54, flexShrink: 0, bgcolor: 'action.hover', borderRadius: 0.5, overflow: 'hidden' }}>
+      <img
+        src={url}
+        alt=""
+        width={96}
+        height={54}
+        loading="lazy"
+        style={{ display: 'block', objectFit: 'cover' }}
+        onError={(e) => {
+          e.currentTarget.style.visibility = 'hidden';
+        }}
+      />
+    </Box>
+  );
+}
+
+/** "1,2 млн просмотров · 34 тыс. лайков · популярность 92": only what the site gave. */
+function numbersLine(found: Extract<Found, { source: 'archive' }>): string {
+  const parts: string[] = [];
+  if (found.viewCount !== null) parts.push(formatCount(found.viewCount, ['просмотр', 'просмотра', 'просмотров']));
+  if (found.likeCount !== null) parts.push(formatCount(found.likeCount, ['лайк', 'лайка', 'лайков']));
+  if (found.popularity !== null) parts.push(`популярность ${Math.round(found.popularity)}`);
+  return parts.join(' · ');
 }
 
 async function archiveAction(fileId: number, action: 'open' | 'show'): Promise<string | undefined> {

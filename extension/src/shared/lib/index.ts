@@ -1,3 +1,4 @@
+export { formatCount } from './count';
 export { errorText } from './errors';
 export { runBySite, SiteSkippedError, siteFetch } from './site-fetch';
 export {
