@@ -69,7 +69,7 @@ export function SubscriptionsPage() {
               Проверить сейчас
             </Button>
             <Button size="small" onClick={() => setEditing(s)}>
-              Настройки
+              Параметры
             </Button>
             <Button size="small" onClick={() => run(() => updateSubscription(s.id, { paused: !s.paused }))}>
               {s.paused ? 'Продолжить' : 'Пауза'}
