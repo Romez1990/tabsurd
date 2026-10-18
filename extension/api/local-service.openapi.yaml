@@ -3332,9 +3332,11 @@ components:
           title: Downloaded
           description: Where the file is now; none — not downloaded
         queued:
-          type: boolean
+          anyOf:
+          - type: string
+          - type: 'null'
           title: Queued
-          description: Not downloaded yet, but waits in the queue or is being downloaded
+          description: 'Not downloaded yet, but in the queue: its folder; none — not queued'
       type: object
       required:
       - downloaded

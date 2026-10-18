@@ -1764,9 +1764,9 @@ export interface components {
             downloaded: string | null;
             /**
              * Queued
-             * @description Not downloaded yet, but waits in the queue or is being downloaded
+             * @description Not downloaded yet, but in the queue: its folder; none — not queued
              */
-            queued: boolean;
+            queued: string | null;
         };
         /** LikeRequest */
         LikeRequest: {
