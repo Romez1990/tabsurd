@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react';
 import { useAttention } from '@/entities/queue';
 import { findSavedByUrl, type SavedMatch, SavedMatches } from '@/entities/saved';
 import { useWindows, WindowRow } from '@/entities/window';
-import { noteQueued, type PendingForm, takePendingForm } from '@/features/download-banner';
+import { type PendingForm, refreshBannerState, takePendingForm } from '@/features/download-banner';
 import { SaveCloseButton } from '@/features/save-close';
 import { openSavedItem } from '@/features/saved-banner';
 import { browser } from '@/shared/browser';
@@ -59,11 +59,11 @@ export function PopupPage() {
         <DownloadForm
           url={form.url}
           mode={form.mode}
-          onDone={(result) =>
-            // Only a video has its own mark on the page; a channel or a subscription is shown by the banner itself.
-            void (result.action === 'video' ? noteQueued(form.url, result.folder) : Promise.resolve()).then(() =>
-              window.close(),
-            )
+          // The banner of the page learns the new state at once, not at the next queue event.
+          onDone={() =>
+            void refreshBannerState(form.url)
+              .catch((e: unknown) => console.error(e))
+              .then(() => window.close())
           }
           onClose={() => window.close()}
         />

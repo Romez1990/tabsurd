@@ -1,13 +1,13 @@
-import { type FormMode, knownDownload, type PageKind, pageKind } from '@/entities/download';
+import { type FormMode, type PageKind, pageKind } from '@/entities/download';
 import { connectedClient, ServiceUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
-import { displayPath } from '@/shared/lib';
+import { refreshBannerState } from './banner-state';
 
 /**
  * The "Download" banner on video and channel pages of known sites (docs/extension/pages/site_page.md,
  * section 3). Like "Already saved", its script is injected by the background script; the banner itself is the
- * extension page `download-banner.html` in an iframe at the bottom right. "Already downloaded" is asked from the service by address,
- * without contacting the site.
+ * extension page `download-banner.html` in an iframe at the bottom right. What it shows (queued, downloaded,
+ * subscribed) is asked from the service by address, without contacting the site (`banner-state.ts`).
  */
 const BANNER_SCRIPT = '/content-scripts/download-banner-loader.js';
 export const DOWNLOAD_BANNER_PAGE = '/download-banner.html';
@@ -15,8 +15,6 @@ export const DOWNLOAD_INFO_GLOBAL = '__tabsurdDownloadInfo';
 
 export interface DownloadBannerInfo {
   kind: PageKind;
-  /** Where the already downloaded video is now. */
-  downloaded: string | null;
 }
 
 export type DownloadFrameMessage =
@@ -27,7 +25,6 @@ const recent = new Set<string>();
 
 const OPEN_FORM_MESSAGE = 'tabsurd:open-download-form';
 const PENDING_FORM_KEY = 'tabsurd.downloadForm';
-const QUEUED_NOTE_KEY = 'tabsurd.downloadQueued';
 /** A mark older than this is a leftover of an earlier attempt, not a request to show the form. */
 const PENDING_FORM_TTL = 15_000;
 
@@ -76,26 +73,6 @@ export function onDownloadFormMessage(message: unknown, sendResponse: (opened: b
   return true;
 }
 
-/** The first and the last path parts of the folder as "Model/Tag", for the line "In the queue". */
-function queuedLabel(folder: string): string {
-  return displayPath(folder).split('/').filter(Boolean).slice(-2).join('/');
-}
-
-/** After queueing: the banner of the page shows "In the queue" (the popup closes and cannot tell the page itself). */
-export async function noteQueued(url: string, folder: string): Promise<void> {
-  await browser.storage.session.set({ [QUEUED_NOTE_KEY]: { url, text: `✓ В очереди: ${queuedLabel(folder)}` } });
-}
-
-/** The banner follows the note about its own page; returns the unsubscribe function. */
-export function watchQueuedNote(url: string, onNote: (text: string) => void): () => void {
-  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-    const note = changes[QUEUED_NOTE_KEY]?.newValue as { url: string; text: string } | undefined;
-    if (area === 'session' && note?.url === url) onNote(note.text);
-  };
-  browser.storage.onChanged.addListener(listener);
-  return () => browser.storage.onChanged.removeListener(listener);
-}
-
 export async function showDownloadBanner(tabId: number, url: string | undefined): Promise<void> {
   if (!url || !/^https?:/i.test(url)) return;
   const kind = pageKind(url);
@@ -106,9 +83,9 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
   recent.add(key);
   setTimeout(() => recent.delete(key), 2000);
   if (!(await hasSiteAccess()) || !(await connectedClient())) return;
-  const downloaded =
-    kind === 'video' ? ((await knownDownload(url).catch(nullIfUnreachable))?.downloaded ?? null) : null;
-  const info: DownloadBannerInfo = { kind, downloaded };
+  // The first answer is stored before the banner opens; without the service the banner still shows its button.
+  await refreshBannerState(url).catch(nullIfUnreachable);
+  const info: DownloadBannerInfo = { kind };
   try {
     await browser.scripting.executeScript({
       target: { tabId },
@@ -126,7 +103,7 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
   }
 }
 
-/** The banner still shows when the service is down, just without "Already downloaded". */
+/** The banner still shows when the service is down, just without the state of the page. */
 function nullIfUnreachable(error: unknown): null {
   if (error instanceof ServiceUnreachableError) return null;
   throw error;

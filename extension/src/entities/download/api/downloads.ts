@@ -59,6 +59,11 @@ export async function knownDownload(url: string): Promise<KnownDownload> {
   return unwrap(await (await client()).POST('/api/downloads/known', { body: { url } }));
 }
 
+/** Shows the downloaded video of the page in Explorer; the service refuses if there is no file. */
+export async function showKnownDownload(url: string): Promise<void> {
+  done(await (await client()).POST('/api/downloads/known/show', { body: { url } }));
+}
+
 /** The id of the subscription to the channel at this address, or null (docs/extension/pages/site_page.md). */
 export async function knownSubscription(url: string): Promise<number | null> {
   return unwrap(await (await client()).POST('/api/subscriptions/known', { body: { url } })).id;

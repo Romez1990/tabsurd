@@ -22,7 +22,7 @@ export function mountDownloadBanner(): void {
   const frame = document.createElement('iframe');
   frame.id = FRAME_ID;
   frame.dataset.url = location.href;
-  const query = new URLSearchParams({ url: location.href, kind: info.kind, downloaded: info.downloaded ?? '' });
+  const query = new URLSearchParams({ url: location.href, kind: info.kind });
   frame.src = `${browser.runtime.getURL(DOWNLOAD_BANNER_PAGE as '/')}?${query.toString()}`;
   frame.style.cssText =
     'position:fixed;bottom:16px;right:16px;width:360px;height:0;border:0;z-index:2147483647;color-scheme:normal;' +

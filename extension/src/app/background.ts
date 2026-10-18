@@ -1,7 +1,14 @@
 import { getSaved } from '@/entities/saved';
 import { AUTO_CLOSE_NOTIFICATION_PREFIX, runAutoClose } from '@/features/auto-close';
 import { onCheckMessage, resumeBackgroundCheck } from '@/features/background-check';
-import { onDownloadFormMessage, openDownloadForm, showDownloadBanner } from '@/features/download-banner';
+import {
+  onBannerTabActivated,
+  onBannerWindowFocused,
+  onDownloadFormMessage,
+  openDownloadForm,
+  scheduleBannerRefresh,
+  showDownloadBanner,
+} from '@/features/download-banner';
 import { restoreTabs, restoreWindows, returnSaved } from '@/features/restore-windows';
 import { saveAndCloseGroup, saveAndCloseWindow } from '@/features/save-close';
 import { showBannerIfSaved } from '@/features/saved-banner';
@@ -37,6 +44,8 @@ export function startBackground(): void {
     if (info.status === 'complete') void showBannerIfSaved(id, tab.url, 'complete');
     if (info.status === 'complete' || info.url) void showDownloadBanner(id, tab.url);
   });
+  browser.tabs.onActivated.addListener((info) => void onBannerTabActivated(info));
+  browser.windows.onFocusChanged.addListener((windowId) => void onBannerWindowFocused(windowId));
   browser.tabs.onRemoved.addListener((id, info) => void onTabRemoved(id, info));
   browser.windows.onCreated.addListener(changed);
   browser.windows.onRemoved.addListener(changed);
@@ -77,7 +86,7 @@ export function startBackground(): void {
   });
 
   void ensureHistoryAlarm();
-  startServiceEvents();
+  startServiceEvents(scheduleBannerRefresh);
   void resumeBackgroundCheck();
   void startTracking();
 }

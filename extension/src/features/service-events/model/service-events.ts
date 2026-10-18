@@ -14,17 +14,23 @@ const DOWNLOADED_PREFIX = `${SUBSCRIPTION_NOTIFICATION_PREFIX}downloaded:`;
 
 let connection: ServiceConnection | null = null;
 
-/** Open the connection once per wake-up of the background script. */
-export function startServiceEvents(): void {
+/**
+ * Open the connection once per wake-up of the background script. `onQueueChange` is called when the queue or the
+ * subscriptions changed: only a signal to recheck the banners, the snapshots themselves are not kept.
+ */
+export function startServiceEvents(onQueueChange: () => void): void {
   if (connection) return;
   connection = connectToService(
-    (message) => void onServiceMessage(message),
+    (message) => {
+      if ('downloads' in message || 'subscriptions' in message) onQueueChange();
+      else void onServiceMessage(message);
+    },
     (online) => {
       // Without a connection there is nothing to show: no banner, no numbers.
       if (!online) void saveAttention(null);
     },
   );
-  connection.subscribe({ attention: true });
+  connection.subscribe({ attention: true, downloads: { filter: ['active'], page: 0 }, subscriptions: true });
 }
 
 async function onServiceMessage(message: ServiceMessage): Promise<void> {

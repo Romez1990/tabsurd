@@ -31,6 +31,7 @@ export {
   requestCookieAccess,
   type Subscription,
   sendSiteCookies,
+  showKnownDownload,
   subscribe,
   unsubscribe,
   updateSubscription,
