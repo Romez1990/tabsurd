@@ -26,6 +26,7 @@ import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import {
   type Condition,
+  displayPath,
   formatCount,
   formatDateTime,
   mentionedSources,
@@ -323,7 +324,7 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
             {found.title}
           </Typography>
           <Typography variant="body2" color="text.secondary" noWrap>
-            {isArchive ? found.path : found.url}
+            {isArchive ? displayPath(found.path) : found.url}
             {found.source === 'saved' && found.group ? ` · ${found.group}` : ''}
           </Typography>
           {isArchive && numbersLine(found) && (
@@ -369,7 +370,7 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
           <Collapse in={shortcutsOpen}>
             {found.shortcuts.map((path) => (
               <Typography key={path} variant="body2" color="text.secondary" sx={{ pl: 2 }}>
-                {path}
+                {displayPath(path)}
               </Typography>
             ))}
           </Collapse>

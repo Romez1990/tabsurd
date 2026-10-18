@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import { type DownloadFrameMessage, openDownloadWindow } from '@/features/download-banner';
 import { AttentionBanner } from '@/features/queue-attention';
 import { browser } from '@/shared/browser';
+import { displayPath } from '@/shared/lib';
 
 /** The "Download" banner in an iframe on a site (docs/extension/pages/site_page.md, section 3); address and kind come in `?url=&kind=&downloaded=`. */
 export function DownloadBannerPage() {
@@ -35,8 +36,8 @@ export function DownloadBannerPage() {
         onOpen={(section) => void browser.tabs.create({ url: `${browser.runtime.getURL('/app.html')}#${section}` })}
       />
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Typography variant="body2" noWrap title={downloaded} sx={{ flex: 1, minWidth: 0 }}>
-          {downloaded ? `Скачано: ${downloaded}` : channel ? 'Канал' : 'Видео'}
+        <Typography variant="body2" noWrap title={displayPath(downloaded)} sx={{ flex: 1, minWidth: 0 }}>
+          {downloaded ? `Скачано: ${displayPath(downloaded)}` : channel ? 'Канал' : 'Видео'}
         </Typography>
         <Button size="small" variant={downloaded ? 'text' : 'contained'} onClick={() => void openDownloadWindow(url)}>
           {channel ? 'Скачать канал' : downloaded ? 'Скачать ещё раз' : 'Скачать'}

@@ -56,7 +56,7 @@ import {
   PresetFieldsEditor,
 } from '@/features/recompress-presets';
 import { useServiceTopic } from '@/shared/api';
-import { errorText } from '@/shared/lib';
+import { displayPath, errorText } from '@/shared/lib';
 
 type Run = (action: () => Promise<void>) => void;
 
@@ -303,7 +303,7 @@ function CheckList({
                 />
               </Tooltip>
             )}
-            <Typography variant="body2" noWrap title={file.path} sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="body2" noWrap title={displayPath(file.path)} sx={{ flex: 1, minWidth: 0 }}>
               {fileName(file.path)} — {ACTIONS[file.action] ?? file.action}
             </Typography>
           </Stack>
@@ -346,8 +346,8 @@ function JobItem({ job, files, target, run }: { job: Job; files: JobFile[]; targ
       <AccordionSummary>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap title={job.folder}>
-              {job.folder}
+            <Typography noWrap title={displayPath(job.folder)}>
+              {displayPath(job.folder)}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               «{job.preset}» · сделано {job.done} из {job.total ?? '…'} · освобождено {formatSize(job.saved_bytes)}
@@ -416,7 +416,7 @@ function FileRow({ file, target, run }: { file: JobFile; target: boolean; run: R
       sx={{ py: 0.5, borderRadius: 1, bgcolor: target ? 'action.selected' : undefined }}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Typography variant="body2" noWrap title={file.path} sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="body2" noWrap title={displayPath(file.path)} sx={{ flex: 1, minWidth: 0 }}>
           {fileName(file.path)}
         </Typography>
         <Typography variant="body2" color="text.secondary">

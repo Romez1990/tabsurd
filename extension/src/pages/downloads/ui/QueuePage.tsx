@@ -41,7 +41,7 @@ import {
   useScrollTarget,
 } from '@/entities/queue';
 import { useServiceTopic } from '@/shared/api';
-import { errorText } from '@/shared/lib';
+import { displayPath, errorText } from '@/shared/lib';
 
 /** Queue states in Russian (tidy-reel/docs/downloader.md, sections 2 and 9). */
 const STATES: Record<string, { label: string; color: 'default' | 'primary' | 'success' | 'error' | 'warning' }> = {
@@ -214,7 +214,7 @@ function DownloadRow({ download, target, run }: { download: DownloadItem; target
   const working = download.state === 'downloading' || download.state === 'compressing';
   const act = (action: DownloadAction) => run(() => downloadAction(download.id, action));
   const times = videoTimes(download);
-  const below = download.error?.text ?? download.file_path ?? download.folder;
+  const below = download.error?.text ?? displayPath(download.file_path ?? download.folder);
   return (
     <Box
       id={`queue-item-${download.id}`}

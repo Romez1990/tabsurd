@@ -37,7 +37,7 @@ import {
   type PresetFields,
   PresetFieldsEditor,
 } from '@/features/recompress-presets';
-import { errorText, hostOf } from '@/shared/lib';
+import { displayPath, errorText, hostOf } from '@/shared/lib';
 
 /** Where to: the model's `New` folder, a tag inside a model, a new model or a folder without a model. */
 type Target = { kind: 'folder'; folder: string } | { kind: 'create' } | { kind: 'other' };
@@ -165,7 +165,7 @@ export function DownloadWindow() {
               .filter(Boolean)
               .join(' · ')}
           </Typography>
-          {video.downloaded && <Alert severity="info">Уже скачано: {video.downloaded}</Alert>}
+          {video.downloaded && <Alert severity="info">Уже скачано: {displayPath(video.downloaded)}</Alert>}
         </Paper>
       )}
       {channel && (
@@ -266,7 +266,7 @@ function FolderChoice({
   onFolder: (folder: string | null) => void;
 }) {
   const options = useMemo(() => {
-    const list = found.models.map((model) => ({ label: `${model}\\New`, folder: `${model}\\New` }));
+    const list = found.models.map((model) => ({ label: displayPath(`${model}\\New`), folder: `${model}\\New` }));
     return list;
   }, [found.models]);
   const [target, setTarget] = useState<Target>(
@@ -324,7 +324,7 @@ function FolderChoice({
             </Button>
           </Stack>
         ))}
-        {extra && <FormControlLabel value={extra} control={<Radio size="small" />} label={extra} />}
+        {extra && <FormControlLabel value={extra} control={<Radio size="small" />} label={displayPath(extra)} />}
         <FormControlLabel value="create" control={<Radio size="small" />} label="Создать модель" />
         <FormControlLabel value="other" control={<Radio size="small" />} label="Папка без модели" />
       </RadioGroup>
@@ -359,7 +359,7 @@ function FolderChoice({
               sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
               onClick={() => setTarget({ kind: 'folder', folder })}
             >
-              {folder}
+              {displayPath(folder)}
             </Button>
           ))}
           <Button size="small" sx={{ alignSelf: 'flex-start' }} onClick={() => void choose()}>

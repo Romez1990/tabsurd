@@ -6,7 +6,7 @@ import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { checkSubscriptionsNow, unsubscribe, updateSubscription } from '@/entities/download';
 import { useServiceTopic } from '@/shared/api';
-import { errorText, formatDateTime } from '@/shared/lib';
+import { displayPath, errorText, formatDateTime } from '@/shared/lib';
 import { describeFilters } from '../model/filters';
 
 /** "Subscriptions" (docs/extension/pages/downloads.md, section 2): filters, pause, "Check now". */
@@ -47,8 +47,8 @@ export function SubscriptionsPage() {
                 {s.title}
                 {s.paused ? ' — на паузе' : ''}
               </Typography>
-              <Typography variant="body2" color="text.secondary" noWrap title={s.folder}>
-                {s.folder}
+              <Typography variant="body2" color="text.secondary" noWrap title={displayPath(s.folder)}>
+                {displayPath(s.folder)}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 {describeFilters(s.filters)}

@@ -1,5 +1,6 @@
 export { formatCount } from './count';
 export { errorText } from './errors';
+export { displayPath } from './path';
 export { runBySite, SiteSkippedError, siteFetch } from './site-fetch';
 export {
   type Condition,
