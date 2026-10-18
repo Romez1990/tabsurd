@@ -76,7 +76,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/archive/search": {
+    "/api/files/search": {
         parameters: {
             query?: never;
             header?: never;
@@ -93,7 +93,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/archive/files/{file_id}/open": {
+    "/api/files/{file_id}/open": {
         parameters: {
             query?: never;
             header?: never;
@@ -110,7 +110,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/archive/files/{file_id}/show": {
+    "/api/files/{file_id}/show": {
         parameters: {
             query?: never;
             header?: never;
@@ -127,7 +127,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/archive/files/{file_id}/cover": {
+    "/api/files/{file_id}/cover": {
         parameters: {
             query?: never;
             header?: never;
@@ -627,7 +627,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/categories": {
+    "/api/library/categories": {
         parameters: {
             query?: never;
             header?: never;
@@ -644,7 +644,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/models": {
+    "/api/library/models": {
         parameters: {
             query?: never;
             header?: never;
@@ -661,7 +661,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/models/link": {
+    "/api/library/models/link": {
         parameters: {
             query?: never;
             header?: never;
@@ -681,7 +681,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/folders": {
+    "/api/library/folders": {
         parameters: {
             query?: never;
             header?: never;
@@ -701,7 +701,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/folders/pick": {
+    "/api/library/folders/pick": {
         parameters: {
             query?: never;
             header?: never;
@@ -1822,7 +1822,7 @@ export interface components {
         ModelRequest: {
             /**
              * Category
-             * @description A category from GET /api/downloads/categories: R lang T/Games/Captions/PMV
+             * @description A category from GET /api/library/categories: R lang T/Games/Captions/PMV
              */
             category: string;
             /** Channel Url */

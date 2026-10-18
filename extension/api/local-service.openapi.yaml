@@ -203,10 +203,10 @@ paths:
           description: Name or site taken, or the default preset
         '422':
           description: Wrong field value
-  /api/archive/search:
+  /api/files/search:
     post:
       tags:
-      - archive
+      - files
       summary: Search Archive
       operationId: search_archive
       requestBody:
@@ -236,10 +236,10 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/archive/files/{file_id}/open:
+  /api/files/{file_id}/open:
     post:
       tags:
-      - archive
+      - files
       summary: Open Video
       operationId: open_video
       security:
@@ -266,10 +266,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/archive/files/{file_id}/show:
+  /api/files/{file_id}/show:
     post:
       tags:
-      - archive
+      - files
       summary: Show Video
       operationId: show_video
       security:
@@ -296,10 +296,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/archive/files/{file_id}/cover:
+  /api/files/{file_id}/cover:
     get:
       tags:
-      - archive
+      - files
       summary: Get Cover
       description: 'The cover by a signed address, without the key: an <img src> sends no Authorization
         (local_service.md, 7.2.1).'
@@ -1201,10 +1201,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/categories:
+  /api/library/categories:
     get:
       tags:
-      - downloads
+      - library
       summary: List Categories
       operationId: list_categories
       responses:
@@ -1223,10 +1223,10 @@ paths:
           description: Not the connected extension
       security:
       - HTTPBearer: []
-  /api/downloads/models:
+  /api/library/models:
     post:
       tags:
-      - downloads
+      - library
       summary: Create Model
       operationId: create_model
       requestBody:
@@ -1252,10 +1252,10 @@ paths:
           description: Wrong category or name
       security:
       - HTTPBearer: []
-  /api/downloads/models/link:
+  /api/library/models/link:
     post:
       tags:
-      - downloads
+      - library
       summary: Link Model
       description: Put the link of the channel into an existing model (downloader.md, section 4).
       operationId: link_model
@@ -1278,10 +1278,10 @@ paths:
           description: Not a model of the archive
       security:
       - HTTPBearer: []
-  /api/downloads/folders:
+  /api/library/folders:
     get:
       tags:
-      - downloads
+      - library
       summary: List Folders
       description: Subfolders for the folder browser of the form (downloader.md, section 4).
       operationId: list_folders
@@ -1313,10 +1313,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/folders/pick:
+  /api/library/folders/pick:
     post:
       tags:
-      - downloads
+      - library
       summary: Pick Folder
       operationId: pick_folder
       requestBody:
@@ -3435,7 +3435,7 @@ components:
         category:
           type: string
           title: Category
-          description: 'A category from GET /api/downloads/categories: R lang T/Games/Captions/PMV'
+          description: 'A category from GET /api/library/categories: R lang T/Games/Captions/PMV'
         channel_url:
           type: string
           title: Channel Url
