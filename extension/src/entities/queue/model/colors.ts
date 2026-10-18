@@ -2,7 +2,7 @@
  * The colour of a queue element by its state (docs/extension/queues.md, section 7): the same for the videos and the
  * groups of the download queue and for the jobs and the files of the compression queue.
  */
-export type QueueColor = 'waiting' | 'working' | 'done' | 'paused' | 'error' | 'cancelled';
+export type QueueColor = 'waiting' | 'working' | 'done' | 'paused' | 'error' | 'cancelled' | 'keeping';
 
 const COLORS: Record<string, QueueColor> = {
   // A video of the download queue.
@@ -13,8 +13,8 @@ const COLORS: Record<string, QueueColor> = {
   checking_music: 'working',
   checking_duplicates: 'working',
   compressing: 'working',
-  // The video is ready, only its original waits for the user.
-  original_waiting: 'done',
+  // The compressed video is ready, but the original waits for the user to confirm.
+  original_waiting: 'keeping',
   done: 'done',
   error: 'error',
   cancelled: 'cancelled',

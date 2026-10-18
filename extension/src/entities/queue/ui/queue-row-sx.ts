@@ -19,6 +19,7 @@ export function queueRowSx(color: QueueColor, progress: number | null): (theme: 
       working: palette.primary.main,
       done: palette.success.main,
       paused: palette.warning.main,
+      keeping: palette.warning.main,
       error: palette.error.main,
       cancelled: palette.grey[500],
     };
