@@ -1,3 +1,4 @@
+export { Cover } from './Cover';
 export { Favicon, faviconUrl } from './Favicon';
 export { groupColor } from './group-colors';
 export { KeepLockButton } from './KeepLockButton';

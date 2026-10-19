@@ -35,7 +35,7 @@ import {
   SEARCH_SOURCES,
   SearchSyntaxError,
 } from '@/shared/lib';
-import { Favicon, SMART_SEARCH_HINT, SmartHint, usePaging } from '@/shared/ui';
+import { Cover, Favicon, SMART_SEARCH_HINT, SmartHint, usePaging } from '@/shared/ui';
 import {
   ARCHIVE_SHOWN_LIMIT,
   type Direction,
@@ -412,25 +412,6 @@ function VideoPageButton({ url }: { url: string }) {
         <OpenInNewIcon fontSize="small" />
       </IconButton>
     </Tooltip>
-  );
-}
-
-/** The preview of an archive video, 96x54; a gray square stays if the cover is not available. */
-function Cover({ url }: { url: string }) {
-  return (
-    <Box sx={{ width: 96, height: 54, flexShrink: 0, bgcolor: 'action.hover', borderRadius: 0.5, overflow: 'hidden' }}>
-      <img
-        src={url}
-        alt=""
-        width={96}
-        height={54}
-        loading="lazy"
-        style={{ display: 'block', objectFit: 'cover' }}
-        onError={(e) => {
-          e.currentTarget.style.visibility = 'hidden';
-        }}
-      />
-    </Box>
   );
 }
 
