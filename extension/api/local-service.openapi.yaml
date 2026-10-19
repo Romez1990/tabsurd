@@ -1278,6 +1278,52 @@ paths:
           description: Not a model of the archive
       security:
       - HTTPBearer: []
+  /api/library/models/search:
+    get:
+      tags:
+      - library
+      summary: Search Models
+      description: Models whose folder name holds the query (downloader.md, section 4).
+      operationId: search_models
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: query
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Query
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelMatchModel'
+                title: Response Search Models
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/library/folders:
     get:
       tags:
@@ -3430,6 +3476,25 @@ components:
       - model_folder
       - channel_url
       title: ModelLinkRequest
+    ModelMatchModel:
+      properties:
+        folder:
+          type: string
+          title: Folder
+        name:
+          type: string
+          title: Name
+          description: The name of the model folder
+        category:
+          type: string
+          title: Category
+          description: The category of the model as in GET /api/library/categories
+      type: object
+      required:
+      - folder
+      - name
+      - category
+      title: ModelMatchModel
     ModelRequest:
       properties:
         category:
