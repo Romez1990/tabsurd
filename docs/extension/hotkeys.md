@@ -1,6 +1,6 @@
 # Горячие клавиши
 
-Часть требований расширения Tabsurd, общее — `docs/extension/specification.md`. Решено 2026-10-13.
+Часть требований расширения Tabsurd, общее — `docs/extension/specification.md`.
 
 ---
 

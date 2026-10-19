@@ -1,7 +1,7 @@
 # Tabsurd
 
-Статус: набросок требований, 2026-10-11.
-Связанные документы: `docs/extension/specification.md` (расширение), `docs/extension/technologies.md` (технологии расширения), `docs/sync_server/specification.md` (сервер синхронизации), `docs/sync_server/technologies.md` (технологии сервера), `docs/plan.md` (план работ), `tidy-reel/docs/local_service/local_service.md` (локальный сервис Tidy Reel), `tidy-reel/docs/Prime Time/watch_stats.md` (общая логика учёта просмотров и оценки), `tidy-reel/docs/Prime Time/vlc_tracking.md` (учёт просмотров в VLC), `tidy-reel/docs/web_links.md` (ссылки `.url` и поиск папки модели), `tidy-reel/docs/specification.md`.
+Статус: набросок требований.
+Связанные документы: `docs/extension/specification.md` (расширение), `docs/extension/technologies.md` (технологии расширения), `docs/sync_server/specification.md` (сервер синхронизации), `docs/sync_server/technologies.md` (технологии сервера), `tidy-reel/docs/local_service/local_service.md` (локальный сервис Tidy Reel), `tidy-reel/docs/Prime Time/watch_stats.md` (общая логика учёта просмотров и оценки), `tidy-reel/docs/Prime Time/vlc_tracking.md` (учёт просмотров в VLC), `tidy-reel/docs/web_links.md` (ссылки `.url` и поиск папки модели), `tidy-reel/docs/specification.md`.
 
 Код расширения, сервера синхронизации и эти документы — в репозитории `tabsurd`. Ссылки `tidy-reel/docs/…` ведут в репозиторий Tidy Reel: там локальный сервис, Prime Time и общая логика просмотров.
 
@@ -112,11 +112,9 @@ sync-core/                 zod-схемы записей, функция сли�
 deploy/                    развёртывание — позже
 docs/                      документы Tabsurd
   specification.md         идея, проблема, части и режимы, принятые решения
-  plan.md                  план работ
   extension/               требования и технологии расширения
   sync_server/             требования и технологии сервера синхронизации
   specification.md         идея, проблема, части и режимы, принятые решения
-  plan.md                  план работ
   extension/               требования и технологии расширения
   sync_server/             требования и технологии сервера синхронизации
 ```
@@ -125,6 +123,6 @@ docs/                      документы Tabsurd
 
 ## 5. Изменения спецификации
 
-Утверждены 2026-10-11 и внесены в `tidy-reel/docs/specification.md`: исключение из NFR-1 (скачивание yt-dlp по действию пользователя, с куками из расширения), UI-3 и раздел 7 (интерфейс — страницы расширения, локальный сервис отдаёт только данные), исключение из NFR-9 (папка скачивания по выбору пользователя), R-6 (скачивание место заранее не проверяет), новые документы в разделе 1.1, код расширения — в отдельном репозитории `tabsurd`.
+Внесены в `tidy-reel/docs/specification.md`: исключение из NFR-1 (скачивание yt-dlp по действию пользователя, с куками из расширения), UI-3 и раздел 7 (интерфейс — страницы расширения, локальный сервис отдаёт только данные), исключение из NFR-9 (папка скачивания по выбору пользователя), R-6 (скачивание место заранее не проверяет), новые документы в разделе 1.1, код расширения — в отдельном репозитории `tabsurd`.
 
 Сервер синхронизации и вход через Google — часть Tabsurd, а не Tidy Reel, поэтому NFR-1 их не касается.

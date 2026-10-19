@@ -2,7 +2,7 @@
 
 Расширение Chrome: сохраняет окна и группы вкладок, восстанавливает пропавшие и освобождает память. На компьютере с Tidy Reel ещё учитывает просмотры видео и скачивает их.
 
-- `docs/` — идея и общие решения (`specification.md`), план (`plan.md`), расширение (`extension/`), сервер синхронизации (`sync_server/`): требования (`specification.md`) и технологии (`technologies.md`).
+- `docs/` — идея и общие решения (`specification.md`), расширение (`extension/`), сервер синхронизации (`sync_server/`): требования (`specification.md`) и технологии (`technologies.md`).
 - `extension/` — расширение: WXT, React, Feature-Sliced Design.
 
 ## Расширение

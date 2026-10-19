@@ -1,6 +1,6 @@
 # Страница «Очередь сжатия»
 
-Часть требований расширения Tabsurd, общее — `docs/extension/specification.md`. Решено 2026-10-14. Само сжатие — `tidy-reel/docs/recompress.md`, раздел 6.
+Часть требований расширения Tabsurd, общее — `docs/extension/specification.md`. Само сжатие — `tidy-reel/docs/recompress.md`, раздел 6.
 
 ---
 
