@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   type Filters,
   knownSubscription,
+  linkModel,
   type Subscription,
   unsubscribe,
   updateSubscription,
@@ -79,17 +80,22 @@ function EditFields({
   const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false, ...subscription.filters });
   const [edits, setEdits] = useState<Partial<PresetFields>>((subscription.preset_edits ?? {}) as Partial<PresetFields>);
   const [folder, setFolder] = useState<string | null>(subscription.folder);
+  const [linkTo, setLinkTo] = useState<string | null>(null);
   const [paused, setPaused] = useState(subscription.paused);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  // The link is saved only when subscribing; a model changed here is a created one, which already has the link.
-  const onTarget = useCallback((model: string | null) => setFolder(model), []);
+  // A created model gets the link from the service; one picked by name gets it when the form is saved.
+  const onTarget = useCallback((model: string | null, link: string | null) => {
+    setFolder(model);
+    setLinkTo(link);
+  }, []);
 
   async function save() {
     if (!folder) return;
     await run(async () => {
+      if (linkTo) await linkModel(linkTo, subscription.channel_url);
       await updateSubscription(subscription.id, {
         filters,
         preset_edits: edits as Record<string, unknown>,
@@ -126,6 +132,8 @@ function EditFields({
       if (e.key === 'Escape' && !confirming) onClose();
       if (e.key !== 'Enter' || e.isComposing || !(e.target instanceof HTMLInputElement) || busy || confirming) return;
       if (e.target.type === 'checkbox' || e.target.type === 'radio') return;
+      // Enter picks a suggestion of the model field while its list is open.
+      if (e.target.getAttribute('aria-expanded') === 'true') return;
       void save();
     };
     document.addEventListener('keydown', onKey);

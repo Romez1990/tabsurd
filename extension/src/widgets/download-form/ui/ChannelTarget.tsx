@@ -5,10 +5,14 @@ import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
+import type { ModelMatch } from '@/entities/download';
 import { displayPath } from '@/shared/lib';
+import { canSaveLink, linkTarget } from '../model/link-target';
 import { CreateModel } from './CreateModel';
+import { ModelSearchField } from './ModelSearchField';
 
 const CREATE = 'create';
+const ADD = 'add';
 
 /** The day of queueing, "2026-10-18" (local time): the name of the folder inside `All`. */
 export function todayFolderName(now = new Date()): string {
@@ -18,7 +22,7 @@ export function todayFolderName(now = new Date()): string {
 
 /**
  * Where a channel or a subscription goes (docs/extension/pages/downloads.md, section 0): always a model, its
- * `All/<date>`. No model found — "Create a model" is chosen. `onChange` gets the model folder (null while there is none)
+ * `All/<date>`. No model found — "Create a model" is chosen; "Add to a model…" picks any model by name. `onChange` gets the model folder (null while there is none)
  * and the model to save the channel link in (null — nothing to save).
  */
 export function ChannelTarget({
@@ -34,10 +38,12 @@ export function ChannelTarget({
 }) {
   const [choice, setChoice] = useState(found.models[0] ?? CREATE);
   const [created, setCreated] = useState<string | null>(null);
+  const [added, setAdded] = useState<ModelMatch | null>(null);
   const [saveLink, setSaveLink] = useState(true);
-  const model = choice === CREATE ? created : choice;
+  const model = choice === CREATE ? created : choice === ADD ? (added?.folder ?? null) : choice;
   // A model found by the nick or the name has no link to this channel yet; a created one gets it from the service.
-  const linkTo = choice !== CREATE && found.found_by !== 'links' && saveLink ? choice : null;
+  const picked = choice === ADD;
+  const linkTo = choice === CREATE ? null : linkTarget({ model, picked, foundBy: found.found_by, saveLink });
 
   useEffect(() => onChange(model, linkTo), [model, linkTo, onChange]);
 
@@ -52,6 +58,7 @@ export function ChannelTarget({
           <FormControlLabel key={path} value={path} control={<Radio size="small" />} label={displayPath(path)} />
         ))}
         <FormControlLabel value={CREATE} control={<Radio size="small" />} label="Создать модель" />
+        <FormControlLabel value={ADD} control={<Radio size="small" />} label="Добавить к модели…" />
       </RadioGroup>
       {choice === CREATE && !created && (
         <CreateModel channelUrl={channelUrl} channelName={channelName} onCreated={setCreated} />
@@ -61,7 +68,17 @@ export function ChannelTarget({
           Модель создана: {displayPath(created)}
         </Typography>
       )}
-      {choice !== CREATE && found.found_by !== 'links' && (
+      {choice === ADD && (
+        <Stack spacing={0.5}>
+          <ModelSearchField onPick={setAdded} />
+          {added && (
+            <Typography variant="body2" color="text.secondary">
+              Видео уйдут в {displayPath(`${added.folder}\\All\\${todayFolderName()}`)}
+            </Typography>
+          )}
+        </Stack>
+      )}
+      {choice !== CREATE && canSaveLink({ model, picked, foundBy: found.found_by }) && (
         <FormControlLabel
           control={<Checkbox size="small" checked={saveLink} onChange={(_, value) => setSaveLink(value)} />}
           label="Сохранить ссылку в модели"

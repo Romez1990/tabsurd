@@ -77,7 +77,7 @@ function NewDownload({
   const [check, setCheck] = useState<Check | ChannelCheck | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  /** The folder of the video, or the model of a channel; and the model to save the channel link in. */
+  /** The folder of the video, or the model of a channel; and the model to save the channel link in (null: nowhere). */
   const [folder, setFolder] = useState<string | null>(null);
   const [linkTo, setLinkTo] = useState<string | null>(null);
   const [edits, setEdits] = useState<Partial<PresetFields>>({});
@@ -126,8 +126,8 @@ function NewDownload({
 
   const presetEdits = Object.keys(edits).length ? (edits as Record<string, unknown>) : null;
 
-  const onTarget = useCallback((model: string | null, link: string | null) => {
-    setFolder(model);
+  const onTarget = useCallback((target: string | null, link: string | null) => {
+    setFolder(target);
     setLinkTo(link);
   }, []);
 
@@ -137,6 +137,7 @@ function NewDownload({
     try {
       const options = { keepOriginal, start };
       if (kind === 'video') {
+        if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
         await enqueueVideo(url, folder, (check as Check).video.title, presetEdits, options);
         onDone({ action: 'video', folder });
         return;
@@ -162,6 +163,8 @@ function NewDownload({
       if (e.key === 'Escape') onClose();
       if (e.key !== 'Enter' || e.isComposing || !(e.target instanceof HTMLInputElement) || !canSubmit) return;
       if (e.target.type === 'checkbox' || e.target.type === 'radio') return;
+      // Enter picks a suggestion of the model field while its list is open.
+      if (e.target.getAttribute('aria-expanded') === 'true') return;
       void submit();
     };
     document.addEventListener('keydown', onKey);
@@ -230,7 +233,8 @@ function NewDownload({
             found={video}
             channelUrl={video.video.channel_url ?? url}
             channelName={video.video.channel ?? ''}
-            onFolder={setFolder}
+            linkable={Boolean(video.video.channel_url)}
+            onChange={onTarget}
           />
         )}
         {channel && (

@@ -20,6 +20,9 @@ export type DownloadItem = S['DownloadItemModel'];
 export type DownloadItems = S['DownloadItemsModel'];
 export type Filters = S['FiltersModel'];
 export type Subscription = S['SubscriptionModel'];
+export type ModelMatch = S['ModelMatchModel'];
+export type FolderListing = S['SubfoldersResponse'];
+export type FolderKind = S['SubfolderModel']['kind'];
 
 export class NotConnectedError extends Error {
   constructor() {
@@ -271,6 +274,16 @@ export async function createModel(category: string, channelUrl: string, name: st
   ).folder;
   if (!folder) throw new Error('Сервис не создал папку');
   return folder;
+}
+
+/** Models whose folder name holds the query, for "Add to a model…"; nothing for an empty query. */
+export async function searchModels(query: string, limit = 20): Promise<ModelMatch[]> {
+  return unwrap(await (await client()).GET('/api/library/models/search', { params: { query: { query, limit } } }));
+}
+
+/** Subfolders of a folder of the main libraries, or the libraries themselves without a path (the folder browser). */
+export async function listFolders(path?: string): Promise<FolderListing> {
+  return unwrap(await (await client()).GET('/api/library/folders', { params: { query: { path: path ?? null } } }));
 }
 
 /** Saves the channel link in an existing model; the service refuses if another model has it (docs/extension/pages/downloads.md, section 0). */
