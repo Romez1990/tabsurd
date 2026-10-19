@@ -45,7 +45,7 @@ import {
 } from '@/entities/queue';
 import { useServiceTopic } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
-import { Cover } from '@/shared/ui';
+import { Thumbnail } from '@/shared/ui';
 
 /** Queue states in Russian (tidy-reel/docs/downloader.md, sections 2 and 9). */
 const STATES: Record<string, { label: string; color: 'default' | 'primary' | 'success' | 'error' | 'warning' }> = {
@@ -246,7 +246,7 @@ function DownloadRow({ download, target, run }: { download: DownloadItem; target
             <ArrowDownward sx={{ fontSize: 14 }} />
           </IconButton>
         </Stack>
-        <Cover url={download.thumbnail_url} />
+        <Thumbnail url={download.thumbnail_url} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap title={download.title ?? download.url}>
             {download.title ?? download.url}

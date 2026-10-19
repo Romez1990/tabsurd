@@ -1,7 +1,7 @@
 import { listClosedTabs } from '@/entities/closed-tab';
 import { listSaved } from '@/entities/saved';
 import { listHistory } from '@/entities/snapshot';
-import { type LocalServiceSchemas, localServiceClient } from '@/shared/api';
+import { type LocalServiceSchemas, localServiceClient, serviceOrigin } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import { type Condition, errorText, matches, relevance, type SearchDoc, type SearchSource } from '@/shared/lib';
@@ -55,7 +55,7 @@ export type Found =
       likeCount: number | null;
       popularity: number | null;
       /** The full address of the cover for `<img src>`, signed by the service. */
-      coverUrl: string;
+      thumbnailUrl: string;
       /** The page the video was downloaded from; none for a video not downloaded by the downloader. */
       pageUrl: string | null;
     };
@@ -210,7 +210,7 @@ async function snapshotTabs(query: Condition): Promise<Found[]> {
 async function archive(query: Condition, sort: Sort, direction: Direction): Promise<{ found: Found[]; total: number }> {
   const { localServicePort, localServiceKey } = await getSettings();
   const client = localServiceClient(localServicePort, localServiceKey);
-  const origin = `http://127.0.0.1:${localServicePort}`;
+  const origin = serviceOrigin(localServicePort);
   const found: Found[] = [];
   let total = 0;
   for (let page = 0; page * ARCHIVE_PAGE < ARCHIVE_LIMIT; page++) {
@@ -239,7 +239,7 @@ async function archive(query: Condition, sort: Sort, direction: Direction): Prom
         viewCount: video.view_count ?? null,
         likeCount: video.like_count ?? null,
         popularity: video.popularity ?? null,
-        coverUrl: `${origin}${video.cover_url}`,
+        thumbnailUrl: `${origin}${video.thumbnail_url}`,
         pageUrl: video.page_url ?? null,
       });
     }

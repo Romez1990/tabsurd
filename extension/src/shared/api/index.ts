@@ -3,6 +3,7 @@ export {
   type LocalServiceSchemas,
   localServiceClient,
   ServiceUnreachableError,
+  serviceOrigin,
 } from './local-service/client';
 export { connectedClient, serviceErrorText } from './local-service/connected';
 export {

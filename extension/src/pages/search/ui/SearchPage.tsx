@@ -35,7 +35,7 @@ import {
   SEARCH_SOURCES,
   SearchSyntaxError,
 } from '@/shared/lib';
-import { Cover, Favicon, SMART_SEARCH_HINT, SmartHint, usePaging } from '@/shared/ui';
+import { Favicon, SMART_SEARCH_HINT, SmartHint, Thumbnail, usePaging } from '@/shared/ui';
 import {
   ARCHIVE_SHOWN_LIMIT,
   type Direction,
@@ -335,7 +335,7 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
         onAuxClick={(e) => e.button === 1 && found.source !== 'open' && act(true)}
         sx={{ alignItems: 'center', cursor: 'pointer' }}
       >
-        {isArchive ? <Cover url={found.coverUrl} /> : <Favicon url={found.url} size={16} />}
+        {isArchive ? <Thumbnail url={found.thumbnailUrl} /> : <Favicon url={found.url} size={16} />}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap title={found.title}>
             {found.title}

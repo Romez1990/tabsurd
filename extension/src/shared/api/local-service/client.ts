@@ -15,9 +15,14 @@ export class ServiceUnreachableError extends Error {
   }
 }
 
+/** The address of the local service: addresses it gives without the host (the thumbnails) continue it. */
+export function serviceOrigin(port: number): string {
+  return `http://127.0.0.1:${port}`;
+}
+
 export function localServiceClient(port: number, key?: string) {
   return createClient<paths>({
-    baseUrl: `http://127.0.0.1:${port}`,
+    baseUrl: serviceOrigin(port),
     headers: key ? { Authorization: `Bearer ${key}` } : {},
     fetch: fetchService,
   });
