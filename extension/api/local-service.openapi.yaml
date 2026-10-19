@@ -296,14 +296,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/files/{file_id}/cover:
+  /api/files/{file_id}/thumbnail:
     get:
       tags:
       - files
-      summary: Get Cover
-      description: 'The cover by a signed address, without the key: an <img src> sends no Authorization
-        (local_service.md, 7.2.1).'
-      operationId: get_cover
+      summary: Get Thumbnail
+      description: 'The thumbnail by a signed address, without the key: <img src> sends no Authorization
+        (local_service.md, 7.2.1)'
+      operationId: get_thumbnail
       parameters:
       - name: file_id
         in: path
@@ -320,13 +320,13 @@ paths:
           title: Sig
       responses:
         '200':
-          description: The cover, jpg, 320 px wide at most
+          description: The thumbnail, jpg, 320 px wide at most
           content:
             image/jpeg: {}
         '403':
           description: No signature, a wrong one, or no connected profile
         '404':
-          description: The file was moved (indexing is needed) or no cover can be taken from it
+          description: The file was moved (indexing is needed) or no thumbnail can be taken from it
         '422':
           description: Validation Error
           content:
@@ -3156,10 +3156,10 @@ components:
           - type: 'null'
           title: Popularity
           description: Percentile of the video among the downloaded ones with numbers
-        cover_url:
+        thumbnail_url:
           type: string
-          title: Cover Url
-          description: 'The signed address of the cover without the host: an <img src> opens it without
+          title: Thumbnail Url
+          description: 'The signed address of the thumbnail without the host: an <img src> opens it without
             the key (local_service.md, section 7.2.1)'
       type: object
       required:
@@ -3168,7 +3168,7 @@ components:
       - size
       - modified_at_ns
       - shortcuts
-      - cover_url
+      - thumbnail_url
       title: FoundVideo
     GroupKind:
       type: string
@@ -5017,6 +5017,14 @@ components:
           default: null
           description: How many bytes it will free, an estimate
           title: Estimate Frees
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The signed address of the thumbnail of the file in the archive, without the host;
+            None if the files database has no such file (local_service.md, section 7.2.1)
+          title: Thumbnail Url
         messages:
           items:
             $ref: '#/components/schemas/QueueMessageModel'

@@ -127,7 +127,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/files/{file_id}/cover": {
+    "/api/files/{file_id}/thumbnail": {
         parameters: {
             query?: never;
             header?: never;
@@ -135,10 +135,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get Cover
-         * @description The cover by a signed address, without the key: an <img src> sends no Authorization (local_service.md, 7.2.1).
+         * Get Thumbnail
+         * @description The thumbnail by a signed address, without the key: <img src> sends no Authorization (local_service.md, 7.2.1)
          */
-        get: operations["get_cover"];
+        get: operations["get_thumbnail"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1647,10 +1647,10 @@ export interface components {
              */
             popularity?: number | null;
             /**
-             * Cover Url
-             * @description The signed address of the cover without the host: an <img src> opens it without the key (local_service.md, section 7.2.1)
+             * Thumbnail Url
+             * @description The signed address of the thumbnail without the host: an <img src> opens it without the key (local_service.md, section 7.2.1)
              */
-            cover_url: string;
+            thumbnail_url: string;
         };
         /**
          * GroupKind
@@ -2783,6 +2783,12 @@ export interface components {
              * @default null
              */
             estimate_frees: number | null;
+            /**
+             * Thumbnail Url
+             * @description The signed address of the thumbnail of the file in the archive, without the host; None if the files database has no such file (local_service.md, section 7.2.1)
+             * @default null
+             */
+            thumbnail_url: string | null;
             /** Messages */
             messages: components["schemas"]["QueueMessageModel"][];
         };
@@ -3509,7 +3515,7 @@ export interface operations {
             };
         };
     };
-    get_cover: {
+    get_thumbnail: {
         parameters: {
             query?: {
                 sig?: string;
@@ -3522,7 +3528,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The cover, jpg, 320 px wide at most */
+            /** @description The thumbnail, jpg, 320 px wide at most */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3538,7 +3544,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved (indexing is needed) or no cover can be taken from it */
+            /** @description The file was moved (indexing is needed) or no thumbnail can be taken from it */
             404: {
                 headers: {
                     [name: string]: unknown;
