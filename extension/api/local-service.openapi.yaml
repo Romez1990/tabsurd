@@ -1324,6 +1324,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/library/models/folders:
+    get:
+      tags:
+      - library
+      summary: Model Folders
+      description: Suggestions for the folder inside a model (downloader.md, section 4).
+      operationId: model_folders
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: model
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Model
+      - name: path
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FolderHintModel'
+                title: Response Model Folders
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Not a model of the archive
   /api/library/folders:
     get:
       tags:
@@ -2600,11 +2639,6 @@ components:
           - type: string
           - type: 'null'
           title: Folder
-        recent:
-          items:
-            type: string
-          type: array
-          title: Recent
       type: object
       required:
       - title
@@ -2614,7 +2648,6 @@ components:
       - models
       - found_by
       - folder
-      - recent
       title: ChannelCheckResponse
     ChannelModel:
       properties:
@@ -3028,6 +3061,32 @@ components:
       type: object
       title: FiltersModel
       description: downloader.md, sections 6.1 and 8.
+    FolderHintModel:
+      properties:
+        name:
+          type: string
+          title: Name
+        path:
+          type: string
+          title: Path
+          description: The whole path from the model with the suggestion in place of the last part
+        exists:
+          type: boolean
+          title: Exists
+          description: The folder is there already
+        count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Count
+          description: How many such folders the library has by the statistics; none if no name
+      type: object
+      required:
+      - name
+      - path
+      - exists
+      - count
+      title: FolderHintModel
     FolderKind:
       type: string
       enum:
@@ -4578,11 +4637,6 @@ components:
           - type: 'null'
           title: Folder
           description: New of the model if no choice is needed
-        recent:
-          items:
-            type: string
-          type: array
-          title: Recent
       type: object
       required:
       - video
@@ -4590,7 +4644,6 @@ components:
       - models
       - found_by
       - folder
-      - recent
       title: CheckResponse
     local_service__schemas__downloads__StepsRequest:
       properties:

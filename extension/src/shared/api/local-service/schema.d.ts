@@ -701,6 +701,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/models/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Model Folders
+         * @description Suggestions for the folder inside a model (downloader.md, section 4).
+         */
+        get: operations["model_folders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/folders": {
         parameters: {
             query?: never;
@@ -1269,8 +1289,6 @@ export interface components {
             found_by: string | null;
             /** Folder */
             folder: string | null;
-            /** Recent */
-            recent: string[];
         };
         /** ChannelModel */
         ChannelModel: {
@@ -1558,6 +1576,26 @@ export interface components {
              * @default false
              */
             music_only: boolean;
+        };
+        /** FolderHintModel */
+        FolderHintModel: {
+            /** Name */
+            name: string;
+            /**
+             * Path
+             * @description The whole path from the model with the suggestion in place of the last part
+             */
+            path: string;
+            /**
+             * Exists
+             * @description The folder is there already
+             */
+            exists: boolean;
+            /**
+             * Count
+             * @description How many such folders the library has by the statistics; none if no name
+             */
+            count: number | null;
         };
         /**
          * FolderKind
@@ -2514,8 +2552,6 @@ export interface components {
              * @description New of the model if no choice is needed
              */
             folder: string | null;
-            /** Recent */
-            recent: string[];
         };
         /** StepsRequest */
         local_service__schemas__downloads__StepsRequest: {
@@ -5102,6 +5138,50 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    model_folders: {
+        parameters: {
+            query: {
+                model: string;
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderHintModel"][];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a model of the archive */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
