@@ -282,8 +282,9 @@ export async function linkModel(modelFolder: string, channelUrl: string): Promis
   );
 }
 
-export async function pickFolder(initial?: string): Promise<string | null> {
-  return unwrap(await (await client()).POST('/api/library/folders/pick', { body: { initial: initial ?? null } }))
+/** The folder dialog of Windows over the browser; `title` is the title of its window. Null if cancelled. */
+export async function pickFolder(title: string, initial?: string): Promise<string | null> {
+  return unwrap(await (await client()).POST('/api/library/folders/pick', { body: { title, initial: initial ?? null } }))
     .folder;
 }
 

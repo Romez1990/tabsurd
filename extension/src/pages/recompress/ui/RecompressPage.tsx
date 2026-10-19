@@ -209,7 +209,9 @@ function NewJob({ run }: { run: Run }) {
             />
             <Button
               size="small"
-              onClick={() => run(async () => setFolder((await pickFolder(folder || undefined)) ?? folder))}
+              onClick={() =>
+                run(async () => setFolder((await pickFolder('Папка для сжатия', folder || undefined)) ?? folder))
+              }
             >
               Выбрать папку…
             </Button>
