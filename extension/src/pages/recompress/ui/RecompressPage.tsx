@@ -58,8 +58,10 @@ import {
   type PresetFields,
   PresetFieldsEditor,
 } from '@/features/recompress-presets';
-import { useServiceTopic } from '@/shared/api';
+import { serviceOrigin, useServiceTopic } from '@/shared/api';
+import { useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
+import { Thumbnail } from '@/shared/ui';
 
 type Run = (action: () => Promise<void>) => void;
 
@@ -88,6 +90,8 @@ const ACTIONS: Record<string, string> = { recompress: 'сжать', sound: 'то
 /** "Compression queue" (docs/extension/pages/recompress.md): jobs in order, files in pages by filters. */
 export function RecompressPage() {
   const [address, setAddress] = useQueueAddress('recompress');
+  const settings = useSettings();
+  const origin = settings ? serviceOrigin(settings.localServicePort) : '';
   const { snapshot, online, error } = useServiceTopic('recompress', {
     filter: address.filters,
     page: address.page - 1,
@@ -138,7 +142,7 @@ export function RecompressPage() {
         </Typography>
       )}
       {jobs.map((job) => (
-        <JobItem key={job.id} job={job} files={byJob.get(job.id)!} target={target} run={run} />
+        <JobItem key={job.id} job={job} files={byJob.get(job.id)!} origin={origin} target={target} run={run} />
       ))}
       {items && (
         <QueuePager
@@ -342,7 +346,19 @@ function NoticeIcon({ kind }: { kind: string }) {
   return <InfoOutlined fontSize="small" color="info" />;
 }
 
-function JobItem({ job, files, target, run }: { job: Job; files: JobFile[]; target: number | null; run: Run }) {
+function JobItem({
+  job,
+  files,
+  origin,
+  target,
+  run,
+}: {
+  job: Job;
+  files: JobFile[];
+  origin: string;
+  target: number | null;
+  run: Run;
+}) {
   const act = (action: JobAction) => run(() => jobAction(job.id, action));
   const live = job.state === 'queued' || job.state === 'paused' || job.state === 'running';
   const state = JOB_STATES[job.state] ?? { label: job.state, color: 'default' as const };
@@ -400,6 +416,7 @@ function JobItem({ job, files, target, run }: { job: Job; files: JobFile[]; targ
           <FileRow
             key={f.id}
             file={f}
+            origin={origin}
             progress={f.state === 'running' ? job.progress : null}
             target={target === f.id}
             run={run}
@@ -412,11 +429,14 @@ function JobItem({ job, files, target, run }: { job: Job; files: JobFile[]; targ
 
 function FileRow({
   file,
+  origin,
   progress,
   target,
   run,
 }: {
   file: JobFile;
+  /** The address of the service: the address of the thumbnail goes without it. */
+  origin: string;
   /** The progress of the running file, the job knows it; the others are empty or whole. */
   progress: number | null;
   target: boolean;
@@ -436,6 +456,7 @@ function FileRow({
       ]}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Thumbnail url={file.thumbnail_url && `${origin}${file.thumbnail_url}`} />
         <Typography variant="body2" noWrap title={displayPath(file.path)} sx={{ flex: 1, minWidth: 0 }}>
           {fileName(file.path)}
         </Typography>
