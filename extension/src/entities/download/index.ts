@@ -16,6 +16,7 @@ export {
   enqueueChannel,
   enqueueVideo,
   type Filters,
+  type FolderHint,
   type FolderKind,
   type FolderListing,
   type GroupAction,
@@ -24,10 +25,13 @@ export {
   type KnownDownload,
   knownDownload,
   knownSubscription,
+  type LibraryRoot,
+  libraryRoots,
   linkModel,
   listFolders,
   type ModelMatch,
   messageAction,
+  modelFolders,
   nextItem,
   pauseQueue,
   pickFolder,
@@ -41,4 +45,5 @@ export {
   unsubscribe,
   updateSubscription,
 } from './api/downloads';
+export { lastModelFolder, recentFolders, rememberFolder } from './model/last-folders';
 export { type FormMode, type PageKind, pageKind } from './model/pages';

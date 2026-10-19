@@ -22,6 +22,7 @@ import {
   linkModel,
   type PageKind,
   pageKind,
+  rememberFolder,
   requestCookieAccess,
   type Subscription,
   subscribe,
@@ -33,7 +34,7 @@ import type { FormResult } from '../model/result';
 import { ChannelActions, type ChannelMode } from './ChannelActions';
 import { ChannelTarget } from './ChannelTarget';
 import { FiltersForm } from './FiltersForm';
-import { FolderChoice } from './FolderChoice';
+import { FolderChoice, type FolderPick } from './FolderChoice';
 import { PresetSection } from './PresetSection';
 import { SubscriptionEdit } from './SubscriptionEdit';
 
@@ -80,6 +81,8 @@ function NewDownload({
   /** The folder of the video, or the model of a channel; and the model to save the channel link in (null: nowhere). */
   const [folder, setFolder] = useState<string | null>(null);
   const [linkTo, setLinkTo] = useState<string | null>(null);
+  /** The model the folder of the video lies in, to remember the folder for it. */
+  const [folderModel, setFolderModel] = useState<string | null>(null);
   const [edits, setEdits] = useState<Partial<PresetFields>>({});
   const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false });
   const [onlyNew, setOnlyNew] = useState(false);
@@ -131,6 +134,12 @@ function NewDownload({
     setLinkTo(link);
   }, []);
 
+  const onFolder = useCallback((pick: FolderPick) => {
+    setFolder(pick.folder);
+    setLinkTo(pick.linkTo);
+    setFolderModel(pick.model);
+  }, []);
+
   async function submit() {
     if (!folder) return;
     setBusy(true);
@@ -139,6 +148,8 @@ function NewDownload({
       if (kind === 'video') {
         if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
         await enqueueVideo(url, folder, (check as Check).video.title, presetEdits, options);
+        // The folder is queued: failing to remember it must not look like a failed download.
+        await rememberFolder(folder, folderModel).catch((e: unknown) => console.error(e));
         onDone({ action: 'video', folder });
         return;
       }
@@ -234,7 +245,7 @@ function NewDownload({
             channelUrl={video.video.channel_url ?? url}
             channelName={video.video.channel ?? ''}
             linkable={Boolean(video.video.channel_url)}
-            onChange={onTarget}
+            onChange={onFolder}
           />
         )}
         {channel && (

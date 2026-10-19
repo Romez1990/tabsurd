@@ -23,6 +23,13 @@ export type Subscription = S['SubscriptionModel'];
 export type ModelMatch = S['ModelMatchModel'];
 export type FolderListing = S['SubfoldersResponse'];
 export type FolderKind = S['SubfolderModel']['kind'];
+export type FolderHint = S['FolderHintModel'];
+
+/** A main library: its name is the first part of the paths the form shows, `path` is its folder. */
+export interface LibraryRoot {
+  name: string;
+  path: string;
+}
 
 export class NotConnectedError extends Error {
   constructor() {
@@ -284,6 +291,30 @@ export async function searchModels(query: string, limit = 20): Promise<ModelMatc
 /** Subfolders of a folder of the main libraries, or the libraries themselves without a path (the folder browser). */
 export async function listFolders(path?: string): Promise<FolderListing> {
   return unwrap(await (await client()).GET('/api/library/folders', { params: { query: { path: path ?? null } } }));
+}
+
+/** Suggestions for the folder inside a model: `path` is what is typed from the model; `signal` cancels the request. */
+export async function modelFolders(model: string, path: string, signal: AbortSignal): Promise<FolderHint[]> {
+  return unwrap(
+    await (await client()).GET('/api/library/models/folders', { params: { query: { model, path } }, signal }),
+  );
+}
+
+let roots: Promise<LibraryRoot[]> | null = null;
+
+/** The main libraries with their names, once per page: the form writes paths from the library name. */
+export function libraryRoots(): Promise<LibraryRoot[]> {
+  roots ??= listFolders()
+    .then((listing) => listing.folders.map((folder) => ({ name: folderName(folder.path), path: folder.path })))
+    .catch((e: unknown) => {
+      roots = null;
+      throw e;
+    });
+  return roots;
+}
+
+function folderName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
 }
 
 /** Saves the channel link in an existing model; the service refuses if another model has it (docs/extension/pages/downloads.md, section 0). */
