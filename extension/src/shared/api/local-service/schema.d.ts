@@ -1969,6 +1969,11 @@ export interface components {
         /** PickRequest */
         PickRequest: {
             /**
+             * Title
+             * @description The title of the dialog window
+             */
+            title: string;
+            /**
              * Initial
              * @description Open the dialog at this folder
              */

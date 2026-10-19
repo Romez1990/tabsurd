@@ -3668,6 +3668,11 @@ components:
       title: PauseRequest
     PickRequest:
       properties:
+        title:
+          type: string
+          minLength: 1
+          title: Title
+          description: The title of the dialog window
         initial:
           anyOf:
           - type: string
@@ -3675,6 +3680,8 @@ components:
           title: Initial
           description: Open the dialog at this folder
       type: object
+      required:
+      - title
       title: PickRequest
     PlayerState:
       type: string
