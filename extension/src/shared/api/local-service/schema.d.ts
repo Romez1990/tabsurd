@@ -3467,7 +3467,9 @@ export interface operations {
     };
     show_video: {
         parameters: {
-            query?: never;
+            query?: {
+                shortcut?: string | null;
+            };
             header?: never;
             path: {
                 file_id: number;

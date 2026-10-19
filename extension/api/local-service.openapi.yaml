@@ -281,6 +281,14 @@ paths:
         schema:
           type: integer
           title: File Id
+      - name: shortcut
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Shortcut
       responses:
         '204':
           description: Successful Response
