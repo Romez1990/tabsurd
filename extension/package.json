@@ -12,6 +12,7 @@
     "test": "vitest run",
     "postinstall": "wxt prepare",
     "lint": "biome check .",
+    "lint:fix": "biome check --write .",
     "check": "pnpm compile && pnpm lint && pnpm lint:fsd && pnpm test",
     "api:update": "node scripts/api-update.mjs"
   },
