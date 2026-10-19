@@ -1,10 +1,13 @@
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import CloseIcon from '@mui/icons-material/Close';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
@@ -377,14 +380,28 @@ function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: strin
       </Stack>
       {isArchive && found.shortcuts.length > 0 && (
         <>
-          <Link component="button" variant="body2" onClick={() => setShortcutsOpen((o) => !o)}>
+          <ButtonBase
+            onClick={() => setShortcutsOpen((o) => !o)}
+            aria-expanded={shortcutsOpen}
+            sx={{ color: 'text.secondary', typography: 'body2', borderRadius: 1 }}
+          >
             Ярлыков: {found.shortcuts.length}
-          </Link>
+            {shortcutsOpen ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+          </ButtonBase>
           <Collapse in={shortcutsOpen}>
             {found.shortcuts.map((path) => (
-              <Typography key={path} variant="body2" color="text.secondary" sx={{ pl: 2 }}>
-                {displayPath(path)}
-              </Typography>
+              <Tooltip key={path} title="Показать в папке">
+                <Link
+                  component="button"
+                  variant="body2"
+                  color="text.secondary"
+                  underline="hover"
+                  sx={{ display: 'block', maxWidth: '100%', pl: 2, textAlign: 'left' }}
+                  onClick={() => void archiveAction(found.fileId, 'show', path).then((m) => m && onMessage(m))}
+                >
+                  {displayPath(path)}
+                </Link>
+              </Tooltip>
             ))}
           </Collapse>
         </>
@@ -424,12 +441,15 @@ function numbersLine(found: Extract<Found, { source: 'archive' }>): string {
   return parts.join(' · ');
 }
 
-async function archiveAction(fileId: number, action: 'open' | 'show'): Promise<string | undefined> {
+/** `shortcut` (with "show"): the path of one of the video's shortcuts to select instead of the video. */
+async function archiveAction(fileId: number, action: 'open' | 'show', shortcut?: string): Promise<string | undefined> {
   const { localServicePort, localServiceKey } = await getSettings();
   const client = localServiceClient(localServicePort, localServiceKey);
   const path = action === 'open' ? '/api/files/{file_id}/open' : '/api/files/{file_id}/show';
   try {
-    const { response, error } = await client.POST(path, { params: { path: { file_id: fileId } } });
+    const { response, error } = await client.POST(path, {
+      params: { path: { file_id: fileId }, ...(shortcut === undefined ? {} : { query: { shortcut } }) },
+    });
     if (response.ok) return undefined;
     return response.status === 404
       ? 'Файл переместили, нужна индексация'
