@@ -1922,16 +1922,16 @@ export interface components {
         };
         /**
          * NextItemModel
-         * @description For a click on a counter: the next item with such a message and its page.
+         * @description For a click on a counter: the next item with such a message and its place.
          */
         NextItemModel: {
             /** Id */
             id: number;
             /**
-             * Page
-             * @description The page of the item under the filters, from 0
+             * Index
+             * @description The place of the item among the videos of the filters, from 0
              */
-            page: number;
+            index: number;
         };
         Node: components["schemas"]["TermNode"] | components["schemas"]["SourceNode"] | components["schemas"]["AndNode"] | components["schemas"]["OrNode"] | components["schemas"]["NotNode"];
         /** NotNode */
@@ -2617,6 +2617,34 @@ export interface components {
             /** Errors */
             errors: number;
         };
+        /**
+         * DownloadGroupModel
+         * @description A group with the videos of the window only; the header is counted over the whole group.
+         */
+        DownloadGroupModel: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Paused */
+            paused: boolean;
+            /** @description By it the group is coloured (docs/extension/queues.md, section 7) */
+            state: components["schemas"]["GroupState"];
+            /** Videos */
+            videos: number;
+            /** Finished */
+            finished: number;
+            remaining: components["schemas"]["RemainingModel"];
+            /**
+             * Continued
+             * @description The group began before the window: the extension adds «(продолжение)»
+             */
+            continued: boolean;
+            /** Items */
+            items: components["schemas"]["DownloadItemModel"][];
+        };
         /** DownloadItemModel */
         DownloadItemModel: {
             /** Id */
@@ -2674,41 +2702,99 @@ export interface components {
              * @default false
              */
             compress_approximate: boolean;
-            /** Group Id */
-            group_id: number;
             /** Messages */
             messages: components["schemas"]["QueueMessageModel"][];
-        };
-        /** DownloadItemsModel */
-        DownloadItemsModel: {
-            /** Items */
-            items: components["schemas"]["DownloadItemModel"][];
             /**
-             * Total
-             * @description How many videos match the filters
+             * New
+             * @description Only in a diff: the video was not in the window before
+             * @default false
              */
-            total: number;
-            /** Page Size */
-            page_size: number;
+            new: boolean;
+            /**
+             * After
+             * @description Only in a diff, with `new`: the video before it in the window, None — the first
+             * @default null
+             */
+            after: number | null;
         };
-        /** DownloadQueueModel */
+        /**
+         * DownloadQueueModel
+         * @description The header of the queue: sent whole in every message (local_service.md, section 7.7).
+         */
         DownloadQueueModel: {
             /** @description The pause of the whole queue, None — it goes */
             pause: components["schemas"]["PauseModel"] | null;
             counters: components["schemas"]["CountersModel"];
             /** @description What is left of the whole queue */
             remaining: components["schemas"]["RemainingModel"];
-            /** Groups */
-            groups: components["schemas"]["GroupSummaryModel"][];
+            /**
+             * Total
+             * @description How many videos match the filters
+             */
+            total: number;
+        };
+        /**
+         * DownloadsDiff
+         * @description What changed since the previous message of the subscription.
+         */
+        DownloadsDiff: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "diff";
+            /** Subscription Id */
+            subscription_id: number;
+            /**
+             * Version
+             * @description One more than the previous message; else the extension subscribes again
+             */
+            version: number;
+            queue: components["schemas"]["DownloadQueueModel"];
+            /**
+             * Groups
+             * @description Only the changed groups, the header whole; in them the changed and new videos only
+             */
+            groups: components["schemas"]["DownloadGroupModel"][];
+            /**
+             * Removed
+             * @description Videos that left the window
+             */
+            removed: number[];
+            /**
+             * Removed Groups
+             * @description Groups that have no video in the window now
+             */
+            removed_groups: number[];
         };
         /** DownloadsMessage */
         DownloadsMessage: {
-            downloads: components["schemas"]["DownloadsSnapshot"];
+            /** Downloads */
+            downloads: components["schemas"]["DownloadsSnapshot"] | components["schemas"]["DownloadsDiff"];
         };
-        /** DownloadsSnapshot */
+        /**
+         * DownloadsSnapshot
+         * @description The window of the queue whole (local_service.md, section 7.7); the version of a snapshot is 1.
+         */
         DownloadsSnapshot: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "snapshot";
+            /** Subscription Id */
+            subscription_id: number;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
             queue: components["schemas"]["DownloadQueueModel"];
-            items: components["schemas"]["DownloadItemsModel"];
+            /**
+             * Groups
+             * @description The groups with a video in the window, in queue order
+             */
+            groups: components["schemas"]["DownloadGroupModel"][];
         };
         /** ErrorMessage */
         ErrorMessage: {
@@ -2724,35 +2810,12 @@ export interface components {
          */
         GroupState: "waiting" | "working" | "done" | "paused" | "error" | "cancelled";
         /**
-         * GroupSummaryModel
-         * @description A group in the queue, without its videos: they come by pages (/api/downloads/items).
-         */
-        GroupSummaryModel: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            /** Kind */
-            kind: string;
-            /** Paused */
-            paused: boolean;
-            /** @description By it the group is coloured (docs/extension/queues.md, section 7) */
-            state: components["schemas"]["GroupState"];
-            /** Videos */
-            videos: number;
-            /** Finished */
-            finished: number;
-            remaining: components["schemas"]["RemainingModel"];
-        };
-        /**
          * JobFileModel
          * @description A file of a job in the history (recompress.md, section 6.5).
          */
         JobFileModel: {
             /** Id */
             id: number;
-            /** Job Id */
-            job_id: number;
             /** Path */
             path: string;
             /**
@@ -2791,15 +2854,67 @@ export interface components {
             thumbnail_url: string | null;
             /** Messages */
             messages: components["schemas"]["QueueMessageModel"][];
+            /**
+             * New
+             * @description Only in a diff: the file was not in the window before
+             * @default false
+             */
+            new: boolean;
+            /**
+             * After
+             * @description Only in a diff, with `new`: the file before it in the window, None — the first
+             * @default null
+             */
+            after: number | null;
         };
-        /** JobFilesModel */
-        JobFilesModel: {
+        /**
+         * JobGroupModel
+         * @description A job with the files of the window only; the header is counted over the whole job.
+         */
+        JobGroupModel: {
+            /** Id */
+            id: number;
+            /** Folder */
+            folder: string;
+            /** Preset */
+            preset: string;
+            /** Edits */
+            edits: {
+                [key: string]: unknown;
+            } | null;
+            /** Mode */
+            mode: string | null;
+            /** State */
+            state: string;
+            /** Total */
+            total: number | null;
+            /** Done */
+            done: number;
+            /** Compressed */
+            compressed: number;
+            /** Kept */
+            kept: number;
+            /** Saved Bytes */
+            saved_bytes: number;
+            /** Current */
+            current: string | null;
+            /** Progress */
+            progress: number | null;
+            /** @description Why the job stopped */
+            error: components["schemas"]["MessageModel"] | null;
+            /** @description Files left, by the estimates made when the job was created (recompress.md, 2.12.1) */
+            remaining: components["schemas"]["RemainingModel"];
+            /** Created At */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Continued
+             * @description The job began before the window: the extension adds «(продолжение)»
+             */
+            continued: boolean;
             /** Items */
             items: components["schemas"]["JobFileModel"][];
-            /** Total */
-            total: number;
-            /** Page Size */
-            page_size: number;
         };
         /** NeedCookiesMessage */
         NeedCookiesMessage: {
@@ -2865,30 +2980,102 @@ export interface components {
              */
             filter: string[];
             /**
-             * Page
-             * @description From 0, 50 items a page
+             * Offset
+             * @description The window starts at this video of the filters, from 0
              * @default 0
              */
-            page: number;
+            offset: number;
+            /**
+             * Limit
+             * @description How many videos the window has; no upper bound
+             * @default 50
+             */
+            limit: number;
+            /**
+             * Subscription Id
+             * @description Comes back in every message of this subscription; the extension drops others
+             * @default 0
+             */
+            subscription_id: number;
+        };
+        /**
+         * RecompressDiff
+         * @description What changed since the previous message of the subscription.
+         */
+        RecompressDiff: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "diff";
+            /** Subscription Id */
+            subscription_id: number;
+            /**
+             * Version
+             * @description One more than the previous message; else the extension subscribes again
+             */
+            version: number;
+            queue: components["schemas"]["RecompressQueueModel"];
+            /**
+             * Groups
+             * @description Only the changed jobs, the header whole; in them the changed and new files only
+             */
+            groups: components["schemas"]["JobGroupModel"][];
+            /**
+             * Removed
+             * @description Files that left the window
+             */
+            removed: number[];
+            /**
+             * Removed Groups
+             * @description Jobs that have no file in the window now
+             */
+            removed_groups: number[];
         };
         /** RecompressMessage */
         RecompressMessage: {
-            recompress: components["schemas"]["RecompressSnapshot"];
+            /** Recompress */
+            recompress: components["schemas"]["RecompressSnapshot"] | components["schemas"]["RecompressDiff"];
         };
-        /** RecompressQueueModel */
+        /**
+         * RecompressQueueModel
+         * @description The header of the queue: sent whole in every message (local_service.md, section 7.7).
+         */
         RecompressQueueModel: {
             /** @description The pause of the whole queue, None — it goes */
             pause: components["schemas"]["PauseModel"] | null;
             counters: components["schemas"]["CountersModel"];
             /** @description What is left of the whole queue */
             remaining: components["schemas"]["RemainingModel"];
-            /** Jobs */
-            jobs: components["schemas"]["JobModel"][];
+            /**
+             * Total
+             * @description How many files match the filters
+             */
+            total: number;
         };
-        /** RecompressSnapshot */
+        /**
+         * RecompressSnapshot
+         * @description The window of the queue whole (local_service.md, section 7.7); the version of a snapshot is 1.
+         */
         RecompressSnapshot: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "snapshot";
+            /** Subscription Id */
+            subscription_id: number;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
             queue: components["schemas"]["RecompressQueueModel"];
-            items: components["schemas"]["JobFilesModel"];
+            /**
+             * Groups
+             * @description The jobs with a file in the window, in queue order
+             */
+            groups: components["schemas"]["JobGroupModel"][];
         };
         /** SubscribeMessage */
         SubscribeMessage: {

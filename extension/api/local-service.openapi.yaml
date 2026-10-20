@@ -3610,16 +3610,16 @@ components:
         id:
           type: integer
           title: Id
-        page:
+        index:
           type: integer
-          title: Page
-          description: The page of the item under the filters, from 0
+          title: Index
+          description: The place of the item among the videos of the filters, from 0
       type: object
       required:
       - id
-      - page
+      - index
       title: NextItemModel
-      description: 'For a click on a counter: the next item with such a message and its page.'
+      description: 'For a click on a counter: the next item with such a message and its place.'
     Node:
       oneOf:
       - $ref: '#/components/schemas/TermNode'
@@ -4747,6 +4747,54 @@ components:
       - errors
       title: CountersModel
       type: object
+    DownloadGroupModel:
+      description: A group with the videos of the window only; the header is counted over the whole group.
+      properties:
+        id:
+          title: Id
+          type: integer
+        title:
+          title: Title
+          type: string
+        kind:
+          title: Kind
+          type: string
+        paused:
+          title: Paused
+          type: boolean
+        state:
+          $ref: '#/components/schemas/GroupState'
+          description: By it the group is coloured (docs/extension/queues.md, section 7)
+        videos:
+          title: Videos
+          type: integer
+        finished:
+          title: Finished
+          type: integer
+        remaining:
+          $ref: '#/components/schemas/RemainingModel'
+        continued:
+          description: 'The group began before the window: the extension adds «(продолжение)»'
+          title: Continued
+          type: boolean
+        items:
+          items:
+            $ref: '#/components/schemas/DownloadItemModel'
+          title: Items
+          type: array
+      required:
+      - id
+      - title
+      - kind
+      - paused
+      - state
+      - videos
+      - finished
+      - remaining
+      - continued
+      - items
+      title: DownloadGroupModel
+      type: object
     DownloadItemModel:
       properties:
         id:
@@ -4831,14 +4879,23 @@ components:
           default: false
           title: Compress Approximate
           type: boolean
-        group_id:
-          title: Group Id
-          type: integer
         messages:
           items:
             $ref: '#/components/schemas/QueueMessageModel'
           title: Messages
           type: array
+        new:
+          default: false
+          description: 'Only in a diff: the video was not in the window before'
+          title: New
+          type: boolean
+        after:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: 'Only in a diff, with `new`: the video before it in the window, None — the first'
+          title: After
       required:
       - id
       - url
@@ -4850,31 +4907,11 @@ components:
       - progress
       - folder
       - file_path
-      - group_id
       - messages
       title: DownloadItemModel
       type: object
-    DownloadItemsModel:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/DownloadItemModel'
-          title: Items
-          type: array
-        total:
-          description: How many videos match the filters
-          title: Total
-          type: integer
-        page_size:
-          title: Page Size
-          type: integer
-      required:
-      - items
-      - total
-      - page_size
-      title: DownloadItemsModel
-      type: object
     DownloadQueueModel:
+      description: 'The header of the queue: sent whole in every message (local_service.md, section 7.7).'
       properties:
         pause:
           anyOf:
@@ -4886,35 +4923,105 @@ components:
         remaining:
           $ref: '#/components/schemas/RemainingModel'
           description: What is left of the whole queue
-        groups:
-          items:
-            $ref: '#/components/schemas/GroupSummaryModel'
-          title: Groups
-          type: array
+        total:
+          description: How many videos match the filters
+          title: Total
+          type: integer
       required:
       - pause
       - counters
       - remaining
-      - groups
+      - total
       title: DownloadQueueModel
+      type: object
+    DownloadsDiff:
+      description: What changed since the previous message of the subscription.
+      properties:
+        kind:
+          const: diff
+          default: diff
+          title: Kind
+          type: string
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        version:
+          description: One more than the previous message; else the extension subscribes again
+          title: Version
+          type: integer
+        queue:
+          $ref: '#/components/schemas/DownloadQueueModel'
+        groups:
+          description: Only the changed groups, the header whole; in them the changed and new videos only
+          items:
+            $ref: '#/components/schemas/DownloadGroupModel'
+          title: Groups
+          type: array
+        removed:
+          description: Videos that left the window
+          items:
+            type: integer
+          title: Removed
+          type: array
+        removed_groups:
+          description: Groups that have no video in the window now
+          items:
+            type: integer
+          title: Removed Groups
+          type: array
+      required:
+      - subscription_id
+      - version
+      - queue
+      - groups
+      - removed
+      - removed_groups
+      title: DownloadsDiff
       type: object
     DownloadsMessage:
       properties:
         downloads:
-          $ref: '#/components/schemas/DownloadsSnapshot'
+          discriminator:
+            mapping:
+              diff: '#/components/schemas/DownloadsDiff'
+              snapshot: '#/components/schemas/DownloadsSnapshot'
+            propertyName: kind
+          oneOf:
+          - $ref: '#/components/schemas/DownloadsSnapshot'
+          - $ref: '#/components/schemas/DownloadsDiff'
+          title: Downloads
       required:
       - downloads
       title: DownloadsMessage
       type: object
     DownloadsSnapshot:
+      description: The window of the queue whole (local_service.md, section 7.7); the version of a snapshot
+        is 1.
       properties:
+        kind:
+          const: snapshot
+          default: snapshot
+          title: Kind
+          type: string
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        version:
+          default: 1
+          title: Version
+          type: integer
         queue:
           $ref: '#/components/schemas/DownloadQueueModel'
-        items:
-          $ref: '#/components/schemas/DownloadItemsModel'
+        groups:
+          description: The groups with a video in the window, in queue order
+          items:
+            $ref: '#/components/schemas/DownloadGroupModel'
+          title: Groups
+          type: array
       required:
+      - subscription_id
       - queue
-      - items
+      - groups
       title: DownloadsSnapshot
       type: object
     ErrorMessage:
@@ -4937,51 +5044,11 @@ components:
       - cancelled
       title: GroupState
       type: string
-    GroupSummaryModel:
-      description: 'A group in the queue, without its videos: they come by pages (/api/downloads/items).'
-      properties:
-        id:
-          title: Id
-          type: integer
-        title:
-          title: Title
-          type: string
-        kind:
-          title: Kind
-          type: string
-        paused:
-          title: Paused
-          type: boolean
-        state:
-          $ref: '#/components/schemas/GroupState'
-          description: By it the group is coloured (docs/extension/queues.md, section 7)
-        videos:
-          title: Videos
-          type: integer
-        finished:
-          title: Finished
-          type: integer
-        remaining:
-          $ref: '#/components/schemas/RemainingModel'
-      required:
-      - id
-      - title
-      - kind
-      - paused
-      - state
-      - videos
-      - finished
-      - remaining
-      title: GroupSummaryModel
-      type: object
     JobFileModel:
       description: A file of a job in the history (recompress.md, section 6.5).
       properties:
         id:
           title: Id
-          type: integer
-        job_id:
-          title: Job Id
           type: integer
         path:
           title: Path
@@ -5038,9 +5105,20 @@ components:
             $ref: '#/components/schemas/QueueMessageModel'
           title: Messages
           type: array
+        new:
+          default: false
+          description: 'Only in a diff: the file was not in the window before'
+          title: New
+          type: boolean
+        after:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: 'Only in a diff, with `new`: the file before it in the window, None — the first'
+          title: After
       required:
       - id
-      - job_id
       - path
       - state
       - outcome
@@ -5050,24 +5128,105 @@ components:
       - messages
       title: JobFileModel
       type: object
-    JobFilesModel:
+    JobGroupModel:
+      description: A job with the files of the window only; the header is counted over the whole job.
       properties:
+        id:
+          title: Id
+          type: integer
+        folder:
+          title: Folder
+          type: string
+        preset:
+          title: Preset
+          type: string
+        edits:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Edits
+        mode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mode
+        state:
+          title: State
+          type: string
+        total:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total
+        done:
+          title: Done
+          type: integer
+        compressed:
+          title: Compressed
+          type: integer
+        kept:
+          title: Kept
+          type: integer
+        saved_bytes:
+          title: Saved Bytes
+          type: integer
+        current:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Current
+        progress:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Progress
+        error:
+          anyOf:
+          - $ref: '#/components/schemas/MessageModel'
+          - type: 'null'
+          description: Why the job stopped
+        remaining:
+          $ref: '#/components/schemas/RemainingModel'
+          description: Files left, by the estimates made when the job was created (recompress.md, 2.12.1)
+        created_at:
+          title: Created At
+          type: string
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        continued:
+          description: 'The job began before the window: the extension adds «(продолжение)»'
+          title: Continued
+          type: boolean
         items:
           items:
             $ref: '#/components/schemas/JobFileModel'
           title: Items
           type: array
-        total:
-          title: Total
-          type: integer
-        page_size:
-          title: Page Size
-          type: integer
       required:
-      - items
+      - id
+      - folder
+      - preset
+      - edits
+      - mode
+      - state
       - total
-      - page_size
-      title: JobFilesModel
+      - done
+      - compressed
+      - kept
+      - saved_bytes
+      - current
+      - progress
+      - error
+      - remaining
+      - created_at
+      - finished_at
+      - continued
+      - items
+      title: JobGroupModel
       type: object
     NeedCookiesMessage:
       properties:
@@ -5152,23 +5311,88 @@ components:
             type: string
           title: Filter
           type: array
-        page:
+        offset:
           default: 0
-          description: From 0, 50 items a page
+          description: The window starts at this video of the filters, from 0
           minimum: 0
-          title: Page
+          title: Offset
+          type: integer
+        limit:
+          default: 50
+          description: How many videos the window has; no upper bound
+          minimum: 1
+          title: Limit
+          type: integer
+        subscription_id:
+          default: 0
+          description: Comes back in every message of this subscription; the extension drops others
+          minimum: 0
+          title: Subscription Id
           type: integer
       title: QueueTopic
+      type: object
+    RecompressDiff:
+      description: What changed since the previous message of the subscription.
+      properties:
+        kind:
+          const: diff
+          default: diff
+          title: Kind
+          type: string
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        version:
+          description: One more than the previous message; else the extension subscribes again
+          title: Version
+          type: integer
+        queue:
+          $ref: '#/components/schemas/RecompressQueueModel'
+        groups:
+          description: Only the changed jobs, the header whole; in them the changed and new files only
+          items:
+            $ref: '#/components/schemas/JobGroupModel'
+          title: Groups
+          type: array
+        removed:
+          description: Files that left the window
+          items:
+            type: integer
+          title: Removed
+          type: array
+        removed_groups:
+          description: Jobs that have no file in the window now
+          items:
+            type: integer
+          title: Removed Groups
+          type: array
+      required:
+      - subscription_id
+      - version
+      - queue
+      - groups
+      - removed
+      - removed_groups
+      title: RecompressDiff
       type: object
     RecompressMessage:
       properties:
         recompress:
-          $ref: '#/components/schemas/RecompressSnapshot'
+          discriminator:
+            mapping:
+              diff: '#/components/schemas/RecompressDiff'
+              snapshot: '#/components/schemas/RecompressSnapshot'
+            propertyName: kind
+          oneOf:
+          - $ref: '#/components/schemas/RecompressSnapshot'
+          - $ref: '#/components/schemas/RecompressDiff'
+          title: Recompress
       required:
       - recompress
       title: RecompressMessage
       type: object
     RecompressQueueModel:
+      description: 'The header of the queue: sent whole in every message (local_service.md, section 7.7).'
       properties:
         pause:
           anyOf:
@@ -5180,27 +5404,45 @@ components:
         remaining:
           $ref: '#/components/schemas/RemainingModel'
           description: What is left of the whole queue
-        jobs:
-          items:
-            $ref: '#/components/schemas/JobModel'
-          title: Jobs
-          type: array
+        total:
+          description: How many files match the filters
+          title: Total
+          type: integer
       required:
       - pause
       - counters
       - remaining
-      - jobs
+      - total
       title: RecompressQueueModel
       type: object
     RecompressSnapshot:
+      description: The window of the queue whole (local_service.md, section 7.7); the version of a snapshot
+        is 1.
       properties:
+        kind:
+          const: snapshot
+          default: snapshot
+          title: Kind
+          type: string
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        version:
+          default: 1
+          title: Version
+          type: integer
         queue:
           $ref: '#/components/schemas/RecompressQueueModel'
-        items:
-          $ref: '#/components/schemas/JobFilesModel'
+        groups:
+          description: The jobs with a file in the window, in queue order
+          items:
+            $ref: '#/components/schemas/JobGroupModel'
+          title: Groups
+          type: array
       required:
+      - subscription_id
       - queue
-      - items
+      - groups
       title: RecompressSnapshot
       type: object
     SubscribeMessage:
