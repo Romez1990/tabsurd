@@ -1,44 +1,23 @@
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import CloseIcon from '@mui/icons-material/Close';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import Checkbox from '@mui/material/Checkbox';
-import Chip from '@mui/material/Chip';
-import Collapse from '@mui/material/Collapse';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
-import Link from '@mui/material/Link';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
-import { savedItemPageUrl } from '@/entities/saved';
 import { forgetSearch, listSearchHistory, rememberSearch, type SearchQuery, suggest } from '@/entities/search-query';
-import { localServiceClient, ServiceUnreachableError } from '@/shared/api';
-import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
-import {
-  type Condition,
-  displayPath,
-  formatCount,
-  formatDateTime,
-  mentionedSources,
-  parseQuery,
-  SEARCH_SOURCES,
-  SearchSyntaxError,
-} from '@/shared/lib';
-import { Favicon, SMART_SEARCH_HINT, SmartHint, Thumbnail, usePaging } from '@/shared/ui';
+import { type Condition, mentionedSources, parseQuery, SEARCH_SOURCES, SearchSyntaxError } from '@/shared/lib';
+import { SMART_SEARCH_HINT, SmartHint, usePaging } from '@/shared/ui';
 import {
   ARCHIVE_SHOWN_LIMIT,
   type Direction,
@@ -51,6 +30,8 @@ import {
   search,
 } from '../model/collect';
 import { EMPTY_STATE, fitSort, readState, type SearchState, writeState } from '../model/url-state';
+import { ResultCard } from './ResultCard';
+import { ResultRow } from './ResultRow';
 
 /** "Search" (docs/extension/pages/search.md): tabs and archive in one list, "smart search" on Enter. */
 export function SearchPage() {
@@ -155,7 +136,8 @@ export function SearchPage() {
     if (ran?.query != null && input === ran.query) void run(ran.query, options);
   }
 
-  const { visible, footer } = usePaging(results, {
+  const { visible, footer, view, cardSize } = usePaging(results, {
+    views: true,
     page: ran?.page ?? 1,
     onPageChange: (page) => {
       if (!ran) return;
@@ -288,11 +270,19 @@ export function SearchPage() {
           Найдено: {results.length}
         </Typography>
       )}
-      <Stack spacing={1}>
-        {visible.map((found) => (
-          <ResultRow key={found.key} found={found} onMessage={setNote} />
-        ))}
-      </Stack>
+      {view === 'grid' ? (
+        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: `repeat(auto-fill, minmax(${cardSize}px, 1fr))` }}>
+          {visible.map((found) => (
+            <ResultCard key={found.key} found={found} onMessage={setNote} />
+          ))}
+        </Box>
+      ) : (
+        <Stack spacing={1}>
+          {visible.map((found) => (
+            <ResultRow key={found.key} found={found} onMessage={setNote} />
+          ))}
+        </Stack>
+      )}
       {footer}
     </Stack>
   );
@@ -313,166 +303,4 @@ function stateOfAddress(): SearchState {
 function pushAddress(state: SearchState) {
   const hash = `#search${writeState(state)}`;
   if (location.hash !== hash) history.pushState(null, '', hash);
-}
-
-/**
- * One result (docs/extension/pages/search.md, section 3): no text buttons, a click on the row acts and the wheel does
- * the same in the background where that makes sense. What is inside the row (the path, the page icon, the shortcuts)
- * does its own thing.
- */
-function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: string) => void }) {
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const isArchive = found.source === 'archive';
-  const act = (background: boolean) => {
-    if (isArchive) return void archiveAction(found.fileId, 'open').then((m) => m && onMessage(m));
-    void goTo(found, background);
-  };
-  return (
-    <Paper variant="outlined" sx={{ px: 1.5, py: 1 }}>
-      <Stack
-        direction="row"
-        spacing={1.5}
-        onClick={() => act(false)}
-        // The wheel does not make sense for an open tab: it only switches to it.
-        onAuxClick={(e) => e.button === 1 && found.source !== 'open' && act(true)}
-        sx={{ alignItems: 'center', cursor: 'pointer' }}
-      >
-        {isArchive ? <Thumbnail url={found.thumbnailUrl} /> : <Favicon url={found.url} size={16} />}
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap title={found.title}>
-            {found.title}
-          </Typography>
-          {isArchive ? (
-            <Tooltip title="Показать в папке">
-              <Link
-                component="button"
-                variant="body2"
-                color="text.secondary"
-                underline="hover"
-                noWrap
-                sx={{ display: 'block', maxWidth: '100%', textAlign: 'left' }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void archiveAction(found.fileId, 'show').then((m) => m && onMessage(m));
-                }}
-              >
-                {displayPath(found.path)}
-              </Link>
-            </Tooltip>
-          ) : (
-            <Typography variant="body2" color="text.secondary" noWrap>
-              {found.url}
-              {found.source === 'saved' && found.group ? ` · ${found.group}` : ''}
-            </Typography>
-          )}
-          {isArchive && numbersLine(found) && (
-            <Typography variant="body2" color="text.secondary" noWrap>
-              {numbersLine(found)}
-            </Typography>
-          )}
-        </Box>
-        <Chip size="small" label={SOURCE_TITLES[found.source]} />
-        <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-          {found.date ? formatDateTime(found.date) : ''}
-        </Typography>
-        {isArchive && found.pageUrl && <VideoPageButton url={found.pageUrl} />}
-      </Stack>
-      {isArchive && found.shortcuts.length > 0 && (
-        <>
-          <ButtonBase
-            onClick={() => setShortcutsOpen((o) => !o)}
-            aria-expanded={shortcutsOpen}
-            sx={{ color: 'text.secondary', typography: 'body2', borderRadius: 1 }}
-          >
-            Ярлыков: {found.shortcuts.length}
-            {shortcutsOpen ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
-          </ButtonBase>
-          <Collapse in={shortcutsOpen}>
-            {found.shortcuts.map((path) => (
-              <Tooltip key={path} title="Показать в папке">
-                <Link
-                  component="button"
-                  variant="body2"
-                  color="text.secondary"
-                  underline="hover"
-                  sx={{ display: 'block', maxWidth: '100%', pl: 2, textAlign: 'left' }}
-                  onClick={() => void archiveAction(found.fileId, 'show', path).then((m) => m && onMessage(m))}
-                >
-                  {displayPath(path)}
-                </Link>
-              </Tooltip>
-            ))}
-          </Collapse>
-        </>
-      )}
-    </Paper>
-  );
-}
-
-/** The page the video was downloaded from: a click opens it and goes there, the wheel opens it in the background. */
-function VideoPageButton({ url }: { url: string }) {
-  return (
-    <Tooltip title="Открыть страницу видео">
-      <IconButton
-        size="small"
-        aria-label="Открыть страницу видео"
-        onClick={(e) => {
-          e.stopPropagation();
-          void browser.tabs.create({ url, active: true });
-        }}
-        onAuxClick={(e) => {
-          e.stopPropagation();
-          if (e.button === 1) void browser.tabs.create({ url, active: false });
-        }}
-      >
-        <OpenInNewIcon fontSize="small" />
-      </IconButton>
-    </Tooltip>
-  );
-}
-
-/** "1,2 млн просмотров · 34 тыс. лайков · популярность 92": only what the site gave. */
-function numbersLine(found: Extract<Found, { source: 'archive' }>): string {
-  const parts: string[] = [];
-  if (found.viewCount !== null) parts.push(formatCount(found.viewCount, ['просмотр', 'просмотра', 'просмотров']));
-  if (found.likeCount !== null) parts.push(formatCount(found.likeCount, ['лайк', 'лайка', 'лайков']));
-  if (found.popularity !== null) parts.push(`популярность ${Math.round(found.popularity)}`);
-  return parts.join(' · ');
-}
-
-/** `shortcut` (with "show"): the path of one of the video's shortcuts to select instead of the video. */
-async function archiveAction(fileId: number, action: 'open' | 'show', shortcut?: string): Promise<string | undefined> {
-  const { localServicePort, localServiceKey } = await getSettings();
-  const client = localServiceClient(localServicePort, localServiceKey);
-  const path = action === 'open' ? '/api/files/{file_id}/open' : '/api/files/{file_id}/show';
-  try {
-    const { response, error } = await client.POST(path, {
-      params: { path: { file_id: fileId }, ...(shortcut === undefined ? {} : { query: { shortcut } }) },
-    });
-    if (response.ok) return undefined;
-    return response.status === 404
-      ? 'Файл переместили, нужна индексация'
-      : `Ошибка ${response.status}: ${JSON.stringify(error)}`;
-  } catch (error) {
-    if (!(error instanceof ServiceUnreachableError)) throw error;
-    return error.message;
-  }
-}
-
-async function goTo(found: Found, background: boolean): Promise<string | undefined> {
-  switch (found.source) {
-    case 'open':
-      await browser.tabs.update(found.tabId, { active: true });
-      await browser.windows.update(found.windowId, { focused: true });
-      return;
-    case 'saved':
-      await browser.tabs.create({ url: savedItemPageUrl(found.savedId, found.url), active: !background });
-      return;
-    case 'closed':
-    case 'snapshot':
-      await browser.tabs.create({ url: found.url, active: !background });
-      return;
-    case 'archive':
-      return;
-  }
 }
