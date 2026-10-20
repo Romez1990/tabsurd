@@ -2,7 +2,6 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import Pagination from '@mui/material/Pagination';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -129,32 +128,6 @@ export function QueueFilters({
         </ToggleButton>
       ))}
     </ToggleButtonGroup>
-  );
-}
-
-/** Pages returned by the service; `page` starts from 1. */
-export function QueuePager({
-  total,
-  pageSize,
-  page,
-  onPage,
-}: {
-  total: number;
-  pageSize: number;
-  page: number;
-  onPage: (page: number) => void;
-}) {
-  const pages = Math.ceil(total / pageSize);
-  if (pages <= 1) return null;
-  return (
-    <Pagination
-      count={pages}
-      page={Math.min(page, pages)}
-      onChange={(_, p) => onPage(p)}
-      color="primary"
-      size="small"
-      sx={{ alignSelf: 'center' }}
-    />
   );
 }
 

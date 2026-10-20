@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { browser } from '@/shared/browser';
+import { CARD_SIZE_DEFAULT } from './list';
 
 /**
  * Settings (docs/extension/specification.md, section 1.2): shared between computers in `storage.sync`,
@@ -13,7 +14,15 @@ export interface SyncSettings {
   /** Window names by permanent id. */
   windowNames: Record<string, string>;
   syncServerUrl: string;
+  /** The view of the lists of videos: rows or a grid of cards (docs/extension/specification.md, section 2). */
+  listView: ListView;
+  /** The width of a card of the grid, px: from CARD_SIZE_MIN to CARD_SIZE_MAX. */
+  cardSize: number;
+  /** Lists scroll on instead of going by pages ("Листать прокруткой"). */
+  listScroll: boolean;
 }
+
+export type ListView = 'rows' | 'grid';
 
 export interface LocalSettings {
   profileName: string;
@@ -32,6 +41,9 @@ const SYNC_DEFAULTS: SyncSettings = {
   keepWindowUids: [],
   windowNames: {},
   syncServerUrl: '',
+  listView: 'rows',
+  cardSize: CARD_SIZE_DEFAULT,
+  listScroll: false,
 };
 const LOCAL_DEFAULTS: LocalSettings = { profileName: '', profileId: '', localServicePort: 47810, localServiceKey: '' };
 const SYNC_KEY = 'settings';
@@ -45,6 +57,9 @@ export async function updateSettings(change: Partial<Settings>): Promise<void> {
     keepWindowUids: next.keepWindowUids,
     windowNames: next.windowNames,
     syncServerUrl: next.syncServerUrl,
+    listView: next.listView,
+    cardSize: next.cardSize,
+    listScroll: next.listScroll,
   };
   const local: LocalSettings = {
     profileName: next.profileName,

@@ -23,7 +23,7 @@ export function DuplicatesPage() {
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
   useEffect(reload, [reload]);
-  const { visible, footer } = usePaging(duplicates ?? [], { storageKey: 'tabsurd.duplicatesPaging' });
+  const { visible, footer } = usePaging(duplicates ?? [], {});
 
   async function remove(copy: Copy) {
     try {

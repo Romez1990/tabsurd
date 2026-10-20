@@ -3,9 +3,6 @@
  * `#downloads?filter=decision,errors&page=2`, only what differs from the defaults.
  */
 
-/** Videos in a page of a queue; the window of the scroll mode grows by this many (docs/extension/queues.md, section 6). */
-export const QUEUE_PAGE_SIZE = 50;
-
 export const QUEUE_FILTERS = ['active', 'decision', 'unread', 'errors', 'done'] as const;
 export type QueueFilter = (typeof QUEUE_FILTERS)[number];
 

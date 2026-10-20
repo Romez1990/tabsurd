@@ -26,16 +26,16 @@ import {
   formatDuration,
   formatSize,
   MessageLine,
-  QUEUE_PAGE_SIZE,
   QueueCounters,
   QueueFilters,
-  QueuePager,
+  QueueFooter,
   QueuePanel,
   queueColor,
   queueRowSx,
   readyShare,
   remainingText,
   useQueueAddress,
+  useQueueSlice,
   useScrollTarget,
 } from '@/entities/queue';
 import {
@@ -93,13 +93,15 @@ export function RecompressPage() {
   const [address, setAddress] = useQueueAddress('recompress');
   const settings = useSettings();
   const origin = settings ? serviceOrigin(settings.localServicePort) : '';
+  const slice = useQueueSlice(address, setAddress);
   const { window, online, error } = useQueueWindow('recompress', {
     filters: address.filters,
-    offset: (address.page - 1) * QUEUE_PAGE_SIZE,
-    limit: QUEUE_PAGE_SIZE,
+    offset: slice.offset,
+    limit: slice.limit,
   });
   const queue = window?.queue ?? null;
   const jobs = window?.groups ?? [];
+  const shown = jobs.reduce((count, job) => count + job.items.length, 0);
   const [message, setMessage] = useState('');
   const { target, setTarget } = useScrollTarget(jobs.flatMap((job) => job.items.map((f) => f.id)));
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
@@ -111,8 +113,7 @@ export function RecompressPage() {
       const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters);
       if (!found) return;
       lastJump.current[kind] = found.id;
-      const page = Math.floor(found.index / QUEUE_PAGE_SIZE) + 1;
-      if (page !== address.page) setAddress({ ...address, page });
+      slice.show(found.index);
       setTarget(found.id);
     });
 
@@ -143,14 +144,7 @@ export function RecompressPage() {
       {jobs.map((job) => (
         <JobItem key={job.id} job={job} origin={origin} target={target} run={run} />
       ))}
-      {queue && (
-        <QueuePager
-          total={queue.total}
-          pageSize={QUEUE_PAGE_SIZE}
-          page={address.page}
-          onPage={(page) => setAddress({ ...address, page })}
-        />
-      )}
+      {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} />}
     </Stack>
   );
 }

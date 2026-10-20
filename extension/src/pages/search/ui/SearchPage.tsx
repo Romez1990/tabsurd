@@ -156,7 +156,6 @@ export function SearchPage() {
   }
 
   const { visible, footer } = usePaging(results, {
-    storageKey: 'tabsurd.searchPaging',
     page: ran?.page ?? 1,
     onPageChange: (page) => {
       if (!ran) return;

@@ -69,7 +69,6 @@ const LoaderContext = createContext<Loader>({
 });
 
 /** The list pagination mode is remembered under this key. */
-const PAGING_KEY = 'tabsurd.savedPaging';
 
 /** "Saved" (docs/extension/pages/saved.md, section 1): saved windows and groups with search by tabs. */
 export function SavedPage() {
@@ -88,7 +87,7 @@ export function SavedPage() {
   const openedIndex = opened ? shown.findIndex((i) => i.id === opened.id) : -1;
   // There may be thousands of records: by pages or, if enabled, as the list is scrolled to the end.
   // The record opened from the "Already saved" banner must be on screen.
-  const { visible, footer } = usePaging(shown, { storageKey: PAGING_KEY, resetKey: query, focusIndex: openedIndex });
+  const { visible, footer } = usePaging(shown, { resetKey: query, focusIndex: openedIndex });
 
   async function run(action: () => Promise<void>, done: string) {
     try {
