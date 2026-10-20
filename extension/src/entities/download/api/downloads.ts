@@ -1,4 +1,14 @@
-import { connectedClient, type LocalServiceClient, type LocalServiceSchemas, serviceErrorText } from '@/shared/api';
+import {
+  connectedClient,
+  type GroupAction,
+  type ItemAction,
+  type LocalServiceClient,
+  type LocalServiceSchemas,
+  queueGroupAction,
+  queueItemAction,
+  serviceErrorText,
+  setQueuePause,
+} from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { parseUrl } from '@/shared/lib';
 
@@ -42,19 +52,10 @@ export interface EnqueueOptions {
   musicOnly?: boolean;
 }
 
-export type GroupAction = 'pause' | 'resume' | 'cancel' | 'up' | 'down' | 'delete';
+export type { GroupAction, ItemAction };
 
-export type DownloadAction =
-  | 'cancel'
-  | 'retry'
-  | 'skip'
-  | 'open'
-  | 'show'
-  | 'show-original'
-  | 'up'
-  | 'down'
-  | 'original-open'
-  | 'original-done';
+/** The actions of every queue (pause, cancel, retry, skip, show, move) and the ones of a downloaded video only. */
+export type DownloadAction = ItemAction | 'open' | 'original-open' | 'original-done';
 
 /** Access to site cookies: requested on a button click. */
 export function requestCookieAccess(url: string): Promise<boolean> {
@@ -196,8 +197,8 @@ export async function nextItem(
   );
 }
 
-export async function pauseQueue(paused: boolean): Promise<void> {
-  done(await (await client()).PUT('/api/downloads/pause', { body: { paused } }));
+export function pauseQueue(paused: boolean): Promise<void> {
+  return setQueuePause('downloads', paused);
 }
 
 function done(result: { error?: unknown; response: Response }): void {
@@ -222,7 +223,7 @@ export async function messageAction(id: number, action: 'open' | 'show' | 'play'
 /** Decision on "Duplicate found" (tidy-reel/docs/downloader.md, section 5.1). */
 export async function decideDuplicate(id: number, keep: 'old' | 'new' | 'both'): Promise<void> {
   done(
-    await (await client()).POST('/api/downloads/{download_id}/duplicate', {
+    await (await client()).POST('/api/downloads/items/{download_id}/duplicate', {
       params: { path: { download_id: id } },
       body: { keep },
     }),
@@ -234,39 +235,20 @@ export async function sendSiteCookies(url: string): Promise<void> {
   done(await (await client()).POST('/api/downloads/cookies', { body: { sites: { [url]: await siteCookies(url) } } }));
 }
 
-export async function groupAction(id: number, action: GroupAction): Promise<void> {
-  const c = await client();
-  const path = { params: { path: { group_id: id } } };
-  if (action === 'pause' || action === 'resume')
-    return done(
-      await c.POST('/api/downloads/groups/{group_id}/pause', { ...path, body: { paused: action === 'pause' } }),
-    );
-  if (action === 'cancel') return done(await c.POST('/api/downloads/groups/{group_id}/cancel', path));
-  if (action === 'delete') return done(await c.DELETE('/api/downloads/groups/{group_id}', path));
-  done(await c.POST('/api/downloads/groups/{group_id}/move', { ...path, body: { steps: action === 'up' ? -1 : 1 } }));
+export function groupAction(id: number, action: GroupAction): Promise<void> {
+  return queueGroupAction('downloads', id, action);
 }
 
 export async function downloadAction(id: number, action: DownloadAction): Promise<void> {
-  const c = await client();
-  const path = { params: { path: { download_id: id } } };
-  if (action === 'up' || action === 'down')
-    return done(
-      await c.POST('/api/downloads/{download_id}/move', { ...path, body: { steps: action === 'up' ? -1 : 1 } }),
-    );
-  if (action === 'show-original')
-    return done(
-      await c.POST('/api/downloads/{download_id}/show', { params: { ...path.params, query: { which: 'original' } } }),
-    );
-  const routes = {
-    cancel: '/api/downloads/{download_id}/cancel',
-    retry: '/api/downloads/{download_id}/retry',
-    skip: '/api/downloads/{download_id}/skip',
-    open: '/api/downloads/{download_id}/open',
-    show: '/api/downloads/{download_id}/show',
-    'original-open': '/api/downloads/{download_id}/original/open',
-    'original-done': '/api/downloads/{download_id}/original/done',
-  } as const;
-  done(await c.POST(routes[action], path));
+  if (action === 'open' || action === 'original-open' || action === 'original-done') {
+    const route = {
+      open: '/api/downloads/items/{download_id}/open',
+      'original-open': '/api/downloads/items/{download_id}/original/open',
+      'original-done': '/api/downloads/items/{download_id}/original/done',
+    } as const;
+    return done(await (await client()).POST(route[action], { params: { path: { download_id: id } } }));
+  }
+  return queueItemAction('downloads', id, action);
 }
 
 export async function categories(): Promise<string[]> {

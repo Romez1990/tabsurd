@@ -6,6 +6,14 @@ export {
   serviceOrigin,
 } from './local-service/client';
 export { connectedClient, serviceErrorText } from './local-service/connected';
+export {
+  type GroupAction,
+  type ItemAction,
+  type QueueName,
+  queueGroupAction,
+  queueItemAction,
+  setQueuePause,
+} from './local-service/queue-actions';
 export type { QueueWindow } from './local-service/queue-window';
 export {
   connectToService,

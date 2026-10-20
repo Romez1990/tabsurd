@@ -20,6 +20,7 @@ export {
   type FolderListing,
   type GroupAction,
   groupAction,
+  type ItemAction,
   type KnownDownload,
   knownDownload,
   knownSubscription,

@@ -1,0 +1,63 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { localServiceClient } from './client';
+import { queueGroupAction, queueItemAction, setQueuePause } from './queue-actions';
+
+vi.mock('./connected', () => ({
+  connectedClient: async () => localServiceClient(8123, 'key'),
+  serviceErrorText: (status: number) => `Ошибка ${status}`,
+}));
+
+/** The requests the module sends, as «METHOD path body». */
+function recordRequests(status = 204) {
+  const sent: string[] = [];
+  vi.stubGlobal('fetch', async (request: Request) => {
+    const url = new URL(request.url);
+    const body = request.method === 'POST' || request.method === 'PUT' ? await request.text() : '';
+    sent.push(`${request.method} ${url.pathname}${url.search}${body ? ` ${body}` : ''}`);
+    return new Response(null, { status });
+  });
+  return sent;
+}
+
+describe('actions on both queues', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(['downloads', 'recompress'] as const)('sends the same requests for %s', async (queue) => {
+    const sent = recordRequests();
+    await setQueuePause(queue, true);
+    await queueGroupAction(queue, 4, 'resume');
+    await queueGroupAction(queue, 4, 'cancel');
+    await queueGroupAction(queue, 4, 'delete');
+    await queueGroupAction(queue, 4, 'up');
+    await queueItemAction(queue, 9, 'pause');
+    await queueItemAction(queue, 9, 'down');
+    await queueItemAction(queue, 9, 'cancel');
+    await queueItemAction(queue, 9, 'retry');
+    await queueItemAction(queue, 9, 'skip');
+    await queueItemAction(queue, 9, 'show');
+    expect(sent).toEqual([
+      `PUT /api/${queue}/pause {"paused":true}`,
+      `POST /api/${queue}/groups/4/pause {"paused":false}`,
+      `POST /api/${queue}/groups/4/cancel`,
+      `DELETE /api/${queue}/groups/4`,
+      `POST /api/${queue}/groups/4/move {"steps":-1}`,
+      `POST /api/${queue}/items/9/pause {"paused":true}`,
+      `POST /api/${queue}/items/9/move {"steps":1}`,
+      `POST /api/${queue}/items/9/cancel`,
+      `POST /api/${queue}/items/9/retry`,
+      `POST /api/${queue}/items/9/skip`,
+      `POST /api/${queue}/items/9/show?which=compressed`,
+    ]);
+  });
+
+  it('shows the kept original of a download', async () => {
+    const sent = recordRequests();
+    await queueItemAction('downloads', 2, 'show-original');
+    expect(sent).toEqual(['POST /api/downloads/items/2/show?which=original']);
+  });
+
+  it('throws the text of a failed request', async () => {
+    recordRequests(409);
+    await expect(queueItemAction('recompress', 1, 'cancel')).rejects.toThrow('Ошибка 409');
+  });
+});

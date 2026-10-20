@@ -1,4 +1,13 @@
-import { connectedClient, type LocalServiceSchemas, serviceErrorText } from '@/shared/api';
+import {
+  connectedClient,
+  type GroupAction,
+  type ItemAction,
+  type LocalServiceSchemas,
+  queueGroupAction,
+  queueItemAction,
+  serviceErrorText,
+  setQueuePause,
+} from '@/shared/api';
 
 /** Archive compression queue in the local service (tidy-reel/docs/local_service/local_service.md, section 7.5). */
 
@@ -10,7 +19,7 @@ export type JobFile = S['JobFileModel'];
 export type JobCheck = S['local_service__routes__recompress__CheckResponse'];
 export type FileCheck = S['FileCheckModel'];
 
-export type JobAction = 'pause' | 'resume' | 'cancel' | 'up' | 'down';
+export type { GroupAction, ItemAction };
 
 /** What happens to each file of the folder, and per-file warnings, before the job is created. */
 export async function checkJob(
@@ -54,8 +63,8 @@ export async function nextItem(
   );
 }
 
-export async function pauseQueue(paused: boolean): Promise<void> {
-  done(await (await client()).PUT('/api/recompress/pause', { body: { paused } }));
+export function pauseQueue(paused: boolean): Promise<void> {
+  return setQueuePause('recompress', paused);
 }
 
 function done(result: { error?: unknown; response: Response }): void {
@@ -68,23 +77,12 @@ export async function readMessage(id: number): Promise<void> {
   );
 }
 
-export async function jobAction(id: number, action: JobAction): Promise<void> {
-  const c = await client();
-  const path = { params: { path: { job_id: id } } };
-  if (action === 'pause' || action === 'resume')
-    return done(await c.POST('/api/recompress/{job_id}/pause', { ...path, body: { paused: action === 'pause' } }));
-  if (action === 'cancel') return done(await c.POST('/api/recompress/{job_id}/cancel', path));
-  done(await c.POST('/api/recompress/{job_id}/move', { ...path, body: { steps: action === 'up' ? -1 : 1 } }));
+/** A job is a group of the queue (tidy-reel/docs/local_service/local_service.md, section 7.5.0). */
+export function groupAction(id: number, action: GroupAction): Promise<void> {
+  return queueGroupAction('recompress', id, action);
 }
 
-/** "Retry" and "Skip" on a failed file. */
-export async function fileAction(id: number, action: 'retry' | 'skip'): Promise<void> {
-  const c = await client();
-  const path = { params: { path: { file_id: id } } };
-  done(
-    await c.POST(
-      action === 'retry' ? '/api/recompress/files/{file_id}/retry' : '/api/recompress/files/{file_id}/skip',
-      path,
-    ),
-  );
+/** A file of a job is an item of the queue: the same actions as for a video of the download queue. */
+export function itemAction(id: number, action: ItemAction): Promise<void> {
+  return queueItemAction('recompress', id, action);
 }

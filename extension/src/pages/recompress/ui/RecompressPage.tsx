@@ -42,12 +42,12 @@ import {
   checkJob,
   createJob,
   type FileCheck,
-  fileAction,
-  type JobAction,
+  type GroupAction,
+  groupAction,
+  itemAction,
   type JobCheck,
   type JobFile,
   type JobGroup,
-  jobAction,
   nextItem,
   pauseQueue,
   readMessage,
@@ -345,7 +345,7 @@ function isDefaultFilter(filters: readonly string[]): boolean {
 
 function JobItem({ job, origin, target, run }: { job: JobGroup; origin: string; target: number | null; run: Run }) {
   const files = job.items;
-  const act = (action: JobAction) => run(() => jobAction(job.id, action));
+  const act = (action: GroupAction) => run(() => groupAction(job.id, action));
   const live = job.state === 'queued' || job.state === 'paused' || job.state === 'running';
   const state = JOB_STATES[job.state] ?? { label: job.state, color: 'default' as const };
   return (
@@ -463,10 +463,10 @@ function FileRow({
         />
         {file.state === 'error' && (
           <>
-            <Button size="small" onClick={() => run(() => fileAction(file.id, 'skip'))}>
+            <Button size="small" onClick={() => run(() => itemAction(file.id, 'skip'))}>
               Пропустить
             </Button>
-            <Button size="small" onClick={() => run(() => fileAction(file.id, 'retry'))}>
+            <Button size="small" onClick={() => run(() => itemAction(file.id, 'retry'))}>
               Повторить
             </Button>
           </>
