@@ -16,15 +16,22 @@ export function MessageLine({
   message,
   onRead,
   children,
+  wrap = false,
 }: {
   message: QueueMessage;
   onRead: () => void;
   children?: ReactNode;
+  /** The text goes on several lines (a message in the window of a card) instead of being cut. */
+  wrap?: boolean;
 }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', opacity: message.done ? 0.55 : 1, pl: 4 }}>
-      <KindIcon kind={message.kind} />
-      <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap title={message.text}>
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: 'center', opacity: message.done ? 0.55 : 1, pl: wrap ? 0 : 4 }}
+    >
+      <MessageKindIcon kind={message.kind} />
+      <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap={!wrap} title={message.text}>
         {message.text}
       </Typography>
       {!message.done && children}
@@ -38,7 +45,7 @@ export function MessageLine({
 }
 
 /** Kind icon (tidy-reel/docs/recompress.md, section 6.5): yellow is a decision, blue is info, red is an error. */
-function KindIcon({ kind }: { kind: string }) {
+export function MessageKindIcon({ kind }: { kind: string }) {
   if (kind === 'error') return <ErrorOutline fontSize="small" color="error" />;
   return <PriorityHigh fontSize="small" color={kind === 'decision' ? 'warning' : 'info'} />;
 }

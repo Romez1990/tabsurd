@@ -25,10 +25,11 @@ import {
   CreateFooter,
   formatDuration,
   formatSize,
-  MessageLine,
   QueueCounters,
   QueueFilters,
   QueueFooter,
+  QueueItem,
+  QueueItems,
   QueuePanel,
   queueColor,
   queueRowSx,
@@ -60,31 +61,12 @@ import {
   PresetFieldsEditor,
 } from '@/features/recompress-presets';
 import { serviceOrigin, useQueueWindow } from '@/shared/api';
-import { useSettings } from '@/shared/config';
+import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
-import { Thumbnail } from '@/shared/ui';
+
+import { fileName, fileView, JOB_STATES } from '../model/file-view';
 
 type Run = (action: () => Promise<void>) => void;
-
-const JOB_STATES: Record<string, { label: string; color: 'default' | 'primary' | 'success' | 'error' }> = {
-  queued: { label: 'в очереди', color: 'default' },
-  paused: { label: 'на паузе', color: 'default' },
-  running: { label: 'сжимается', color: 'primary' },
-  done: { label: 'готово', color: 'success' },
-  error: { label: 'ошибка', color: 'error' },
-  cancelled: { label: 'отменено', color: 'default' },
-};
-
-/** File outcome (docs/codes.md in Tidy Reel, section 1). */
-const OUTCOMES: Record<string, string> = {
-  compressed: 'сжато',
-  source_kept: 'сжатое вышло больше, оставлен исходник',
-  video_kept: 'оставлена исходная картинка, сжат звук',
-  sound_only: 'перекодирован только звук',
-  normalized: 'только нормализация звука',
-  below_threshold: 'битрейт ниже порога, не тронут',
-  silent: 'нормализовать нечего: нет звука',
-};
 
 const ACTIONS: Record<string, string> = { recompress: 'сжать', sound: 'только звук', skip: 'не изменится' };
 
@@ -105,6 +87,7 @@ export function RecompressPage() {
   const [message, setMessage] = useState('');
   const { target, setTarget } = useScrollTarget(jobs.flatMap((job) => job.items.map((f) => f.id)));
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
+  const { view, cardSize } = slice.prefs;
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
 
@@ -142,9 +125,9 @@ export function RecompressPage() {
         </Typography>
       )}
       {jobs.map((job) => (
-        <JobItem key={job.id} job={job} origin={origin} target={target} run={run} />
+        <JobItem key={job.id} job={job} origin={origin} target={target} run={run} view={view} cardSize={cardSize} />
       ))}
-      {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} />}
+      {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
     </Stack>
   );
 }
@@ -326,10 +309,6 @@ function CheckList({
   );
 }
 
-function fileName(path: string): string {
-  return path.split(/[\\/]/).pop() ?? path;
-}
-
 /** File warning (tidy-reel/docs/recompress.md, section 6.1): yellow, red and with confirmation. */
 function NoticeIcon({ kind }: { kind: string }) {
   if (kind === 'ours') return <WarningAmber fontSize="small" color="warning" />;
@@ -343,7 +322,16 @@ function isDefaultFilter(filters: readonly string[]): boolean {
   return filters.length === 1 && filters[0] === 'active';
 }
 
-function JobItem({ job, origin, target, run }: { job: JobGroup; origin: string; target: number | null; run: Run }) {
+interface JobItemProps {
+  job: JobGroup;
+  origin: string;
+  target: number | null;
+  run: Run;
+  view: ListView;
+  cardSize: number;
+}
+
+function JobItem({ job, origin, target, run, view, cardSize }: JobItemProps) {
   const files = job.items;
   const act = (action: GroupAction) => run(() => groupAction(job.id, action));
   const live = job.state === 'queued' || job.state === 'paused' || job.state === 'running';
@@ -399,27 +387,31 @@ function JobItem({ job, origin, target, run }: { job: JobGroup; origin: string; 
             Сейчас: {fileName(job.current)}
           </Typography>
         )}
-        {files.map((f) => (
-          <FileRow
-            key={f.id}
-            file={f}
-            origin={origin}
-            progress={f.state === 'running' ? job.progress : null}
-            target={target === f.id}
-            run={run}
-          />
-        ))}
+        <QueueItems view={view} cardSize={cardSize}>
+          {files.map((f) => (
+            <FileItem
+              key={f.id}
+              file={f}
+              origin={origin}
+              progress={f.state === 'running' ? job.progress : null}
+              target={target === f.id}
+              run={run}
+              view={view}
+            />
+          ))}
+        </QueueItems>
       </AccordionDetails>
     </Accordion>
   );
 }
 
-function FileRow({
+function FileItem({
   file,
   origin,
   progress,
   target,
   run,
+  view,
 }: {
   file: JobFile;
   /** The address of the service: the address of the thumbnail goes without it. */
@@ -428,53 +420,15 @@ function FileRow({
   progress: number | null;
   target: boolean;
   run: Run;
+  view: ListView;
 }) {
-  const sizes =
-    file.size_before != null && file.size_after != null
-      ? `${formatSize(file.size_before)} → ${formatSize(file.size_after)}`
-      : '';
-  const pending = file.state === 'queued' || file.state === 'running';
   return (
-    <Box
-      id={`queue-item-${file.id}`}
-      sx={[
-        { py: 0.5, pl: 1, mt: 0.5, bgcolor: target ? 'action.selected' : undefined },
-        queueRowSx(queueColor(file.state), file.state === 'done' ? 1 : progress),
-      ]}
-    >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Thumbnail url={file.thumbnail_url && `${origin}${file.thumbnail_url}`} />
-        <Typography variant="body2" noWrap title={displayPath(file.path)} sx={{ flex: 1, minWidth: 0 }}>
-          {fileName(file.path)}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {[
-            file.outcome ? (OUTCOMES[file.outcome] ?? file.outcome) : '',
-            sizes,
-            pending && file.estimate_seconds ? formatDuration(file.estimate_seconds) : '',
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </Typography>
-        <Chip
-          size="small"
-          color={JOB_STATES[file.state]?.color ?? 'default'}
-          label={JOB_STATES[file.state]?.label ?? file.state}
-        />
-        {file.state === 'error' && (
-          <>
-            <Button size="small" onClick={() => run(() => itemAction(file.id, 'skip'))}>
-              Пропустить
-            </Button>
-            <Button size="small" onClick={() => run(() => itemAction(file.id, 'retry'))}>
-              Повторить
-            </Button>
-          </>
-        )}
-      </Stack>
-      {file.messages.map((m) => (
-        <MessageLine key={m.id} message={m} onRead={() => run(() => readMessage(m.id))} />
-      ))}
-    </Box>
+    <QueueItem
+      item={fileView(file, origin, progress)}
+      view={view}
+      target={target}
+      onAction={(action) => run(() => itemAction(file.id, action))}
+      onRead={(id) => run(() => readMessage(id))}
+    />
   );
 }

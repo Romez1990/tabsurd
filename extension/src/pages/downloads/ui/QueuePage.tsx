@@ -1,13 +1,11 @@
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
-import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -28,12 +26,11 @@ import {
 } from '@/entities/download';
 import {
   type CounterKind,
-  formatDuration,
-  formatSize,
-  MessageLine,
   QueueCounters,
   QueueFilters,
   QueueFooter,
+  QueueItem,
+  QueueItems,
   type QueueMessage,
   QueuePanel,
   queueColor,
@@ -45,38 +42,9 @@ import {
   useScrollTarget,
 } from '@/entities/queue';
 import { useQueueWindow } from '@/shared/api';
-import { displayPath, errorText } from '@/shared/lib';
-import { Thumbnail } from '@/shared/ui';
-
-/** Queue states in Russian (tidy-reel/docs/downloader.md, sections 2 and 9). */
-const STATES: Record<string, { label: string; color: 'default' | 'primary' | 'success' | 'error' | 'warning' }> = {
-  counting: { label: 'подсчитывается…', color: 'primary' },
-  queued: { label: 'в очереди', color: 'default' },
-  paused: { label: 'на паузе', color: 'default' },
-  downloading: { label: 'качается', color: 'primary' },
-  checking_music: { label: 'проверяется музыка', color: 'primary' },
-  checking_duplicates: { label: 'проверка на дубликаты', color: 'primary' },
-  compressing: { label: 'сжимается', color: 'primary' },
-  original_waiting: { label: 'ожидается удаление оригинала', color: 'warning' },
-  done: { label: 'готово', color: 'success' },
-  error: { label: 'ошибка', color: 'error' },
-  cancelled: { label: 'отменено', color: 'default' },
-  no_music: { label: 'без музыки', color: 'warning' },
-};
-
-const ACTIVE = new Set([
-  'counting',
-  'queued',
-  'paused',
-  'downloading',
-  'checking_music',
-  'checking_duplicates',
-  'compressing',
-]);
-/** The video has a result to play and to show in the folder. */
-const PLAYABLE = new Set(['done', 'original_waiting']);
-/** The new video is compressed: its path is final, "Keep the new one" is available (tidy-reel/docs/downloader.md, section 5.1). */
-const COMPRESSED = new Set(['done', 'original_waiting']);
+import type { ListView } from '@/shared/config';
+import { errorText } from '@/shared/lib';
+import { COMPRESSED, videoView } from '../model/video-view';
 
 type Run = (action: () => Promise<void>) => void;
 
@@ -99,6 +67,7 @@ export function QueuePage() {
   const [message, setMessage] = useState('');
   const { target, setTarget } = useScrollTarget(groups.flatMap((group) => group.items.map((d) => d.id)));
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
+  const { view, cardSize } = slice.prefs;
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
 
@@ -138,9 +107,9 @@ export function QueuePage() {
         </Typography>
       )}
       {groups.map((group) => (
-        <GroupItem key={group.id} group={group} target={target} run={run} />
+        <GroupItem key={group.id} group={group} target={target} run={run} view={view} cardSize={cardSize} />
       ))}
-      {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} />}
+      {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
     </Stack>
   );
 }
@@ -149,16 +118,27 @@ function isDefaultFilter(filters: readonly string[]): boolean {
   return filters.length === 1 && filters[0] === 'active';
 }
 
-function GroupItem({ group, target, run }: { group: DownloadGroup; target: number | null; run: Run }) {
+interface GroupItemProps {
+  group: DownloadGroup;
+  target: number | null;
+  run: Run;
+  view: ListView;
+  cardSize: number;
+}
+
+function GroupItem({ group, target, run, view, cardSize }: GroupItemProps) {
   const items = group.items;
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
   // A group of one video looks like a plain row (tidy-reel/docs/downloader.md, section 2.1).
   if (group.kind === 'video' && group.videos === 1 && items.length === 1) {
-    return (
-      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5 }}>
-        <DownloadRow download={items[0]!} target={target === items[0]!.id} run={run} />
-      </Box>
+    const only = <VideoItem download={items[0]!} target={target === items[0]!.id} run={run} view={view} />;
+    return view === 'grid' ? (
+      <QueueItems view={view} cardSize={cardSize}>
+        {only}
+      </QueueItems>
+    ) : (
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5 }}>{only}</Box>
     );
   }
   return (
@@ -203,142 +183,50 @@ function GroupItem({ group, target, run }: { group: DownloadGroup; target: numbe
         </Stack>
       </AccordionSummary>
       <AccordionDetails>
-        {items.map((d) => (
-          <DownloadRow key={d.id} download={d} target={target === d.id} run={run} />
-        ))}
+        <QueueItems view={view} cardSize={cardSize}>
+          {items.map((d) => (
+            <VideoItem key={d.id} download={d} target={target === d.id} run={run} view={view} />
+          ))}
+        </QueueItems>
       </AccordionDetails>
     </Accordion>
   );
 }
 
-function DownloadRow({ download, target, run }: { download: DownloadItem; target: boolean; run: Run }) {
-  const state = STATES[download.state] ?? { label: download.state, color: 'default' as const };
+function VideoItem({
+  download,
+  target,
+  run,
+  view,
+}: {
+  download: DownloadItem;
+  target: boolean;
+  run: Run;
+  view: ListView;
+}) {
   const act = (action: DownloadAction) => run(() => downloadAction(download.id, action));
-  const times = videoTimes(download);
-  const playable = PLAYABLE.has(download.state);
-  const below = download.error?.text ?? displayPath(download.file_path ?? download.folder);
   return (
-    <Box
-      id={`queue-item-${download.id}`}
-      sx={[
-        { py: 0.5, pl: 1, mt: 0.5, bgcolor: target ? 'action.selected' : undefined },
-        // Downloading and compressing share one bar, each from zero (docs/extension/queues.md, section 7).
-        queueRowSx(queueColor(download.state), PLAYABLE.has(download.state) ? 1 : download.progress),
-      ]}
-    >
-      {/* A click on the row of a ready video plays it; the buttons inside do their own thing. */}
-      <Stack
-        direction="row"
-        spacing={1}
-        onClick={playable ? () => act('open') : undefined}
-        sx={{ alignItems: 'center', cursor: playable ? 'pointer' : undefined }}
-      >
-        <Stack onClick={(e) => e.stopPropagation()}>
-          <IconButton size="small" sx={{ p: 0 }} aria-label="Выше" onClick={() => act('up')}>
-            <ArrowUpward sx={{ fontSize: 14 }} />
-          </IconButton>
-          <IconButton size="small" sx={{ p: 0 }} aria-label="Ниже" onClick={() => act('down')}>
-            <ArrowDownward sx={{ fontSize: 14 }} />
-          </IconButton>
-        </Stack>
-        <Thumbnail url={download.thumbnail_url} />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap title={download.title ?? download.url}>
-            {download.title ?? download.url}
-          </Typography>
-          <Typography
-            variant="body2"
-            color={download.state === 'error' ? 'error' : 'text.secondary'}
-            noWrap
-            title={below}
-          >
-            {below}
-          </Typography>
-        </Box>
-        {times.map((time) => (
-          <Typography key={time} variant="body2" color="text.secondary">
-            {time}
-          </Typography>
-        ))}
-        {download.published_at && (
-          <Typography variant="body2" color="text.secondary">
-            {download.published_at}
-          </Typography>
-        )}
-        <Chip size="small" color={state.color} label={state.label} />
-        {playable && (
-          <Tooltip title="Показать в папке">
-            <IconButton
-              size="small"
-              aria-label="Показать в папке"
-              // With the kept original, the folder button shows it: the compressed one is what a click plays.
-              onClick={(e) => {
-                e.stopPropagation();
-                act(download.state === 'original_waiting' ? 'show-original' : 'show');
-              }}
-            >
-              <FolderOpenOutlined fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        )}
-        {download.state === 'original_waiting' && (
+    <QueueItem
+      item={videoView(download, () => act('open'))}
+      view={view}
+      target={target}
+      onAction={act}
+      onRead={(id) => run(() => readMessage(id))}
+      decisions={
+        download.state === 'original_waiting' ? (
           <>
-            <Button
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                act('original-open');
-              }}
-            >
+            <Button size="small" onClick={() => act('original-open')}>
               Открыть оригинал
             </Button>
-            <Button
-              size="small"
-              variant="contained"
-              onClick={(e) => {
-                e.stopPropagation();
-                act('original-done');
-              }}
-            >
+            <Button size="small" variant="contained" onClick={() => act('original-done')}>
               Готово
             </Button>
           </>
-        )}
-        {download.state === 'error' && (
-          <Button size="small" onClick={() => act('skip')}>
-            Пропустить
-          </Button>
-        )}
-        {(download.state === 'error' || download.state === 'cancelled') && (
-          <Button size="small" onClick={() => act('retry')}>
-            Повторить
-          </Button>
-        )}
-        {ACTIVE.has(download.state) && (
-          <Button size="small" color="warning" onClick={() => act('cancel')}>
-            Отменить
-          </Button>
-        )}
-      </Stack>
-      {download.messages.map((m) => (
-        <MessageLine key={m.id} message={m} onRead={() => run(() => readMessage(m.id))}>
-          <MessageActions message={m} download={download} run={run} />
-        </MessageLine>
-      ))}
-    </Box>
+        ) : undefined
+      }
+      messageActions={(m) => <MessageActions message={m} download={download} run={run} />}
+    />
   );
-}
-
-/** Video time: while downloading, the remainder from yt-dlp; the compression estimate comes from the site duration. */
-function videoTimes(d: DownloadItem): string[] {
-  const times: string[] = [];
-  if (d.state === 'downloading' && d.eta_seconds != null) times.push(`скачается ${formatDuration(d.eta_seconds)}`);
-  if (ACTIVE.has(d.state) && d.compress_seconds != null && d.compress_bytes != null) {
-    const time = formatDuration(d.compress_seconds);
-    const size = formatSize(d.compress_bytes);
-    times.push(d.compress_approximate ? `сжатие ${time}, ≈ ${size} (приблизительно)` : `сжатие ${time}, ≈ ${size}`);
-  }
-  return times;
 }
 
 /** Buttons of a duplicate or part message (tidy-reel/docs/downloader.md, section 5.1). */

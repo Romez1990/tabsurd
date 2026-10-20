@@ -1,0 +1,351 @@
+import ArrowDownward from '@mui/icons-material/ArrowDownward';
+import ArrowUpward from '@mui/icons-material/ArrowUpward';
+import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined';
+import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
+import PlayCircleOutlined from '@mui/icons-material/PlayCircleOutlined';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import Popover from '@mui/material/Popover';
+import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import { type MouseEvent, type ReactNode, useState } from 'react';
+import type { ItemAction } from '@/shared/api';
+import { browser } from '@/shared/browser';
+import type { ListView } from '@/shared/config';
+import { LIST_ITEM_ATTRIBUTE, Thumbnail } from '@/shared/ui';
+import { queueColor } from '../model/colors';
+import { MessageKindIcon, MessageLine, type QueueMessage } from './MessageLine';
+import { queueRowSx } from './queue-row-sx';
+
+/**
+ * A video of the download queue and a file of the compression queue look and act the same (docs/extension/queues.md,
+ * sections 1 and 8): the page turns its item into this, the rest is common.
+ */
+export interface QueueItemView {
+  id: number;
+  title: string;
+  /** The second line of a row: the error, or where the file is. */
+  subtitle: string;
+  isError: boolean;
+  thumbnailUrl: string | null | undefined;
+  /** The state of the service: it sets the colour. */
+  state: string;
+  /** The state in words: the chip of a row. */
+  stateLabel: string;
+  stateTone: 'default' | 'primary' | 'success' | 'error' | 'warning';
+  /** The short line under a card: «Скачивается 43%», «Ждёт», «Ошибка: …». */
+  caption: string;
+  /** 0–1: the bar behind the item. */
+  progress: number | null;
+  /** The estimates and the date, each its own text. */
+  times: string[];
+  messages: QueueMessage[];
+  /** The item can be paused, resumed or cancelled: it waits, is paused or is at work. */
+  isLive: boolean;
+  isPaused: boolean;
+  /** The item has a file to show in the folder. */
+  hasFile: boolean;
+  /** `show-original` shows the kept original instead of the result. */
+  showAction: 'show' | 'show-original';
+  /** An item with an error or a cancelled one can be retried; only one with an error can be skipped. */
+  canRetry: boolean;
+  canSkip: boolean;
+  /** The page of the video, if there is an address. */
+  pageUrl: string | null;
+  /** A click on the item does this (a ready video plays), if anything. */
+  open?: (() => void) | undefined;
+}
+
+export interface QueueItemProps {
+  item: QueueItemView;
+  view: ListView;
+  /** The item a click on a counter has scrolled to. */
+  target: boolean;
+  onAction: (action: ItemAction) => void;
+  onRead: (messageId: number) => void;
+  /** Buttons of the decision of the item: in a row next to the state, in a card inside the message window. */
+  decisions?: ReactNode | undefined;
+  /** Buttons of the case of one message. */
+  messageActions?: ((message: QueueMessage) => ReactNode) | undefined;
+}
+
+/** One item of a queue in the view «Строки» or «Сетка», with the menu on the right button. */
+export function QueueItem(props: QueueItemProps) {
+  const { item } = props;
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  return (
+    <Box
+      id={`queue-item-${item.id}`}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setMenu({ x: event.clientX, y: event.clientY });
+      }}
+      {...{ [LIST_ITEM_ATTRIBUTE]: `queue-${item.id}` }}
+    >
+      {props.view === 'grid' ? <QueueCard {...props} /> : <QueueRow {...props} />}
+      <QueueItemMenu item={item} position={menu} onClose={() => setMenu(null)} onAction={props.onAction} />
+    </Box>
+  );
+}
+
+/** The items of a group: a column of rows or a grid of cards of the width the panel sets. */
+export function QueueItems({ view, cardSize, children }: { view: ListView; cardSize: number; children: ReactNode }) {
+  if (view === 'rows') return <>{children}</>;
+  return (
+    <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: `repeat(auto-fill, minmax(${cardSize}px, 1fr))` }}>
+      {children}
+    </Box>
+  );
+}
+
+function QueueRow({ item, target, onAction, onRead, decisions, messageActions }: QueueItemProps) {
+  const play = item.open;
+  return (
+    <Box
+      sx={[
+        { py: 0.5, pl: 1, mt: 0.5, bgcolor: target ? 'action.selected' : undefined },
+        // Downloading and compressing share one bar, each from zero (docs/extension/queues.md, section 7).
+        queueRowSx(queueColor(item.state), item.progress),
+      ]}
+    >
+      {/* A click on the row of a ready video plays it; the buttons inside do their own thing. */}
+      <Stack
+        direction="row"
+        spacing={1}
+        onClick={play}
+        sx={{ alignItems: 'center', cursor: play ? 'pointer' : undefined }}
+      >
+        <Stack onClick={(e) => e.stopPropagation()}>
+          <IconButton size="small" sx={{ p: 0 }} aria-label="Выше" onClick={() => onAction('up')}>
+            <ArrowUpward sx={{ fontSize: 14 }} />
+          </IconButton>
+          <IconButton size="small" sx={{ p: 0 }} aria-label="Ниже" onClick={() => onAction('down')}>
+            <ArrowDownward sx={{ fontSize: 14 }} />
+          </IconButton>
+        </Stack>
+        <Thumbnail url={item.thumbnailUrl} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography noWrap title={item.title}>
+            {item.title}
+          </Typography>
+          <Typography variant="body2" color={item.isError ? 'error' : 'text.secondary'} noWrap title={item.subtitle}>
+            {item.subtitle}
+          </Typography>
+        </Box>
+        {item.times.map((time) => (
+          <Typography key={time} variant="body2" color="text.secondary">
+            {time}
+          </Typography>
+        ))}
+        <Chip size="small" color={item.stateTone} label={item.stateLabel} />
+        <Stack direction="row" onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
+          {item.isLive && (
+            <Tooltip title={item.isPaused ? 'Продолжить' : 'Пауза'}>
+              <IconButton
+                size="small"
+                aria-label={item.isPaused ? 'Продолжить' : 'Пауза'}
+                onClick={() => onAction(item.isPaused ? 'resume' : 'pause')}
+              >
+                {item.isPaused ? <PlayCircleOutlined fontSize="small" /> : <PauseCircleOutlined fontSize="small" />}
+              </IconButton>
+            </Tooltip>
+          )}
+          {item.hasFile && (
+            <Tooltip title="Показать в папке">
+              <IconButton size="small" aria-label="Показать в папке" onClick={() => onAction(item.showAction)}>
+                <FolderOpenOutlined fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Stack>
+        <Stack direction="row" onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
+          {decisions}
+          {item.canSkip && (
+            <Button size="small" onClick={() => onAction('skip')}>
+              Пропустить
+            </Button>
+          )}
+          {item.canRetry && (
+            <Button size="small" onClick={() => onAction('retry')}>
+              Повторить
+            </Button>
+          )}
+        </Stack>
+      </Stack>
+      {item.messages.map((m) => (
+        <MessageLine key={m.id} message={m} onRead={() => onRead(m.id)}>
+          {messageActions?.(m)}
+        </MessageLine>
+      ))}
+    </Box>
+  );
+}
+
+function QueueCard({ item, target, onAction, onRead, decisions, messageActions }: QueueItemProps) {
+  return (
+    <Box
+      onClick={item.open}
+      sx={[
+        {
+          border: 1,
+          borderColor: 'divider',
+          overflow: 'hidden',
+          minWidth: 0,
+          cursor: item.open ? 'pointer' : undefined,
+          bgcolor: target ? 'action.selected' : undefined,
+        },
+        queueRowSx(queueColor(item.state), item.progress),
+      ]}
+    >
+      <Box sx={{ position: 'relative' }}>
+        <Thumbnail url={item.thumbnailUrl} fluid />
+        <MessageBadge
+          messages={item.messages}
+          onRead={onRead}
+          decisions={decisions}
+          messageActions={messageActions}
+          onAction={onAction}
+        />
+      </Box>
+      <Box sx={{ px: 1, py: 0.5, minWidth: 0 }}>
+        <Typography noWrap title={item.title}>
+          {item.title}
+        </Typography>
+        <Typography variant="body2" color={item.isError ? 'error' : 'text.secondary'} noWrap title={item.caption}>
+          {item.caption}
+        </Typography>
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * The corner of the preview of a card: the sign of the most important message that is not read or decided yet
+ * (docs/extension/queues.md, section 8). A click opens a window with the texts and the buttons of the decision.
+ */
+function MessageBadge({
+  messages,
+  onRead,
+  decisions,
+  messageActions,
+  onAction,
+}: Pick<QueueItemProps, 'decisions' | 'messageActions' | 'onAction'> & {
+  messages: QueueMessage[];
+  onRead: (messageId: number) => void;
+}) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const open = messages.filter((m) => !m.done);
+  const main = open.find((m) => m.kind === 'decision') ?? open.find((m) => m.kind === 'error') ?? open[0];
+  if (!main) return null;
+  return (
+    <>
+      <IconButton
+        size="small"
+        aria-label="Сообщения"
+        onClick={(event) => {
+          event.stopPropagation();
+          setAnchor(event.currentTarget);
+        }}
+        sx={{
+          position: 'absolute',
+          top: 4,
+          right: 4,
+          bgcolor: 'background.paper',
+          '&:hover': { bgcolor: 'background.paper' },
+        }}
+      >
+        <MessageKindIcon kind={main.kind} />
+      </IconButton>
+      <Popover
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Stack spacing={1} sx={{ p: 1.5, maxWidth: 480 }}>
+          {open.map((m) => (
+            <Box key={m.id}>
+              <MessageLine message={m} onRead={() => onRead(m.id)} wrap>
+                {messageActions?.(m)}
+              </MessageLine>
+            </Box>
+          ))}
+          {decisions && <Stack direction="row">{decisions}</Stack>}
+          {open.some((m) => m.kind === 'error') && (
+            <Stack direction="row">
+              <Button size="small" onClick={() => onAction('skip')}>
+                Пропустить
+              </Button>
+              <Button size="small" onClick={() => onAction('retry')}>
+                Повторить
+              </Button>
+            </Stack>
+          )}
+        </Stack>
+      </Popover>
+    </>
+  );
+}
+
+/** The menu on the right button, one in both views and both queues (docs/extension/queues.md, section 8). */
+function QueueItemMenu({
+  item,
+  position,
+  onClose,
+  onAction,
+}: {
+  item: QueueItemView;
+  position: { x: number; y: number } | null;
+  onClose: () => void;
+  onAction: (action: ItemAction) => void;
+}) {
+  const act = (action: ItemAction) => () => {
+    onClose();
+    onAction(action);
+  };
+  return (
+    <Menu
+      open={position !== null}
+      onClose={onClose}
+      anchorReference="anchorPosition"
+      {...(position ? { anchorPosition: { top: position.y, left: position.x } } : {})}
+      slotProps={{ root: { onContextMenu: (event: MouseEvent) => event.preventDefault() } }}
+    >
+      {item.isLive && (
+        <MenuItem onClick={act(item.isPaused ? 'resume' : 'pause')}>
+          <ListItemIcon>
+            {item.isPaused ? <PlayCircleOutlined fontSize="small" /> : <PauseCircleOutlined fontSize="small" />}
+          </ListItemIcon>
+          {item.isPaused ? 'Продолжить' : 'Пауза'}
+        </MenuItem>
+      )}
+      <MenuItem disabled={!item.hasFile} onClick={act(item.showAction)}>
+        <ListItemIcon>
+          <FolderOpenOutlined fontSize="small" />
+        </ListItemIcon>
+        Показать в папке
+      </MenuItem>
+      {item.isLive && <MenuItem onClick={act('cancel')}>Отмена</MenuItem>}
+      {item.pageUrl && (
+        <MenuItem
+          onClick={() => {
+            onClose();
+            void browser.tabs.create({ url: item.pageUrl as string });
+          }}
+        >
+          Открыть страницу видео
+        </MenuItem>
+      )}
+      {(item.canRetry || item.canSkip) && <Divider />}
+      {item.canRetry && <MenuItem onClick={act('retry')}>Повторить</MenuItem>}
+      {item.canSkip && <MenuItem onClick={act('skip')}>Пропустить</MenuItem>}
+    </Menu>
+  );
+}

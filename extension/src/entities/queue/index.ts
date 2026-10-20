@@ -3,8 +3,9 @@ export type { QueueFilter } from './model/address';
 export { type AttentionCase, type AttentionSnapshot, saveAttention, useAttention } from './model/attention-store';
 export { type QueueColor, queueColor, readyShare } from './model/colors';
 export { formatDuration, formatSize, type Remaining, remainingText } from './model/format';
-export { MessageLine, type QueueMessage } from './ui/MessageLine';
+export { MessageKindIcon, MessageLine, type QueueMessage } from './ui/MessageLine';
 export { QueueFooter, type QueueSlice, useQueueSlice } from './ui/QueueFooter';
+export { QueueItem, type QueueItemProps, QueueItems, type QueueItemView } from './ui/QueueItem';
 export {
   type CounterKind,
   CreateFooter,
