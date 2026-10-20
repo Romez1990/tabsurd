@@ -605,34 +605,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/pause:
-    put:
-      tags:
-      - downloads
-      summary: Pause Downloads
-      description: Pause the whole queue or go on (recompress.md, section 6.3).
-      operationId: pause_downloads
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/QueuePauseRequest'
-        required: true
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
   /api/downloads/cookies:
     post:
       tags:
@@ -660,283 +632,7 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/downloads/groups/{group_id}/move:
-    post:
-      tags:
-      - downloads
-      summary: Move Group
-      operationId: move_group
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: group_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Group Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/local_service__schemas__downloads__StepsRequest'
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/groups/{group_id}/pause:
-    post:
-      tags:
-      - downloads
-      summary: Pause Group
-      operationId: pause_group
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: group_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Group Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PauseRequest'
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/groups/{group_id}/cancel:
-    post:
-      tags:
-      - downloads
-      summary: Cancel Group
-      operationId: cancel_group
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: group_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Group Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/groups/{group_id}:
-    delete:
-      tags:
-      - downloads
-      summary: Delete Group
-      description: Into the trash (tabsurd/docs/extension/pages/trash.md).
-      operationId: delete_group
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: group_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Group Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/move:
-    post:
-      tags:
-      - downloads
-      summary: Move Download
-      operationId: move_download
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: download_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Download Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/local_service__schemas__downloads__StepsRequest'
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/cancel:
-    post:
-      tags:
-      - downloads
-      summary: Cancel Download
-      operationId: cancel_download
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: download_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Download Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/retry:
-    post:
-      tags:
-      - downloads
-      summary: Retry Download
-      operationId: retry_download
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: download_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Download Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/skip:
-    post:
-      tags:
-      - downloads
-      summary: Skip Download
-      description: '"Skip" a video with an error: it stays so, the queue goes on (recompress.md, 6.3).'
-      operationId: skip_download
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: download_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Download Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/open:
+  /api/downloads/items/{download_id}/open:
     post:
       tags:
       - downloads
@@ -968,49 +664,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/show:
-    post:
-      tags:
-      - downloads
-      summary: Show Download
-      operationId: show_download
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: download_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Download Id
-      - name: which
-        in: query
-        required: false
-        schema:
-          enum:
-          - compressed
-          - original
-          type: string
-          default: compressed
-          title: Which
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/original/open:
+  /api/downloads/items/{download_id}/original/open:
     post:
       tags:
       - downloads
@@ -1042,7 +696,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/original/done:
+  /api/downloads/items/{download_id}/original/done:
     post:
       tags:
       - downloads
@@ -1075,7 +729,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/{download_id}/duplicate:
+  /api/downloads/items/{download_id}/duplicate:
     post:
       tags:
       - downloads
@@ -1728,19 +1382,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/recompress/pause:
+  /api/{queue}/pause:
     put:
       tags:
-      - recompress
-      summary: Pause Recompress Queue
+      - queues
+      summary: Pause Queue
       description: Pause the whole queue or go on (recompress.md, section 6.3).
-      operationId: pause_recompress_queue
+      operationId: pause_queue
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/QueuePauseRequest'
-        required: true
       responses:
         '204':
           description: Successful Response
@@ -1754,95 +1420,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
-  /api/recompress/files/{file_id}/retry:
+  /api/{queue}/groups/{group_id}/move:
     post:
       tags:
-      - recompress
-      summary: Retry Recompress File
-      description: '"Retry" a file with an error; its error pause is taken off (strict order).'
-      operationId: retry_recompress_file
+      - queues
+      summary: Move Group
+      operationId: move_group
       security:
       - HTTPBearer: []
       parameters:
-      - name: file_id
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: group_id
         in: path
         required: true
         schema:
           type: integer
-          title: File Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such file
-        '409':
-          description: The file has no error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/recompress/files/{file_id}/skip:
-    post:
-      tags:
-      - recompress
-      summary: Skip Recompress File
-      description: '"Skip": the file stays with its error, the queue goes on.'
-      operationId: skip_recompress_file
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: file_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: File Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such file
-        '409':
-          description: The file has no error
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/recompress/{job_id}/move:
-    post:
-      tags:
-      - recompress
-      summary: Move Recompress
-      operationId: move_recompress
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: job_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Job Id
+          title: Group Id
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/local_service__routes__recompress__StepsRequest'
+              $ref: '#/components/schemas/StepsRequest'
       responses:
         '204':
           description: Successful Response
@@ -1851,28 +1458,39 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: No such job
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/recompress/{job_id}/pause:
+  /api/{queue}/groups/{group_id}/pause:
     post:
       tags:
-      - recompress
-      summary: Pause Recompress
-      operationId: pause_recompress
+      - queues
+      summary: Pause Group
+      operationId: pause_group
       security:
       - HTTPBearer: []
       parameters:
-      - name: job_id
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: group_id
         in: path
         required: true
         schema:
           type: integer
-          title: Job Id
+          title: Group Id
       requestBody:
         required: true
         content:
@@ -1887,28 +1505,39 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: No such job
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/recompress/{job_id}/cancel:
+  /api/{queue}/groups/{group_id}/cancel:
     post:
       tags:
-      - recompress
-      summary: Cancel Recompress
-      operationId: cancel_recompress
+      - queues
+      summary: Cancel Group
+      operationId: cancel_group
       security:
       - HTTPBearer: []
       parameters:
-      - name: job_id
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: group_id
         in: path
         required: true
         schema:
           type: integer
-          title: Job Id
+          title: Group Id
       responses:
         '204':
           description: Successful Response
@@ -1917,7 +1546,326 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: No such job
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/groups/{group_id}:
+    delete:
+      tags:
+      - queues
+      summary: Delete Group
+      description: Into the trash (tabsurd/docs/extension/pages/trash.md).
+      operationId: delete_group
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Group Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/items/{item_id}/move:
+    post:
+      tags:
+      - queues
+      summary: Move Item
+      operationId: move_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepsRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/items/{item_id}/pause:
+    post:
+      tags:
+      - queues
+      summary: Pause Item
+      description: A waiting or running item is paused (the work stops, the queue goes on), a paused one
+        goes on.
+      operationId: pause_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PauseRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/items/{item_id}/cancel:
+    post:
+      tags:
+      - queues
+      summary: Cancel Item
+      operationId: cancel_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/items/{item_id}/retry:
+    post:
+      tags:
+      - queues
+      summary: Retry Item
+      description: '"Retry" an item with an error or a cancelled one; the error pause of the queue is
+        taken off.'
+      operationId: retry_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/items/{item_id}/skip:
+    post:
+      tags:
+      - queues
+      summary: Skip Item
+      description: '"Skip" an item with an error: it stays so, the queue goes on (recompress.md, 6.3).'
+      operationId: skip_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/items/{item_id}/show:
+    post:
+      tags:
+      - queues
+      summary: Show Item
+      description: 'The file in Explorer. `which=original` is for the downloads only: the kept original
+        (downloader.md, 2.2).'
+      operationId: show_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      - name: which
+        in: query
+        required: false
+        schema:
+          enum:
+          - compressed
+          - original
+          type: string
+          default: compressed
+          title: Which
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
         '422':
           description: Validation Error
           content:
@@ -1990,6 +1938,7 @@ paths:
       tags:
       - trash
       summary: Restore Trashed Group
+      description: The group of the queue (a job of the recompress queue is a group too) comes back.
       operationId: restore_trashed_group
       security:
       - HTTPBearer: []
@@ -2000,6 +1949,16 @@ paths:
         schema:
           type: integer
           title: Group Id
+      - name: queue
+        in: query
+        required: false
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          default: downloads
+          title: Queue
       responses:
         '204':
           description: Successful Response
@@ -4139,6 +4098,18 @@ components:
       - op
       - source
       title: SourceNode
+    StepsRequest:
+      properties:
+        steps:
+          type: integer
+          maximum: 1000.0
+          minimum: -1000.0
+          title: Steps
+          description: Minus is up
+      type: object
+      required:
+      - steps
+      title: StepsRequest
     SubfolderModel:
       properties:
         name:
@@ -4592,15 +4563,6 @@ components:
       - seconds
       - frees
       title: CheckResponse
-    local_service__routes__recompress__StepsRequest:
-      properties:
-        steps:
-          type: integer
-          title: Steps
-      type: object
-      required:
-      - steps
-      title: StepsRequest
     local_service__schemas__downloads__CheckRequest:
       properties:
         url:
@@ -4653,18 +4615,6 @@ components:
       - found_by
       - folder
       title: CheckResponse
-    local_service__schemas__downloads__StepsRequest:
-      properties:
-        steps:
-          type: integer
-          maximum: 1000.0
-          minimum: -1000.0
-          title: Steps
-          description: Minus is up
-      type: object
-      required:
-      - steps
-      title: StepsRequest
     AttentionMessage:
       properties:
         attention:
@@ -5054,7 +5004,7 @@ components:
           title: Path
           type: string
         state:
-          description: queued, running, done or error
+          description: queued, paused, running, done, error or cancelled
           title: State
           type: string
         outcome:
@@ -5576,7 +5526,14 @@ components:
       title: TrashResponse
       type: object
     TrashedGroupModel:
+      description: 'A group of either queue: a job of the recompress queue is a group whose kind is `folder`.'
       properties:
+        queue:
+          enum:
+          - downloads
+          - recompress
+          title: Queue
+          type: string
         id:
           title: Id
           type: integer
@@ -5593,6 +5550,7 @@ components:
           title: Deleted At
           type: string
       required:
+      - queue
       - id
       - title
       - kind
