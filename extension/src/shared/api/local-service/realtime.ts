@@ -10,8 +10,11 @@ import type { components } from './schema';
 
 type S = components['schemas'];
 /** Fields with defaults may be left out: the generator marks them required. */
-export type ServiceTopics = Partial<S['Topics']>;
 export type QueueTopic = Partial<S['QueueTopic']>;
+export type ServiceTopics = Partial<Omit<S['Topics'], 'downloads' | 'recompress'>> & {
+  downloads?: QueueTopic | null;
+  recompress?: QueueTopic | null;
+};
 export type ServiceMessage =
   | S['AttentionMessage']
   | S['DownloadsMessage']

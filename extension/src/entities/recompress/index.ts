@@ -7,11 +7,10 @@ export {
   type JobAction,
   type JobCheck,
   type JobFile,
-  type JobFiles,
+  type JobGroup,
   jobAction,
   nextItem,
   pauseQueue,
   type RecompressQueue,
-  type RecompressSnapshot,
   readMessage,
 } from './api/recompress';

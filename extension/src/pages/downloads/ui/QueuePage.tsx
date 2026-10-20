@@ -15,11 +15,11 @@ import Typography from '@mui/material/Typography';
 import { useRef, useState } from 'react';
 import {
   type DownloadAction,
+  type DownloadGroup,
   type DownloadItem,
   decideDuplicate,
   downloadAction,
   type GroupAction,
-  type GroupSummary,
   groupAction,
   messageAction,
   nextItem,
@@ -31,6 +31,7 @@ import {
   formatDuration,
   formatSize,
   MessageLine,
+  QUEUE_PAGE_SIZE,
   QueueCounters,
   QueueFilters,
   type QueueMessage,
@@ -43,7 +44,7 @@ import {
   useQueueAddress,
   useScrollTarget,
 } from '@/entities/queue';
-import { useServiceTopic } from '@/shared/api';
+import { useQueueWindow } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
 import { Thumbnail } from '@/shared/ui';
 
@@ -81,15 +82,20 @@ type Run = (action: () => Promise<void>) => void;
 
 /**
  * "Download queue" (docs/extension/pages/downloads.md, section 1; docs/extension/queues.md):
- * snapshots over the WebSocket while the tab is visible; videos come in pages by filters, by groups.
+ * a window of the queue over the WebSocket while the tab is visible: a snapshot, then diffs; the videos of the window
+ * come by filters, by groups.
  */
 export function QueuePage() {
   const [address, setAddress] = useQueueAddress('downloads');
-  const { snapshot, online, error } = useServiceTopic('downloads', { filter: address.filters, page: address.page - 1 });
-  const queue = snapshot?.queue ?? null;
-  const items = snapshot?.items ?? null;
+  const { window, online, error } = useQueueWindow('downloads', {
+    filters: address.filters,
+    offset: (address.page - 1) * QUEUE_PAGE_SIZE,
+    limit: QUEUE_PAGE_SIZE,
+  });
+  const queue = window?.queue ?? null;
+  const groups = window?.groups ?? [];
   const [message, setMessage] = useState('');
-  const { target, setTarget } = useScrollTarget((items?.items ?? []).map((d) => d.id));
+  const { target, setTarget } = useScrollTarget(groups.flatMap((group) => group.items.map((d) => d.id)));
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
@@ -100,13 +106,10 @@ export function QueuePage() {
       const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters);
       if (!found) return;
       lastJump.current[kind] = found.id;
-      if (found.page + 1 !== address.page) setAddress({ ...address, page: found.page + 1 });
+      const page = Math.floor(found.index / QUEUE_PAGE_SIZE) + 1;
+      if (page !== address.page) setAddress({ ...address, page });
       setTarget(found.id);
     });
-
-  const byGroup = new Map<number, DownloadItem[]>();
-  for (const d of items?.items ?? []) byGroup.set(d.group_id, [...(byGroup.get(d.group_id) ?? []), d]);
-  const groups = (queue?.groups ?? []).filter((g) => byGroup.has(g.id));
 
   return (
     <Stack spacing={1}>
@@ -126,20 +129,20 @@ export function QueuePage() {
         />
       )}
       <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
-      {items && groups.length === 0 && (
+      {window && groups.length === 0 && (
         <Typography color="text.secondary">
-          {queue?.groups.length
-            ? 'По этим фильтрам видео нет.'
-            : 'Очередь пуста. Скачать можно кнопкой на странице видео или во всплывающем окне.'}
+          {isDefaultFilter(address.filters)
+            ? 'Очередь пуста. Скачать можно кнопкой на странице видео или во всплывающем окне.'
+            : 'По этим фильтрам видео нет.'}
         </Typography>
       )}
       {groups.map((group) => (
-        <GroupItem key={group.id} group={group} items={byGroup.get(group.id)!} target={target} run={run} />
+        <GroupItem key={group.id} group={group} target={target} run={run} />
       ))}
-      {items && (
+      {queue && (
         <QueuePager
-          total={items.total}
-          pageSize={items.page_size}
+          total={queue.total}
+          pageSize={QUEUE_PAGE_SIZE}
           page={address.page}
           onPage={(page) => setAddress({ ...address, page })}
         />
@@ -148,17 +151,12 @@ export function QueuePage() {
   );
 }
 
-function GroupItem({
-  group,
-  items,
-  target,
-  run,
-}: {
-  group: GroupSummary;
-  items: DownloadItem[];
-  target: number | null;
-  run: Run;
-}) {
+function isDefaultFilter(filters: readonly string[]): boolean {
+  return filters.length === 1 && filters[0] === 'active';
+}
+
+function GroupItem({ group, target, run }: { group: DownloadGroup; target: number | null; run: Run }) {
+  const items = group.items;
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
   // A group of one video looks like a plain row (tidy-reel/docs/downloader.md, section 2.1).
@@ -175,7 +173,10 @@ function GroupItem({
       <AccordionSummary sx={queueRowSx(queueColor(group.state), readyShare(group.finished, group.videos))}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap>{group.title}</Typography>
+            <Typography noWrap>
+              {group.title}
+              {group.continued && ' (продолжение)'}
+            </Typography>
             <Typography variant="body2" color="text.secondary">
               {remainingText(group.remaining, 'video')} · сделано {group.finished} из {group.videos}
             </Typography>

@@ -26,6 +26,7 @@ import {
   formatDuration,
   formatSize,
   MessageLine,
+  QUEUE_PAGE_SIZE,
   QueueCounters,
   QueueFilters,
   QueuePager,
@@ -42,10 +43,10 @@ import {
   createJob,
   type FileCheck,
   fileAction,
-  type Job,
   type JobAction,
   type JobCheck,
   type JobFile,
+  type JobGroup,
   jobAction,
   nextItem,
   pauseQueue,
@@ -58,7 +59,7 @@ import {
   type PresetFields,
   PresetFieldsEditor,
 } from '@/features/recompress-presets';
-import { serviceOrigin, useServiceTopic } from '@/shared/api';
+import { serviceOrigin, useQueueWindow } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
 import { Thumbnail } from '@/shared/ui';
@@ -87,19 +88,20 @@ const OUTCOMES: Record<string, string> = {
 
 const ACTIONS: Record<string, string> = { recompress: 'сжать', sound: 'только звук', skip: 'не изменится' };
 
-/** "Compression queue" (docs/extension/pages/recompress.md): jobs in order, files in pages by filters. */
+/** "Compression queue" (docs/extension/pages/recompress.md): jobs in order, the files of the window by filters. */
 export function RecompressPage() {
   const [address, setAddress] = useQueueAddress('recompress');
   const settings = useSettings();
   const origin = settings ? serviceOrigin(settings.localServicePort) : '';
-  const { snapshot, online, error } = useServiceTopic('recompress', {
-    filter: address.filters,
-    page: address.page - 1,
+  const { window, online, error } = useQueueWindow('recompress', {
+    filters: address.filters,
+    offset: (address.page - 1) * QUEUE_PAGE_SIZE,
+    limit: QUEUE_PAGE_SIZE,
   });
-  const queue = snapshot?.queue ?? null;
-  const items = snapshot?.items ?? null;
+  const queue = window?.queue ?? null;
+  const jobs = window?.groups ?? [];
   const [message, setMessage] = useState('');
-  const { target, setTarget } = useScrollTarget((items?.items ?? []).map((f) => f.id));
+  const { target, setTarget } = useScrollTarget(jobs.flatMap((job) => job.items.map((f) => f.id)));
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
@@ -109,13 +111,10 @@ export function RecompressPage() {
       const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters);
       if (!found) return;
       lastJump.current[kind] = found.id;
-      if (found.page + 1 !== address.page) setAddress({ ...address, page: found.page + 1 });
+      const page = Math.floor(found.index / QUEUE_PAGE_SIZE) + 1;
+      if (page !== address.page) setAddress({ ...address, page });
       setTarget(found.id);
     });
-
-  const byJob = new Map<number, JobFile[]>();
-  for (const f of items?.items ?? []) byJob.set(f.job_id, [...(byJob.get(f.job_id) ?? []), f]);
-  const jobs = (queue?.jobs ?? []).filter((j) => byJob.has(j.id));
 
   return (
     <Stack spacing={1}>
@@ -136,18 +135,18 @@ export function RecompressPage() {
         />
       )}
       <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
-      {items && jobs.length === 0 && (
+      {window && jobs.length === 0 && (
         <Typography color="text.secondary">
-          {queue?.jobs.length ? 'По этим фильтрам файлов нет.' : 'Заданий нет: создайте новое выше.'}
+          {isDefaultFilter(address.filters) ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
         </Typography>
       )}
       {jobs.map((job) => (
-        <JobItem key={job.id} job={job} files={byJob.get(job.id)!} origin={origin} target={target} run={run} />
+        <JobItem key={job.id} job={job} origin={origin} target={target} run={run} />
       ))}
-      {items && (
+      {queue && (
         <QueuePager
-          total={items.total}
-          pageSize={items.page_size}
+          total={queue.total}
+          pageSize={QUEUE_PAGE_SIZE}
           page={address.page}
           onPage={(page) => setAddress({ ...address, page })}
         />
@@ -346,19 +345,12 @@ function NoticeIcon({ kind }: { kind: string }) {
   return <InfoOutlined fontSize="small" color="info" />;
 }
 
-function JobItem({
-  job,
-  files,
-  origin,
-  target,
-  run,
-}: {
-  job: Job;
-  files: JobFile[];
-  origin: string;
-  target: number | null;
-  run: Run;
-}) {
+function isDefaultFilter(filters: readonly string[]): boolean {
+  return filters.length === 1 && filters[0] === 'active';
+}
+
+function JobItem({ job, origin, target, run }: { job: JobGroup; origin: string; target: number | null; run: Run }) {
+  const files = job.items;
   const act = (action: JobAction) => run(() => jobAction(job.id, action));
   const live = job.state === 'queued' || job.state === 'paused' || job.state === 'running';
   const state = JOB_STATES[job.state] ?? { label: job.state, color: 'default' as const };
@@ -370,6 +362,7 @@ function JobItem({
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography noWrap title={displayPath(job.folder)}>
               {displayPath(job.folder)}
+              {job.continued && ' (продолжение)'}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               «{job.preset}» · сделано {job.done} из {job.total ?? '…'} · освобождено {formatSize(job.saved_bytes)}

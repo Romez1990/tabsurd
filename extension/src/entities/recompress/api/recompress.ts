@@ -3,11 +3,10 @@ import { connectedClient, type LocalServiceSchemas, serviceErrorText } from '@/s
 /** Archive compression queue in the local service (tidy-reel/docs/local_service/local_service.md, section 7.5). */
 
 type S = LocalServiceSchemas;
-export type RecompressSnapshot = S['RecompressSnapshot'];
 export type RecompressQueue = S['RecompressQueueModel'];
+export type JobGroup = S['JobGroupModel'];
 export type Job = S['JobModel'];
 export type JobFile = S['JobFileModel'];
-export type JobFiles = S['JobFilesModel'];
 export type JobCheck = S['local_service__routes__recompress__CheckResponse'];
 export type FileCheck = S['FileCheckModel'];
 
@@ -47,7 +46,7 @@ export async function nextItem(
   kind: string,
   after: number | null,
   filters: readonly string[],
-): Promise<{ id: number; page: number } | null> {
+): Promise<{ id: number; index: number } | null> {
   return unwrap(
     await (await client()).GET('/api/recompress/items/next', {
       params: { query: { kind, after, filter: filters.join(',') } },

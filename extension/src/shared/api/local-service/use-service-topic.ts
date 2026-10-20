@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { connectToService, type ServiceConnection, type ServiceMessage, type ServiceTopics } from './realtime';
 
-type TopicName = 'downloads' | 'recompress' | 'subscriptions' | 'trash';
+/** Topics that send a snapshot whole; the queues send windows (`useQueueWindow`). */
+type TopicName = 'subscriptions' | 'trash';
 type Snapshot<T extends TopicName> = Extract<ServiceMessage, Record<T, unknown>>[T];
 
 /**

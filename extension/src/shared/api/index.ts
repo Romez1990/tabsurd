@@ -6,6 +6,7 @@ export {
   serviceOrigin,
 } from './local-service/client';
 export { connectedClient, serviceErrorText } from './local-service/connected';
+export type { QueueWindow } from './local-service/queue-window';
 export {
   connectToService,
   nextRetryDelay,
@@ -14,4 +15,5 @@ export {
   type ServiceMessage,
   type ServiceTopics,
 } from './local-service/realtime';
+export { useQueueWindow, type WindowParams } from './local-service/use-queue-window';
 export { useServiceTopic } from './local-service/use-service-topic';

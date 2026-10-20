@@ -30,7 +30,11 @@ export function startServiceEvents(onQueueChange: () => void): void {
       if (!online) void saveAttention(null);
     },
   );
-  connection.subscribe({ attention: true, downloads: { filter: ['active'], page: 0 }, subscriptions: true });
+  connection.subscribe({
+    attention: true,
+    downloads: { filter: ['active'], offset: 0, limit: 50 },
+    subscriptions: true,
+  });
 }
 
 async function onServiceMessage(message: ServiceMessage): Promise<void> {

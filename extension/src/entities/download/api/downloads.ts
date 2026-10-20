@@ -13,11 +13,9 @@ export type Check = S['local_service__schemas__downloads__CheckResponse'];
 export type ChannelCheck = S['ChannelCheckResponse'];
 export type Group = S['GroupModel'];
 export type Download = S['DownloadModel'];
-export type DownloadsSnapshot = S['DownloadsSnapshot'];
 export type DownloadQueue = S['DownloadQueueModel'];
-export type GroupSummary = S['GroupSummaryModel'];
+export type DownloadGroup = S['DownloadGroupModel'];
 export type DownloadItem = S['DownloadItemModel'];
-export type DownloadItems = S['DownloadItemsModel'];
 export type Filters = S['FiltersModel'];
 export type Subscription = S['SubscriptionModel'];
 export type ModelMatch = S['ModelMatchModel'];
@@ -185,12 +183,12 @@ export async function subscribe(
   return unwrap(await (await client()).POST('/api/subscriptions', { body }));
 }
 
-/** Next video with a message of `kind` (`decision`, `unread`, `errors`) after `after`, wrapping around. */
+/** Next video with a message of `kind` (`decision`, `unread`, `errors`) after `after`, wrapping around; `index` is its place among the videos of the filters. */
 export async function nextItem(
   kind: string,
   after: number | null,
   filters: readonly string[],
-): Promise<{ id: number; page: number } | null> {
+): Promise<{ id: number; index: number } | null> {
   return unwrap(
     await (await client()).GET('/api/downloads/items/next', {
       params: { query: { kind, after, filter: filters.join(',') } },
