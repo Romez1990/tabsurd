@@ -1449,7 +1449,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/StepsRequest'
+              $ref: '#/components/schemas/MoveRequest'
       responses:
         '204':
           description: Successful Response
@@ -1626,7 +1626,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/StepsRequest'
+              $ref: '#/components/schemas/MoveRequest'
       responses:
         '204':
           description: Successful Response
@@ -2676,10 +2676,8 @@ components:
             music_only: false
         preset_edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Preset Edits
         keep_original:
           type: boolean
           title: Keep Original
@@ -2924,10 +2922,8 @@ components:
           title: Title
         preset_edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Preset Edits
         music_only:
           type: boolean
           title: Music Only
@@ -3306,10 +3302,8 @@ components:
           title: Preset
         edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Edits
         mode:
           anyOf:
           - type: string
@@ -3393,10 +3387,8 @@ components:
           title: Preset
         edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Edits
         mode:
           anyOf:
           - type: string
@@ -3541,6 +3533,18 @@ components:
       - channel_url
       - name
       title: ModelRequest
+    MoveRequest:
+      properties:
+        after:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: After
+          description: The group or video to stand after; null - to the start
+      type: object
+      required:
+      - after
+      title: MoveRequest
     NewConnection:
       properties:
         profile_id:
@@ -3781,6 +3785,94 @@ components:
       - paused
       - stopped
       title: PlayerState
+    PresetFields:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+          description: Recompress at all (section 2.10)
+        crf:
+          type: integer
+          maximum: 48.0
+          minimum: 34.0
+          title: Crf
+          description: Quality, lower is better (section 2.1)
+        speed:
+          type: integer
+          maximum: 4.0
+          minimum: 0.0
+          title: Speed
+          description: SVT-AV1 preset, lower is slower (section 2.2)
+        grain:
+          type: integer
+          enum:
+          - 0
+          - 4
+          - 8
+          - 12
+          - 16
+          - 24
+          title: Grain
+          description: Film grain synthesis (section 2.3)
+        opus_kbps:
+          type: integer
+          enum:
+          - 128
+          - 96
+          - 64
+          - 48
+          - 40
+          - 32
+          - 24
+          title: Opus Kbps
+          description: Opus audio, kbit/s (section 2.4)
+        resolution:
+          type: integer
+          enum:
+          - 0
+          - 2160
+          - 1440
+          - 1080
+          - 720
+          - 540
+          - 480
+          - 360
+          title: Resolution
+          description: Short side limit; 0 is the original (section 2.5)
+        fps:
+          type: integer
+          enum:
+          - 0
+          - 60
+          - 30
+          - 24
+          title: Fps
+          description: FPS limit; 0 is the original (section 2.6)
+        trim_start:
+          type: string
+          title: Trim Start
+          description: Cut from the start (section 2.7)
+        trim_end:
+          type: string
+          title: Trim End
+          description: Cut from the end (section 2.7)
+        bitrate_threshold:
+          type: integer
+          minimum: 0.0
+          title: Bitrate Threshold
+          description: bit/s; a video below it is not recompressed (section 2.8)
+        normalize:
+          type: boolean
+          title: Normalize
+          description: Normalize the audio (section 2.9)
+        crop_borders:
+          type: boolean
+          title: Crop Borders
+          description: Crop still borders (section 2.11)
+      additionalProperties: false
+      type: object
+      title: PresetFields
+      description: 'The fields a preset sets (section 3): a field it does not set is absent.'
     PresetRequest:
       properties:
         name:
@@ -3796,9 +3888,7 @@ components:
           description: 'Site labels: web_links.md, section 4'
           default: []
         fields:
-          additionalProperties: true
-          type: object
-          title: Fields
+          $ref: '#/components/schemas/PresetFields'
           description: 'Only the fields the preset sets: recompress.md, section 3'
       type: object
       required:
@@ -3820,9 +3910,7 @@ components:
           description: 'Site labels: web_links.md, section 4'
           default: []
         fields:
-          additionalProperties: true
-          type: object
-          title: Fields
+          $ref: '#/components/schemas/PresetFields'
           description: 'Only the fields the preset sets: recompress.md, section 3'
         id:
           type: integer
@@ -4098,18 +4186,6 @@ components:
       - op
       - source
       title: SourceNode
-    StepsRequest:
-      properties:
-        steps:
-          type: integer
-          maximum: 1000.0
-          minimum: -1000.0
-          title: Steps
-          description: Minus is up
-      type: object
-      required:
-      - steps
-      title: StepsRequest
     SubfolderModel:
       properties:
         name:
@@ -4170,10 +4246,8 @@ components:
             music_only: false
         preset_edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Preset Edits
         only_new:
           type: boolean
           title: Only New
@@ -4224,10 +4298,8 @@ components:
           title: Filters
         preset_edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Preset Edits
         folder:
           type: string
           title: Folder
@@ -4298,10 +4370,8 @@ components:
           - type: 'null'
         preset_edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Preset Edits
         folder:
           anyOf:
           - type: string
@@ -4528,10 +4598,8 @@ components:
           title: Preset
         edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Edits
       type: object
       required:
       - folder
@@ -5092,10 +5160,8 @@ components:
           type: string
         edits:
           anyOf:
-          - additionalProperties: true
-            type: object
+          - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-          title: Edits
         mode:
           anyOf:
           - type: string

@@ -1244,10 +1244,7 @@ export interface components {
              *     }
              */
             filters: components["schemas"]["FiltersModel"];
-            /** Preset Edits */
-            preset_edits?: {
-                [key: string]: unknown;
-            } | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Keep Original
              * @description downloader.md, section 2.2
@@ -1411,10 +1408,7 @@ export interface components {
             folder: string;
             /** Title */
             title?: string | null;
-            /** Preset Edits */
-            preset_edits?: {
-                [key: string]: unknown;
-            } | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Music Only
              * @description downloader.md, section 8
@@ -1680,10 +1674,7 @@ export interface components {
             folder: string;
             /** Preset */
             preset: string;
-            /** Edits */
-            edits: {
-                [key: string]: unknown;
-            } | null;
+            edits: components["schemas"]["PresetFields"] | null;
             /** Mode */
             mode: string | null;
             /** State */
@@ -1720,10 +1711,7 @@ export interface components {
             folder: string;
             /** Preset */
             preset: string;
-            /** Edits */
-            edits?: {
-                [key: string]: unknown;
-            } | null;
+            edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Mode
              * @description Normalization mode
@@ -1820,6 +1808,14 @@ export interface components {
             channel_url: string;
             /** Name */
             name: string;
+        };
+        /** MoveRequest */
+        MoveRequest: {
+            /**
+             * After
+             * @description The group or video to stand after; null - to the start
+             */
+            after: number | null;
         };
         /** NewConnection */
         NewConnection: {
@@ -1975,6 +1971,76 @@ export interface components {
          * @enum {string}
          */
         PlayerState: "playing" | "paused" | "stopped";
+        /**
+         * PresetFields
+         * @description The fields a preset sets (section 3): a field it does not set is absent.
+         */
+        PresetFields: {
+            /**
+             * Enabled
+             * @description Recompress at all (section 2.10)
+             */
+            enabled?: boolean;
+            /**
+             * Crf
+             * @description Quality, lower is better (section 2.1)
+             */
+            crf?: number;
+            /**
+             * Speed
+             * @description SVT-AV1 preset, lower is slower (section 2.2)
+             */
+            speed?: number;
+            /**
+             * Grain
+             * @description Film grain synthesis (section 2.3)
+             * @enum {integer}
+             */
+            grain?: 0 | 4 | 8 | 12 | 16 | 24;
+            /**
+             * Opus Kbps
+             * @description Opus audio, kbit/s (section 2.4)
+             * @enum {integer}
+             */
+            opus_kbps?: 128 | 96 | 64 | 48 | 40 | 32 | 24;
+            /**
+             * Resolution
+             * @description Short side limit; 0 is the original (section 2.5)
+             * @enum {integer}
+             */
+            resolution?: 0 | 2160 | 1440 | 1080 | 720 | 540 | 480 | 360;
+            /**
+             * Fps
+             * @description FPS limit; 0 is the original (section 2.6)
+             * @enum {integer}
+             */
+            fps?: 0 | 60 | 30 | 24;
+            /**
+             * Trim Start
+             * @description Cut from the start (section 2.7)
+             */
+            trim_start?: string;
+            /**
+             * Trim End
+             * @description Cut from the end (section 2.7)
+             */
+            trim_end?: string;
+            /**
+             * Bitrate Threshold
+             * @description bit/s; a video below it is not recompressed (section 2.8)
+             */
+            bitrate_threshold?: number;
+            /**
+             * Normalize
+             * @description Normalize the audio (section 2.9)
+             */
+            normalize?: boolean;
+            /**
+             * Crop Borders
+             * @description Crop still borders (section 2.11)
+             */
+            crop_borders?: boolean;
+        };
         /** PresetRequest */
         PresetRequest: {
             /** Name */
@@ -1985,13 +2051,8 @@ export interface components {
              * @default []
              */
             sites: string[];
-            /**
-             * Fields
-             * @description Only the fields the preset sets: recompress.md, section 3
-             */
-            fields: {
-                [key: string]: unknown;
-            };
+            /** @description Only the fields the preset sets: recompress.md, section 3 */
+            fields: components["schemas"]["PresetFields"];
         };
         /** PresetResponse */
         PresetResponse: {
@@ -2003,13 +2064,8 @@ export interface components {
              * @default []
              */
             sites: string[];
-            /**
-             * Fields
-             * @description Only the fields the preset sets: recompress.md, section 3
-             */
-            fields: {
-                [key: string]: unknown;
-            };
+            /** @description Only the fields the preset sets: recompress.md, section 3 */
+            fields: components["schemas"]["PresetFields"];
             /** Id */
             id: number;
             /** Is Default */
@@ -2184,14 +2240,6 @@ export interface components {
              */
             source: "open" | "saved" | "archive" | "closed" | "snapshot";
         };
-        /** StepsRequest */
-        StepsRequest: {
-            /**
-             * Steps
-             * @description Minus is up
-             */
-            steps: number;
-        };
         /** SubfolderModel */
         SubfolderModel: {
             /** Name */
@@ -2232,10 +2280,7 @@ export interface components {
              *     }
              */
             filters: components["schemas"]["FiltersModel"];
-            /** Preset Edits */
-            preset_edits?: {
-                [key: string]: unknown;
-            } | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Only New
              * @description The videos on the channel now are skipped
@@ -2268,10 +2313,7 @@ export interface components {
             filters: {
                 [key: string]: unknown;
             };
-            /** Preset Edits */
-            preset_edits: {
-                [key: string]: unknown;
-            } | null;
+            preset_edits: components["schemas"]["PresetFields"] | null;
             /** Folder */
             folder: string;
             /** Paused */
@@ -2307,10 +2349,7 @@ export interface components {
         /** UpdateRequest */
         UpdateRequest: {
             filters?: components["schemas"]["FiltersModel"] | null;
-            /** Preset Edits */
-            preset_edits?: {
-                [key: string]: unknown;
-            } | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
             /** Folder */
             folder?: string | null;
             /** Paused */
@@ -2418,10 +2457,7 @@ export interface components {
             folder: string;
             /** Preset */
             preset: string;
-            /** Edits */
-            edits?: {
-                [key: string]: unknown;
-            } | null;
+            edits?: components["schemas"]["PresetFields"] | null;
         };
         /** CheckResponse */
         local_service__routes__recompress__CheckResponse: {
@@ -2791,10 +2827,7 @@ export interface components {
             folder: string;
             /** Preset */
             preset: string;
-            /** Edits */
-            edits: {
-                [key: string]: unknown;
-            } | null;
+            edits: components["schemas"]["PresetFields"] | null;
             /** Mode */
             mode: string | null;
             /** State */
@@ -5327,7 +5360,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StepsRequest"];
+                "application/json": components["schemas"]["MoveRequest"];
             };
         };
         responses: {
@@ -5567,7 +5600,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StepsRequest"];
+                "application/json": components["schemas"]["MoveRequest"];
             };
         };
         responses: {
