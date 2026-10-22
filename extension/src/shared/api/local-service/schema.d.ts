@@ -1813,9 +1813,9 @@ export interface components {
         MoveRequest: {
             /**
              * After
-             * @description The group or video to stand after; null - to the start
+             * @description The group or video to stand after; null - to the start, "end" - to the end
              */
-            after: number | null;
+            after: number | "end" | null;
         };
         /** NewConnection */
         NewConnection: {
@@ -2919,10 +2919,8 @@ export interface components {
         QueueTopic: {
             /**
              * Filter
-             * @description active, decision, unread, errors, done
-             * @default [
-             *       "active"
-             *     ]
+             * @description active, decision, unread, errors, done; none - everything
+             * @default []
              */
             filter: string[];
             /**

@@ -554,7 +554,7 @@ paths:
         required: false
         schema:
           type: string
-          default: active
+          default: ''
           title: Filter
       responses:
         '200':
@@ -1333,7 +1333,7 @@ paths:
         required: false
         schema:
           type: string
-          default: active
+          default: ''
           title: Filter
       responses:
         '200':
@@ -3538,9 +3538,11 @@ components:
         after:
           anyOf:
           - type: integer
+          - type: string
+            const: end
           - type: 'null'
           title: After
-          description: The group or video to stand after; null - to the start
+          description: The group or video to stand after; null - to the start, "end" - to the end
       type: object
       required:
       - after
@@ -5320,9 +5322,8 @@ components:
     QueueTopic:
       properties:
         filter:
-          default:
-          - active
-          description: active, decision, unread, errors, done
+          default: []
+          description: active, decision, unread, errors, done; none - everything
           items:
             type: string
           title: Filter
