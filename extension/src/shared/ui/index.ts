@@ -4,6 +4,7 @@ export { KeepLockButton } from './KeepLockButton';
 export { LIST_ITEM_ATTRIBUTE, ListPanel } from './ListPanel';
 export { usePaging } from './Paging';
 export { SMART_SEARCH_HINT, SMART_TIME_HINT, SmartHint } from './SmartHint';
+export { DragHandle, type DragHandleProps, SortableItem, SortableList, type SortableMove } from './Sortable';
 export { Thumbnail } from './Thumbnail';
 export { theme } from './theme';
 export { type ListPrefs, useListPrefs } from './use-list-prefs';

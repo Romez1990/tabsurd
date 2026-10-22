@@ -1,5 +1,4 @@
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
@@ -49,7 +48,7 @@ import { useSiteIcons } from '@/features/fetch-favicons';
 import { openSaved } from '@/features/restore-windows';
 import { useSiteAccess } from '@/shared/browser';
 import { errorText, formatDateTime, hostOf, mostCommonHostUrl } from '@/shared/lib';
-import { Favicon, groupColor, usePaging } from '@/shared/ui';
+import { DragHandle, Favicon, groupColor, SortableItem, SortableList, usePaging } from '@/shared/ui';
 
 /** Site icons loaded by the extension, for sites missing from the Chrome icon cache. */
 const SiteIconsContext = createContext<ReadonlyMap<string, string>>(new Map());
@@ -312,8 +311,6 @@ function SavedAccordion({
   onEdit: (next: SavedItem | undefined) => void;
 }) {
   const group = item.kind === 'group' ? item.window.groups[0] : undefined;
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [overIndex, setOverIndex] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(opened);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -379,90 +376,72 @@ function SavedAccordion({
       </AccordionSummary>
       <AccordionDetails sx={{ py: 0.5 }}>
         <ExpandedLoader item={item} />
-        <List dense disablePadding>
-          {item.window.tabs.map((t, i) => {
-            const highlighted = highlightKey !== undefined && pageKey(t.url) === highlightKey;
-            return (
-              <ListItem
+        {/* Tabs have no id and an address may repeat: a tab is known by its place, from 1. */}
+        <SortableList
+          ids={item.window.tabs.map((_, i) => i + 1)}
+          onMove={({ from, to }) => onEdit(moveSavedTab(item, from, to))}
+        >
+          <List dense disablePadding component="div">
+            {item.window.tabs.map((t, i) => {
+              const highlighted = highlightKey !== undefined && pageKey(t.url) === highlightKey;
+              return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: tabs have no id and an address may repeat; rows keep no state of their own
-                key={`${i}-${t.url}`}
-                // The tab arrived at from the banner is highlighted and scrolled to the middle of the screen.
-                ref={
-                  highlighted
-                    ? (el: HTMLLIElement | null) => el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-                    : undefined
-                }
-                disableGutters
-                draggable
-                onDragStart={(e) => {
-                  setDragIndex(i);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-                onDragOver={(e) => {
-                  if (dragIndex === null) return;
-                  e.preventDefault();
-                  setOverIndex(i);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (dragIndex !== null && dragIndex !== i) onEdit(moveSavedTab(item, dragIndex, i));
-                  setDragIndex(null);
-                  setOverIndex(null);
-                }}
-                onDragEnd={() => {
-                  setDragIndex(null);
-                  setOverIndex(null);
-                }}
-                secondaryAction={
-                  <Tooltip title="Удалить вкладку">
-                    <IconButton
-                      edge="end"
-                      size="small"
-                      sx={{ p: 0.25 }}
-                      onClick={() => onEdit(removeSavedTab(item, i))}
+                <SortableItem key={`${i}-${t.url}`} id={i + 1}>
+                  {(handle) => (
+                    <ListItem
+                      component="div"
+                      // The tab arrived at from the banner is highlighted and scrolled to the middle of the screen.
+                      ref={
+                        highlighted
+                          ? (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+                          : undefined
+                      }
+                      disableGutters
+                      secondaryAction={
+                        <Tooltip title="Удалить вкладку">
+                          <IconButton
+                            edge="end"
+                            size="small"
+                            sx={{ p: 0.25 }}
+                            onClick={() => onEdit(removeSavedTab(item, i))}
+                          >
+                            <DeleteOutlineIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      }
+                      sx={{ py: 0, pr: 5 }}
                     >
-                      <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                }
-                sx={{
-                  opacity: dragIndex === i ? 0.4 : 1,
-                  borderTop: 2,
-                  borderColor: overIndex === i && dragIndex !== null && dragIndex > i ? 'primary.main' : 'transparent',
-                  borderBottom: 2,
-                  borderBottomColor:
-                    overIndex === i && dragIndex !== null && dragIndex < i ? 'primary.main' : 'transparent',
-                  py: 0,
-                  pr: 5,
-                }}
-              >
-                {/* The whole row is a link: a click opens it in a new tab, the middle button in a background one. */}
-                <ListItemButton
-                  component="a"
-                  href={t.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  draggable={false}
-                  dense
-                  selected={highlighted}
-                  sx={{ borderRadius: 1, py: 0 }}
-                >
-                  <DragIndicatorIcon fontSize="small" sx={{ color: 'text.disabled', cursor: 'grab', mr: 1 }} />
-                  <Box sx={{ mr: 1.5 }}>
-                    <SiteIcon url={t.url} />
-                  </Box>
-                  <TabStatus url={t.url} />
-                  <ListItemText
-                    primary={t.title || t.url}
-                    secondary={t.url}
-                    sx={{ my: 0 }}
-                    slotProps={{ primary: { noWrap: true, color: 'primary' }, secondary: { noWrap: true } }}
-                  />
-                </ListItemButton>
-              </ListItem>
-            );
-          })}
-        </List>
+                      <Box sx={{ mr: 1 }}>
+                        <DragHandle handle={handle} />
+                      </Box>
+                      {/* The whole row is a link: a click opens it in a new tab, the middle button in a background one. */}
+                      <ListItemButton
+                        component="a"
+                        href={t.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        dense
+                        selected={highlighted}
+                        sx={{ borderRadius: 1, py: 0 }}
+                      >
+                        <Box sx={{ mr: 1.5 }}>
+                          <SiteIcon url={t.url} />
+                        </Box>
+                        <TabStatus url={t.url} />
+                        <ListItemText
+                          primary={t.title || t.url}
+                          secondary={t.url}
+                          sx={{ my: 0 }}
+                          slotProps={{ primary: { noWrap: true, color: 'primary' }, secondary: { noWrap: true } }}
+                        />
+                      </ListItemButton>
+                    </ListItem>
+                  )}
+                </SortableItem>
+              );
+            })}
+          </List>
+        </SortableList>
       </AccordionDetails>
     </Accordion>
   );

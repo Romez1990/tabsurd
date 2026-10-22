@@ -1,4 +1,3 @@
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import OpenInBrowserIcon from '@mui/icons-material/OpenInBrowser';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -18,7 +17,15 @@ import { SaveCloseButton } from '@/features/save-close';
 import { browser } from '@/shared/browser';
 import { type Settings, updateSettings, useSettings } from '@/shared/config';
 import { errorText } from '@/shared/lib';
-import { groupColor, KeepLockButton } from '@/shared/ui';
+import {
+  DragHandle,
+  type DragHandleProps,
+  groupColor,
+  KeepLockButton,
+  SortableItem,
+  SortableList,
+  type SortableMove,
+} from '@/shared/ui';
 
 /**
  * "Windows" (docs/extension/pages/windows.md, section 1): window names, order by dragging (windows are recreated
@@ -27,7 +34,6 @@ import { groupColor, KeepLockButton } from '@/shared/ui';
 export function WindowsPage() {
   const { windows, uids, reload } = useWindows();
   const settings = useSettings();
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The new order (window ids) until it is applied. Windows closed meanwhile drop out, new ones go to the end.
@@ -37,11 +43,9 @@ export function WindowsPage() {
     : windows;
   const changed = draft !== null && shown.some((w, i) => w.id !== windows[i]?.id);
 
-  function drop(to: number) {
-    setDragIndex(null);
-    if (dragIndex === null || dragIndex === to) return;
+  function move({ from, to }: SortableMove<number>) {
     const next = shown.map((w) => w.id);
-    const [moved] = next.splice(dragIndex, 1);
+    const [moved] = next.splice(from, 1);
     if (moved === undefined) return;
     next.splice(to, 0, moved);
     setDraft(next);
@@ -69,20 +73,17 @@ export function WindowsPage() {
       </Typography>
       {busy && <LinearProgress />}
       {error && <Alert severity="error">{error}</Alert>}
-      <Stack spacing={1}>
-        {shown.map((w, i) => (
-          <Box
-            key={w.id}
-            draggable={!busy}
-            onDragStart={() => setDragIndex(i)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => void drop(i)}
-            sx={{ opacity: dragIndex === i ? 0.5 : 1 }}
-          >
-            <WindowCard window={w} uid={uids.get(w.id)} settings={settings} onChanged={reload} />
-          </Box>
-        ))}
-      </Stack>
+      <SortableList ids={shown.map((w) => w.id)} disabled={busy} onMove={move}>
+        <Stack spacing={1}>
+          {shown.map((w) => (
+            <SortableItem key={w.id} id={w.id}>
+              {(handle) => (
+                <WindowCard window={w} uid={uids.get(w.id)} settings={settings} handle={handle} onChanged={reload} />
+              )}
+            </SortableItem>
+          ))}
+        </Stack>
+      </SortableList>
       {changed && (
         // Panel over the page at the bottom: windows are not touched until "Apply" is pressed.
         <Paper
@@ -116,11 +117,13 @@ function WindowCard({
   window,
   uid,
   settings,
+  handle,
   onChanged,
 }: {
   window: BrowserWindow;
   uid: string | undefined;
   settings: Settings | undefined;
+  handle: DragHandleProps;
   onChanged: () => void;
 }) {
   const first = window.tabs[0];
@@ -144,7 +147,7 @@ function WindowCard({
   return (
     <Paper variant="outlined" sx={{ p: 1.5, borderColor: window.focused ? 'primary.main' : undefined }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <DragIndicatorIcon sx={{ color: 'text.disabled', cursor: 'grab' }} />
+        <DragHandle handle={handle} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <TextField
             key={name}
