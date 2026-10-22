@@ -3,6 +3,9 @@ import {
   type GroupAction,
   type ItemAction,
   type LocalServiceSchemas,
+  moveQueueGroup,
+  moveQueueItem,
+  type QueueAfter,
   queueGroupAction,
   queueItemAction,
   serviceErrorText,
@@ -85,4 +88,12 @@ export function groupAction(id: number, action: GroupAction): Promise<void> {
 /** A file of a job is an item of the queue: the same actions as for a video of the download queue. */
 export function itemAction(id: number, action: ItemAction): Promise<void> {
   return queueItemAction('recompress', id, action);
+}
+
+export function moveGroup(id: number, after: QueueAfter): Promise<void> {
+  return moveQueueGroup('recompress', id, after);
+}
+
+export function moveItem(id: number, after: QueueAfter): Promise<void> {
+  return moveQueueItem('recompress', id, after);
 }

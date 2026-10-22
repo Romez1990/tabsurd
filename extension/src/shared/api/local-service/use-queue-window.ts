@@ -23,12 +23,18 @@ export interface WindowParams {
  * A page's own connection with one queue topic (docs/extension/queues.md, section 6): a snapshot of the window, then
  * diffs. Every subscription has its own number, messages of the old ones are dropped; a diff out of order means a new
  * subscription. Messages come only while the tab is visible: a hidden tab unsubscribes, a selected one subscribes
- * again and gets a fresh snapshot at once.
+ * again and gets a fresh snapshot at once. While `hold` is on (an item is dragged), the messages are applied but the
+ * screen keeps the old window, so the rows under the pointer do not move; the screen catches up when it is off.
  */
 export function useQueueWindow<N extends QueueName>(
   name: N,
   params: WindowParams,
-): { window: QueueWindow<Windows[N]['queue'], Windows[N]['group']> | null; online: boolean; error: string } {
+): {
+  window: QueueWindow<Windows[N]['queue'], Windows[N]['group']> | null;
+  online: boolean;
+  error: string;
+  hold: (held: boolean) => void;
+} {
   type Window = QueueWindow<Windows[N]['queue'], Windows[N]['group']>;
   const [window, setWindow] = useState<Window | null>(null);
   const [online, setOnline] = useState(true);
@@ -37,6 +43,7 @@ export function useQueueWindow<N extends QueueName>(
   const wanted = useRef<WindowParams>(params);
   const subscription = useRef(0);
   const state = useRef<Window | null>(null);
+  const held = useRef(false);
   const key = JSON.stringify(params);
 
   /** A new subscription: the old window is kept on screen until the snapshot of the new one comes. */
@@ -62,7 +69,7 @@ export function useQueueWindow<N extends QueueName>(
         if (applied === 'resubscribe') return subscribe();
         if (applied === null) return;
         state.current = applied;
-        setWindow(applied);
+        if (!held.current) setWindow(applied);
         setError('');
       } else if ('error' in message) setError((message as Extract<ServiceMessage, { error: string }>).error);
     }, setOnline);
@@ -80,5 +87,10 @@ export function useQueueWindow<N extends QueueName>(
     subscribe();
   }, [key]);
 
-  return { window, online, error };
+  const hold = (on: boolean) => {
+    held.current = on;
+    if (!on && state.current) setWindow(state.current);
+  };
+
+  return { window, online, error, hold };
 }

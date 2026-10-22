@@ -31,6 +31,8 @@ export {
   type ModelMatch,
   messageAction,
   modelFolders,
+  moveGroup,
+  moveItem,
   nextItem,
   pauseQueue,
   pickFolder,

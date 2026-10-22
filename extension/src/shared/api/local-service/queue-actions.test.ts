@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localServiceClient } from './client';
-import { queueGroupAction, queueItemAction, setQueuePause } from './queue-actions';
+import { moveQueueGroup, moveQueueItem, queueGroupAction, queueItemAction, setQueuePause } from './queue-actions';
 
 vi.mock('./connected', () => ({
   connectedClient: async () => localServiceClient(8123, 'key'),
@@ -28,9 +28,10 @@ describe('actions on both queues', () => {
     await queueGroupAction(queue, 4, 'resume');
     await queueGroupAction(queue, 4, 'cancel');
     await queueGroupAction(queue, 4, 'delete');
-    await queueGroupAction(queue, 4, 'up');
+    await moveQueueGroup(queue, 4, null);
     await queueItemAction(queue, 9, 'pause');
-    await queueItemAction(queue, 9, 'down');
+    await moveQueueItem(queue, 9, 7);
+    await moveQueueItem(queue, 9, 'end');
     await queueItemAction(queue, 9, 'cancel');
     await queueItemAction(queue, 9, 'retry');
     await queueItemAction(queue, 9, 'skip');
@@ -40,9 +41,10 @@ describe('actions on both queues', () => {
       `POST /api/${queue}/groups/4/pause {"paused":false}`,
       `POST /api/${queue}/groups/4/cancel`,
       `DELETE /api/${queue}/groups/4`,
-      `POST /api/${queue}/groups/4/move {"steps":-1}`,
+      `POST /api/${queue}/groups/4/move {"after":null}`,
       `POST /api/${queue}/items/9/pause {"paused":true}`,
-      `POST /api/${queue}/items/9/move {"steps":1}`,
+      `POST /api/${queue}/items/9/move {"after":7}`,
+      `POST /api/${queue}/items/9/move {"after":"end"}`,
       `POST /api/${queue}/items/9/cancel`,
       `POST /api/${queue}/items/9/retry`,
       `POST /api/${queue}/items/9/skip`,

@@ -9,6 +9,9 @@ export { connectedClient, serviceErrorText } from './local-service/connected';
 export {
   type GroupAction,
   type ItemAction,
+  moveQueueGroup,
+  moveQueueItem,
+  type QueueAfter,
   type QueueName,
   queueGroupAction,
   queueItemAction,

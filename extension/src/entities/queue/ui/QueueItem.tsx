@@ -1,5 +1,3 @@
-import ArrowDownward from '@mui/icons-material/ArrowDownward';
-import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined';
 import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
 import PlayCircleOutlined from '@mui/icons-material/PlayCircleOutlined';
@@ -22,6 +20,7 @@ import type { ListView } from '@/shared/config';
 import { LIST_ITEM_ATTRIBUTE, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
 import { MessageKindIcon, MessageLine, type QueueMessage } from './MessageLine';
+import { MoveMenuItems, type QueueMove } from './QueueMoveMenu';
 import { queueRowSx } from './queue-row-sx';
 
 /**
@@ -74,6 +73,10 @@ export interface QueueItemProps {
   decisions?: ReactNode | undefined;
   /** Buttons of the case of one message. */
   messageActions?: ((message: QueueMessage) => ReactNode) | undefined;
+  /** The handle ⋮⋮ (docs/extension/queues.md, section 9): on the left of a row, in the corner of a card. */
+  handle?: ReactNode | undefined;
+  /** «В начало…» and «В конец…» in the menu. */
+  move?: QueueMove | undefined;
 }
 
 /** One item of a queue in the view «Строки» or «Сетка», with the menu on the right button. */
@@ -90,7 +93,13 @@ export function QueueItem(props: QueueItemProps) {
       {...{ [LIST_ITEM_ATTRIBUTE]: `queue-${item.id}` }}
     >
       {props.view === 'grid' ? <QueueCard {...props} /> : <QueueRow {...props} />}
-      <QueueItemMenu item={item} position={menu} onClose={() => setMenu(null)} onAction={props.onAction} />
+      <QueueItemMenu
+        item={item}
+        position={menu}
+        move={props.move}
+        onClose={() => setMenu(null)}
+        onAction={props.onAction}
+      />
     </Box>
   );
 }
@@ -105,7 +114,7 @@ export function QueueItems({ view, cardSize, children }: { view: ListView; cardS
   );
 }
 
-function QueueRow({ item, target, onAction, onRead, decisions, messageActions }: QueueItemProps) {
+function QueueRow({ item, target, onAction, onRead, decisions, messageActions, handle }: QueueItemProps) {
   const play = item.open;
   return (
     <Box
@@ -122,14 +131,7 @@ function QueueRow({ item, target, onAction, onRead, decisions, messageActions }:
         onClick={play}
         sx={{ alignItems: 'center', cursor: play ? 'pointer' : undefined }}
       >
-        <Stack onClick={(e) => e.stopPropagation()}>
-          <IconButton size="small" sx={{ p: 0 }} aria-label="Выше" onClick={() => onAction('up')}>
-            <ArrowUpward sx={{ fontSize: 14 }} />
-          </IconButton>
-          <IconButton size="small" sx={{ p: 0 }} aria-label="Ниже" onClick={() => onAction('down')}>
-            <ArrowDownward sx={{ fontSize: 14 }} />
-          </IconButton>
-        </Stack>
+        {handle}
         <Thumbnail url={item.thumbnailUrl} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap title={item.title}>
@@ -188,7 +190,7 @@ function QueueRow({ item, target, onAction, onRead, decisions, messageActions }:
   );
 }
 
-function QueueCard({ item, target, onAction, onRead, decisions, messageActions }: QueueItemProps) {
+function QueueCard({ item, target, onAction, onRead, decisions, messageActions, handle }: QueueItemProps) {
   return (
     <Box
       onClick={item.open}
@@ -206,6 +208,11 @@ function QueueCard({ item, target, onAction, onRead, decisions, messageActions }
     >
       <Box sx={{ position: 'relative' }}>
         <Thumbnail url={item.thumbnailUrl} fluid />
+        {handle && (
+          <Box sx={{ position: 'absolute', top: 4, left: 4, bgcolor: 'background.paper', borderRadius: 1 }}>
+            {handle}
+          </Box>
+        )}
         <MessageBadge
           messages={item.messages}
           onRead={onRead}
@@ -298,11 +305,13 @@ function MessageBadge({
 function QueueItemMenu({
   item,
   position,
+  move,
   onClose,
   onAction,
 }: {
   item: QueueItemView;
   position: { x: number; y: number } | null;
+  move: QueueMove | undefined;
   onClose: () => void;
   onAction: (action: ItemAction) => void;
 }) {
@@ -346,6 +355,8 @@ function QueueItemMenu({
       {(item.canRetry || item.canSkip) && <Divider />}
       {item.canRetry && <MenuItem onClick={act('retry')}>Повторить</MenuItem>}
       {item.canSkip && <MenuItem onClick={act('skip')}>Пропустить</MenuItem>}
+      {move && <Divider />}
+      {move && <MoveMenuItems move={move} onClose={onClose} />}
     </Menu>
   );
 }

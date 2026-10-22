@@ -4,6 +4,9 @@ import {
   type ItemAction,
   type LocalServiceClient,
   type LocalServiceSchemas,
+  moveQueueGroup,
+  moveQueueItem,
+  type QueueAfter,
   queueGroupAction,
   queueItemAction,
   serviceErrorText,
@@ -237,6 +240,14 @@ export async function sendSiteCookies(url: string): Promise<void> {
 
 export function groupAction(id: number, action: GroupAction): Promise<void> {
   return queueGroupAction('downloads', id, action);
+}
+
+export function moveGroup(id: number, after: QueueAfter): Promise<void> {
+  return moveQueueGroup('downloads', id, after);
+}
+
+export function moveItem(id: number, after: QueueAfter): Promise<void> {
+  return moveQueueItem('downloads', id, after);
 }
 
 export async function downloadAction(id: number, action: DownloadAction): Promise<void> {

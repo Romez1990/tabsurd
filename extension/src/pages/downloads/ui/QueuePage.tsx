@@ -1,16 +1,13 @@
-import ArrowDownward from '@mui/icons-material/ArrowDownward';
-import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   type DownloadAction,
   type DownloadGroup,
@@ -20,23 +17,31 @@ import {
   type GroupAction,
   groupAction,
   messageAction,
+  moveGroup,
+  moveItem,
   nextItem,
   pauseQueue,
   readMessage,
 } from '@/entities/download';
 import {
   type CounterKind,
+  dropMoves,
+  MOVE_HINT,
   QueueCounters,
   QueueFilters,
   QueueFooter,
+  QueueGroupMenu,
   QueueItem,
   QueueItems,
   type QueueMessage,
+  type QueueMove,
+  type QueueMoving,
   QueuePanel,
   queueColor,
   queueRowSx,
   readyShare,
   remainingText,
+  sendMoves,
   useQueueAddress,
   useQueueSlice,
   useScrollTarget,
@@ -44,6 +49,7 @@ import {
 import { useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
 import { errorText } from '@/shared/lib';
+import { DragHandle, SortableItem, SortableList } from '@/shared/ui';
 import { COMPRESSED, videoView } from '../model/video-view';
 
 type Run = (action: () => Promise<void>) => void;
@@ -56,7 +62,7 @@ type Run = (action: () => Promise<void>) => void;
 export function QueuePage() {
   const [address, setAddress] = useQueueAddress('downloads');
   const slice = useQueueSlice(address, setAddress);
-  const { window, online, error } = useQueueWindow('downloads', {
+  const { window, online, error, hold } = useQueueWindow('downloads', {
     filters: address.filters,
     offset: slice.offset,
     limit: slice.limit,
@@ -70,6 +76,8 @@ export function QueuePage() {
   const { view, cardSize } = slice.prefs;
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
+  const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
+  const groupIds = groups.map((group) => group.id);
 
   /** Counter click: the page with the next such video under the current filters, wrapping around; the filter does not change. */
   const jump = (kind: CounterKind) =>
@@ -106,9 +114,29 @@ export function QueuePage() {
             : 'По этим фильтрам видео нет.'}
         </Typography>
       )}
-      {groups.map((group) => (
-        <GroupItem key={group.id} group={group} target={target} run={run} view={view} cardSize={cardSize} />
-      ))}
+      <SortableList
+        ids={groupIds}
+        disabled={!moving.canMove}
+        onDragging={hold}
+        onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, slice.offset > 0)))}
+      >
+        <Stack spacing={1}>
+          {groups.map((group) => (
+            <SortableItem key={group.id} id={group.id}>
+              {(handle) => (
+                <GroupItem
+                  group={group}
+                  target={target}
+                  moving={moving}
+                  handle={<DragHandle handle={handle} hint={moving.canMove ? undefined : MOVE_HINT} />}
+                  view={view}
+                  cardSize={cardSize}
+                />
+              )}
+            </SortableItem>
+          ))}
+        </Stack>
+      </SortableList>
       {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
     </Stack>
   );
@@ -117,18 +145,42 @@ export function QueuePage() {
 interface GroupItemProps {
   group: DownloadGroup;
   target: number | null;
-  run: Run;
+  moving: QueueMoving;
+  handle: ReactNode;
   view: ListView;
   cardSize: number;
 }
 
-function GroupItem({ group, target, run, view, cardSize }: GroupItemProps) {
+function GroupItem({ group, target, moving, handle, view, cardSize }: GroupItemProps) {
+  const { run, canMove, hold } = moving;
   const items = group.items;
+  const itemIds = items.map((d) => d.id);
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
-  // A group of one video looks like a plain row (tidy-reel/docs/downloader.md, section 2.1).
+  const groupMove: QueueMove = {
+    within: 'queue',
+    disabled: !canMove,
+    toStart: () => run(() => sendMoves(moveGroup, [[group.id, null]])),
+    toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
+  };
+  const itemMove = (id: number): QueueMove => ({
+    within: 'group',
+    disabled: !canMove,
+    toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
+    toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
+  });
+  // A group of one video looks like a plain row (tidy-reel/docs/downloader.md, section 2.1): it moves as the group.
   if (group.kind === 'video' && group.videos === 1 && items.length === 1) {
-    const only = <VideoItem download={items[0]!} target={target === items[0]!.id} run={run} view={view} />;
+    const only = (
+      <VideoItem
+        download={items[0]!}
+        target={target === items[0]!.id}
+        run={run}
+        view={view}
+        handle={handle}
+        move={groupMove}
+      />
+    );
     return view === 'grid' ? (
       <QueueItems view={view} cardSize={cardSize}>
         {only}
@@ -138,54 +190,66 @@ function GroupItem({ group, target, run, view, cardSize }: GroupItemProps) {
     );
   }
   return (
-    <Accordion disableGutters variant="outlined" defaultExpanded>
-      {/* The bar of the group is the share of the finished videos (docs/extension/queues.md, section 7). */}
-      <AccordionSummary sx={queueRowSx(queueColor(group.state), readyShare(group.finished, group.videos))}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap>
-              {group.title}
-              {group.continued && ' (продолжение)'}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {remainingText(group.remaining, 'video')} · сделано {group.finished} из {group.videos}
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
-            <Tooltip title="Выше">
-              <IconButton size="small" onClick={() => act('up')}>
-                <ArrowUpward fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Ниже">
-              <IconButton size="small" onClick={() => act('down')}>
-                <ArrowDownward fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            {live && (
-              <Button size="small" onClick={() => act(group.paused ? 'resume' : 'pause')}>
-                {group.paused ? 'Продолжить' : 'Пауза'}
+    <QueueGroupMenu move={groupMove}>
+      <Accordion disableGutters variant="outlined" defaultExpanded>
+        {/* The bar of the group is the share of the finished videos (docs/extension/queues.md, section 7). */}
+        <AccordionSummary sx={queueRowSx(queueColor(group.state), readyShare(group.finished, group.videos))}>
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
+            {handle}
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography noWrap>
+                {group.title}
+                {group.continued && ' (продолжение)'}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {remainingText(group.remaining, 'video')} · сделано {group.finished} из {group.videos}
+              </Typography>
+            </Box>
+            <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
+              {live && (
+                <Button size="small" onClick={() => act(group.paused ? 'resume' : 'pause')}>
+                  {group.paused ? 'Продолжить' : 'Пауза'}
+                </Button>
+              )}
+              {live && (
+                <Button size="small" color="warning" onClick={() => act('cancel')}>
+                  Отменить
+                </Button>
+              )}
+              <Button size="small" color="inherit" onClick={() => act('delete')}>
+                В корзину
               </Button>
-            )}
-            {live && (
-              <Button size="small" color="warning" onClick={() => act('cancel')}>
-                Отменить
-              </Button>
-            )}
-            <Button size="small" color="inherit" onClick={() => act('delete')}>
-              В корзину
-            </Button>
+            </Stack>
           </Stack>
-        </Stack>
-      </AccordionSummary>
-      <AccordionDetails>
-        <QueueItems view={view} cardSize={cardSize}>
-          {items.map((d) => (
-            <VideoItem key={d.id} download={d} target={target === d.id} run={run} view={view} />
-          ))}
-        </QueueItems>
-      </AccordionDetails>
-    </Accordion>
+        </AccordionSummary>
+        <AccordionDetails>
+          <SortableList
+            ids={itemIds}
+            layout={view === 'grid' ? 'grid' : 'list'}
+            disabled={!canMove}
+            onDragging={hold}
+            onMove={(drop) => run(() => sendMoves(moveItem, dropMoves(drop, itemIds, group.continued)))}
+          >
+            <QueueItems view={view} cardSize={cardSize}>
+              {items.map((d) => (
+                <SortableItem key={d.id} id={d.id}>
+                  {(itemHandle) => (
+                    <VideoItem
+                      download={d}
+                      target={target === d.id}
+                      run={run}
+                      view={view}
+                      handle={<DragHandle handle={itemHandle} hint={canMove ? undefined : MOVE_HINT} />}
+                      move={itemMove(d.id)}
+                    />
+                  )}
+                </SortableItem>
+              ))}
+            </QueueItems>
+          </SortableList>
+        </AccordionDetails>
+      </Accordion>
+    </QueueGroupMenu>
   );
 }
 
@@ -194,11 +258,15 @@ function VideoItem({
   target,
   run,
   view,
+  handle,
+  move,
 }: {
   download: DownloadItem;
   target: boolean;
   run: Run;
   view: ListView;
+  handle: ReactNode;
+  move: QueueMove;
 }) {
   const act = (action: DownloadAction) => run(() => downloadAction(download.id, action));
   return (
@@ -206,6 +274,8 @@ function VideoItem({
       item={videoView(download, () => act('open'))}
       view={view}
       target={target}
+      handle={handle}
+      move={move}
       onAction={act}
       onRead={(id) => run(() => readMessage(id))}
       decisions={

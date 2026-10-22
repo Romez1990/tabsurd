@@ -10,6 +10,8 @@ export {
   type JobCheck,
   type JobFile,
   type JobGroup,
+  moveGroup,
+  moveItem,
   nextItem,
   pauseQueue,
   type RecompressQueue,

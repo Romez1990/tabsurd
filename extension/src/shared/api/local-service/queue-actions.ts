@@ -1,4 +1,5 @@
 import { connectedClient, serviceErrorText } from './connected';
+import type { components } from './schema';
 
 /**
  * Actions on a queue, its groups and items: the same for the download and the recompress queue
@@ -7,10 +8,13 @@ import { connectedClient, serviceErrorText } from './connected';
 
 export type QueueName = 'downloads' | 'recompress';
 
-export type GroupAction = 'pause' | 'resume' | 'cancel' | 'delete' | 'up' | 'down';
+export type GroupAction = 'pause' | 'resume' | 'cancel' | 'delete';
+
+/** Where a moved group or item stands: after the one with this id, first (null) or last (`end`). */
+export type QueueAfter = components['schemas']['MoveRequest']['after'];
 
 /** `show-original` is for the download queue only: the temporarily kept original. */
-export type ItemAction = 'pause' | 'resume' | 'cancel' | 'retry' | 'skip' | 'show' | 'show-original' | 'up' | 'down';
+export type ItemAction = 'pause' | 'resume' | 'cancel' | 'retry' | 'skip' | 'show' | 'show-original';
 
 /** Pause the whole queue or go on. */
 export async function setQueuePause(queue: QueueName, paused: boolean): Promise<void> {
@@ -23,8 +27,19 @@ export async function queueGroupAction(queue: QueueName, id: number, action: Gro
   if (action === 'pause' || action === 'resume')
     return done(await c.POST('/api/{queue}/groups/{group_id}/pause', { params, body: { paused: action === 'pause' } }));
   if (action === 'cancel') return done(await c.POST('/api/{queue}/groups/{group_id}/cancel', { params }));
-  if (action === 'delete') return done(await c.DELETE('/api/{queue}/groups/{group_id}', { params }));
-  done(await c.POST('/api/{queue}/groups/{group_id}/move', { params, body: { steps: action === 'up' ? -1 : 1 } }));
+  done(await c.DELETE('/api/{queue}/groups/{group_id}', { params }));
+}
+
+/** Puts a group after another one (docs/extension/queues.md, section 9); the subscribers get a snapshot. */
+export async function moveQueueGroup(queue: QueueName, id: number, after: QueueAfter): Promise<void> {
+  const params = { path: { queue, group_id: id } };
+  done(await (await client()).POST('/api/{queue}/groups/{group_id}/move', { params, body: { after } }));
+}
+
+/** Puts an item after another one of its group; an item of another group is refused. */
+export async function moveQueueItem(queue: QueueName, id: number, after: QueueAfter): Promise<void> {
+  const params = { path: { queue, item_id: id } };
+  done(await (await client()).POST('/api/{queue}/items/{item_id}/move', { params, body: { after } }));
 }
 
 export async function queueItemAction(queue: QueueName, id: number, action: ItemAction): Promise<void> {
@@ -33,13 +48,6 @@ export async function queueItemAction(queue: QueueName, id: number, action: Item
   if (action === 'pause' || action === 'resume')
     return done(
       await c.POST('/api/{queue}/items/{item_id}/pause', { params: { path }, body: { paused: action === 'pause' } }),
-    );
-  if (action === 'up' || action === 'down')
-    return done(
-      await c.POST('/api/{queue}/items/{item_id}/move', {
-        params: { path },
-        body: { steps: action === 'up' ? -1 : 1 },
-      }),
     );
   if (action === 'show' || action === 'show-original')
     return done(

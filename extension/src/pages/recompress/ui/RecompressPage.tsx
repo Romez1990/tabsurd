@@ -1,5 +1,3 @@
-import ArrowDownward from '@mui/icons-material/ArrowDownward';
-import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import WarningAmber from '@mui/icons-material/WarningAmber';
 import Accordion from '@mui/material/Accordion';
@@ -10,7 +8,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
@@ -18,23 +15,29 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import {
   type CounterKind,
   CreateFooter,
+  dropMoves,
   formatDuration,
   formatSize,
+  MOVE_HINT,
   QueueCounters,
   QueueFilters,
   QueueFooter,
+  QueueGroupMenu,
   QueueItem,
   QueueItems,
+  type QueueMove,
+  type QueueMoving,
   QueuePanel,
   queueColor,
   queueRowSx,
   readyShare,
   remainingText,
+  sendMoves,
   useQueueAddress,
   useQueueSlice,
   useScrollTarget,
@@ -49,6 +52,8 @@ import {
   type JobCheck,
   type JobFile,
   type JobGroup,
+  moveGroup,
+  moveItem,
   nextItem,
   pauseQueue,
   readMessage,
@@ -63,10 +68,14 @@ import {
 import { serviceOrigin, useQueueWindow } from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
+import { DragHandle, type DragHandleProps, SortableItem, SortableList } from '@/shared/ui';
 
 import { fileName, fileView, JOB_STATES } from '../model/file-view';
 
 type Run = (action: () => Promise<void>) => void;
+
+/** The service keeps finished jobs out of the order (tidy-reel/docs/recompress.md, section 6.3). */
+const FINISHED_JOB_HINT = 'Готовое задание не переносится';
 
 const ACTIONS: Record<string, string> = { recompress: 'сжать', sound: 'только звук', skip: 'не изменится' };
 
@@ -76,7 +85,7 @@ export function RecompressPage() {
   const settings = useSettings();
   const origin = settings ? serviceOrigin(settings.localServicePort) : '';
   const slice = useQueueSlice(address, setAddress);
-  const { window, online, error } = useQueueWindow('recompress', {
+  const { window, online, error, hold } = useQueueWindow('recompress', {
     filters: address.filters,
     offset: slice.offset,
     limit: slice.limit,
@@ -90,6 +99,8 @@ export function RecompressPage() {
   const { view, cardSize } = slice.prefs;
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
+  const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
+  const jobIds = jobs.map((job) => job.id);
 
   const jump = (kind: CounterKind) =>
     run(async () => {
@@ -124,9 +135,30 @@ export function RecompressPage() {
           {address.filters.length === 0 ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
         </Typography>
       )}
-      {jobs.map((job) => (
-        <JobItem key={job.id} job={job} origin={origin} target={target} run={run} view={view} cardSize={cardSize} />
-      ))}
+      <SortableList
+        ids={jobIds}
+        disabled={!moving.canMove}
+        onDragging={hold}
+        onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, jobIds, slice.offset > 0)))}
+      >
+        <Stack spacing={1}>
+          {jobs.map((job) => (
+            <SortableItem key={job.id} id={job.id}>
+              {(handle) => (
+                <JobItem
+                  job={job}
+                  origin={origin}
+                  target={target}
+                  moving={moving}
+                  handle={handle}
+                  view={view}
+                  cardSize={cardSize}
+                />
+              )}
+            </SortableItem>
+          ))}
+        </Stack>
+      </SortableList>
       {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
     </Stack>
   );
@@ -329,82 +361,104 @@ interface JobItemProps {
   job: JobGroup;
   origin: string;
   target: number | null;
-  run: Run;
+  moving: QueueMoving;
+  handle: DragHandleProps;
   view: ListView;
   cardSize: number;
 }
 
-function JobItem({ job, origin, target, run, view, cardSize }: JobItemProps) {
+function JobItem({ job, origin, target, moving, handle, view, cardSize }: JobItemProps) {
+  const { run, canMove, hold } = moving;
   const files = job.items;
+  const fileIds = files.map((f) => f.id);
   const act = (action: GroupAction) => run(() => groupAction(job.id, action));
   const live = job.state === 'queued' || job.state === 'paused' || job.state === 'running';
   const state = JOB_STATES[job.state] ?? { label: job.state, color: 'default' as const };
+  const jobHint = !canMove ? MOVE_HINT : live ? undefined : FINISHED_JOB_HINT;
+  const jobMove: QueueMove = {
+    within: 'queue',
+    disabled: jobHint !== undefined,
+    toStart: () => run(() => sendMoves(moveGroup, [[job.id, null]])),
+    toEnd: () => run(() => sendMoves(moveGroup, [[job.id, 'end']])),
+  };
+  const fileMove = (id: number): QueueMove => ({
+    within: 'group',
+    disabled: !canMove,
+    toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
+    toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
+  });
   return (
-    <Accordion disableGutters variant="outlined" defaultExpanded>
-      {/* The bar of the job is the share of the finished files (docs/extension/queues.md, section 7). */}
-      <AccordionSummary sx={queueRowSx(queueColor(job.state), readyShare(job.done, job.total))}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap title={displayPath(job.folder)}>
-              {displayPath(job.folder)}
-              {job.continued && ' (продолжение)'}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              «{job.preset}» · сделано {job.done} из {job.total ?? '…'} · освобождено {formatSize(job.saved_bytes)}
-              {live && ` · ${remainingText(job.remaining, 'file')}`}
-            </Typography>
-            {job.error && (
-              <Typography variant="body2" color="error">
-                {job.error.text}
+    <QueueGroupMenu move={jobMove}>
+      <Accordion disableGutters variant="outlined" defaultExpanded>
+        {/* The bar of the job is the share of the finished files (docs/extension/queues.md, section 7). */}
+        <AccordionSummary sx={queueRowSx(queueColor(job.state), readyShare(job.done, job.total))}>
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
+            <DragHandle handle={handle} hint={jobHint} />
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography noWrap title={displayPath(job.folder)}>
+                {displayPath(job.folder)}
+                {job.continued && ' (продолжение)'}
               </Typography>
-            )}
-          </Box>
-          <Chip size="small" color={state.color} label={state.label} />
-          <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
-            <Tooltip title="Выше">
-              <IconButton size="small" onClick={() => act('up')}>
-                <ArrowUpward fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Ниже">
-              <IconButton size="small" onClick={() => act('down')}>
-                <ArrowDownward fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            {live && (
-              <Button size="small" onClick={() => act(job.state === 'paused' ? 'resume' : 'pause')}>
-                {job.state === 'paused' ? 'Продолжить' : 'Пауза'}
-              </Button>
-            )}
-            {live && (
-              <Button size="small" color="warning" onClick={() => act('cancel')}>
-                Отменить
-              </Button>
-            )}
+              <Typography variant="body2" color="text.secondary">
+                «{job.preset}» · сделано {job.done} из {job.total ?? '…'} · освобождено {formatSize(job.saved_bytes)}
+                {live && ` · ${remainingText(job.remaining, 'file')}`}
+              </Typography>
+              {job.error && (
+                <Typography variant="body2" color="error">
+                  {job.error.text}
+                </Typography>
+              )}
+            </Box>
+            <Chip size="small" color={state.color} label={state.label} />
+            <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
+              {live && (
+                <Button size="small" onClick={() => act(job.state === 'paused' ? 'resume' : 'pause')}>
+                  {job.state === 'paused' ? 'Продолжить' : 'Пауза'}
+                </Button>
+              )}
+              {live && (
+                <Button size="small" color="warning" onClick={() => act('cancel')}>
+                  Отменить
+                </Button>
+              )}
+            </Stack>
           </Stack>
-        </Stack>
-      </AccordionSummary>
-      <AccordionDetails>
-        {job.state === 'running' && job.current && (
-          <Typography variant="body2" noWrap title={job.current} sx={{ pb: 1 }}>
-            Сейчас: {fileName(job.current)}
-          </Typography>
-        )}
-        <QueueItems view={view} cardSize={cardSize}>
-          {files.map((f) => (
-            <FileItem
-              key={f.id}
-              file={f}
-              origin={origin}
-              progress={f.state === 'running' ? job.progress : null}
-              target={target === f.id}
-              run={run}
-              view={view}
-            />
-          ))}
-        </QueueItems>
-      </AccordionDetails>
-    </Accordion>
+        </AccordionSummary>
+        <AccordionDetails>
+          {job.state === 'running' && job.current && (
+            <Typography variant="body2" noWrap title={job.current} sx={{ pb: 1 }}>
+              Сейчас: {fileName(job.current)}
+            </Typography>
+          )}
+          <SortableList
+            ids={fileIds}
+            layout={view === 'grid' ? 'grid' : 'list'}
+            disabled={!canMove}
+            onDragging={hold}
+            onMove={(drop) => run(() => sendMoves(moveItem, dropMoves(drop, fileIds, job.continued)))}
+          >
+            <QueueItems view={view} cardSize={cardSize}>
+              {files.map((f) => (
+                <SortableItem key={f.id} id={f.id}>
+                  {(fileHandle) => (
+                    <FileItem
+                      file={f}
+                      origin={origin}
+                      progress={f.state === 'running' ? job.progress : null}
+                      target={target === f.id}
+                      run={run}
+                      view={view}
+                      handle={<DragHandle handle={fileHandle} hint={canMove ? undefined : MOVE_HINT} />}
+                      move={fileMove(f.id)}
+                    />
+                  )}
+                </SortableItem>
+              ))}
+            </QueueItems>
+          </SortableList>
+        </AccordionDetails>
+      </Accordion>
+    </QueueGroupMenu>
   );
 }
 
@@ -415,6 +469,8 @@ function FileItem({
   target,
   run,
   view,
+  handle,
+  move,
 }: {
   file: JobFile;
   /** The address of the service: the address of the thumbnail goes without it. */
@@ -424,12 +480,16 @@ function FileItem({
   target: boolean;
   run: Run;
   view: ListView;
+  handle: ReactNode;
+  move: QueueMove;
 }) {
   return (
     <QueueItem
       item={fileView(file, origin, progress)}
       view={view}
       target={target}
+      handle={handle}
+      move={move}
       onAction={(action) => run(() => itemAction(file.id, action))}
       onRead={(id) => run(() => readMessage(id))}
     />
