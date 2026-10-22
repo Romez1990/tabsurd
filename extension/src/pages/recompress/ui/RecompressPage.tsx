@@ -54,8 +54,8 @@ import {
   readMessage,
 } from '@/entities/recompress';
 import {
-  DEFAULT_FIELDS,
   listPresets,
+  mergedFields,
   type Preset,
   type PresetFields,
   PresetFieldsEditor,
@@ -137,7 +137,7 @@ function NewJob({ run }: { run: Run }) {
   const [folder, setFolder] = useState('');
   const [presets, setPresets] = useState<Preset[]>([]);
   const [preset, setPreset] = useState('');
-  const [edits, setEdits] = useState<Partial<PresetFields>>({});
+  const [edits, setEdits] = useState<PresetFields>({});
   const [check, setCheck] = useState<JobCheck | null>(null);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [start, setStart] = useState(true);
@@ -159,8 +159,8 @@ function NewJob({ run }: { run: Run }) {
 
   const defaults = presets.find((p) => p.is_default);
   const chosen = presets.find((p) => p.name === preset);
-  const base = { ...DEFAULT_FIELDS, ...(defaults?.fields ?? {}), ...(chosen?.fields ?? {}) } as PresetFields;
-  const presetEdits = Object.keys(edits).length ? (edits as Record<string, unknown>) : null;
+  const base = mergedFields(defaults?.fields ?? {}, chosen?.fields);
+  const presetEdits = Object.keys(edits).length ? edits : null;
 
   const busyRun = (action: () => Promise<void>) =>
     run(async () => {
@@ -210,7 +210,14 @@ function NewJob({ run }: { run: Run }) {
               ))}
             </TextField>
           </Stack>
-          {presets.length > 0 && <PresetFieldsEditor fields={edits} base={base} onChange={setEdits} />}
+          {presets.length > 0 && (
+            <PresetFieldsEditor
+              fields={edits}
+              base={base}
+              baseCaption={`как в пресете «${preset}»`}
+              onChange={setEdits}
+            />
+          )}
           {busy && <LinearProgress />}
           {check && (
             <CheckList

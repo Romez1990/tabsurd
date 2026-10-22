@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ServiceUnreachableError } from '@/shared/api';
 import { errorText } from '@/shared/lib';
 import { deletePreset, listPresets, type Preset, PresetsUnavailableError, savePreset } from '../api/presets';
-import { DEFAULT_FIELDS, type PresetFields, trimError } from '../model/fields';
+import { mergedFields, type PresetFields, trimError } from '../model/fields';
 import { PresetFieldsEditor } from './PresetFieldsEditor';
 
 /** Preset draft on screen; no `id` means a new one. */
@@ -19,7 +19,7 @@ interface Draft {
   id?: number;
   name: string;
   sites: string[];
-  fields: Partial<PresetFields>;
+  fields: PresetFields;
   isDefault: boolean;
 }
 
@@ -46,7 +46,7 @@ export function RecompressPresets() {
 
   if (unavailable) return <Typography color="text.secondary">{unavailable}</Typography>;
   if (!drafts) return <Typography color="text.secondary">Загрузка…</Typography>;
-  const base = { ...DEFAULT_FIELDS, ...(drafts.find((d) => d.isDefault)?.fields ?? {}) };
+  const base = mergedFields(drafts.find((d) => d.isDefault)?.fields ?? {});
   const taken = (draft: Draft) => new Set(drafts.filter((d) => d !== draft).flatMap((d) => d.sites));
 
   const update = (draft: Draft, next: Partial<Draft>) =>
@@ -158,7 +158,7 @@ function toDraft(preset: Preset): Draft {
     id: preset.id,
     name: preset.name,
     sites: preset.sites,
-    fields: preset.fields as Partial<PresetFields>,
+    fields: preset.fields,
     isDefault: preset.is_default,
   };
 }

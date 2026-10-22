@@ -78,7 +78,7 @@ function EditFields({
   onClose: () => void;
 }) {
   const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false, ...subscription.filters });
-  const [edits, setEdits] = useState<Partial<PresetFields>>((subscription.preset_edits ?? {}) as Partial<PresetFields>);
+  const [edits, setEdits] = useState<PresetFields>(subscription.preset_edits ?? {});
   const [folder, setFolder] = useState<string | null>(subscription.folder);
   const [linkTo, setLinkTo] = useState<string | null>(null);
   const [paused, setPaused] = useState(subscription.paused);
@@ -98,7 +98,7 @@ function EditFields({
       if (linkTo) await linkModel(linkTo, subscription.channel_url);
       await updateSubscription(subscription.id, {
         filters,
-        preset_edits: edits as Record<string, unknown>,
+        preset_edits: edits,
         folder,
         paused,
       });

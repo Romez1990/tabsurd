@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FIELDS, describeStep, SLIDERS, trimError } from './fields';
+import { describeStep, mergedFields, SLIDERS, trimError } from './fields';
 
 describe('recompress preset fields', () => {
-  it('every slider has its default value', () => {
-    for (const def of SLIDERS) {
-      const step = def.steps.find((s) => s.value === DEFAULT_FIELDS[def.field]);
-      expect(step?.size ?? 100).toBe(100);
-    }
+  it('every slider has a step at 100%', () => {
+    for (const def of SLIDERS) expect(def.steps.some((s) => (s.size ?? 100) === 100)).toBe(true);
+  });
+
+  it('a site preset overrides only the fields it sets', () => {
+    const merged = mergedFields({ crf: 40, fps: 30 }, { crf: 44 });
+    expect(merged.crf).toBe(44);
+    expect(merged.fps).toBe(30);
   });
 
   it('describes steps', () => {

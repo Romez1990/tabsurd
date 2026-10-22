@@ -83,7 +83,7 @@ function NewDownload({
   const [linkTo, setLinkTo] = useState<string | null>(null);
   /** The model the folder of the video lies in, to remember the folder for it. */
   const [folderModel, setFolderModel] = useState<string | null>(null);
-  const [edits, setEdits] = useState<Partial<PresetFields>>({});
+  const [edits, setEdits] = useState<PresetFields>({});
   const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false });
   const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
@@ -127,7 +127,7 @@ function NewDownload({
     void load();
   }, []);
 
-  const presetEdits = Object.keys(edits).length ? (edits as Record<string, unknown>) : null;
+  const presetEdits = Object.keys(edits).length ? edits : null;
 
   const onTarget = useCallback((target: string | null, link: string | null) => {
     setFolder(target);

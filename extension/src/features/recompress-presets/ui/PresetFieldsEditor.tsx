@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Slider from '@mui/material/Slider';
@@ -6,10 +7,11 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
 import { SMART_TIME_HINT, SmartHint } from '@/shared/ui';
 import {
-  DEFAULT_FIELDS,
   describeStep,
+  type FullPresetFields,
   type PresetFields,
   SLIDERS,
   type SliderDef,
@@ -21,100 +23,149 @@ import {
 const ORDER: SliderField[] = ['resolution', 'crf', 'fps', 'speed', 'opus_kbps', 'grain'];
 const ORDERED = ORDER.map((field) => SLIDERS.find((s) => s.field === field)!);
 
+/** Width of the column with "Reset" or the caption of an unset field, so the fields line up. */
+const OWN_COLUMN_WIDTH = 190;
+
 /**
- * Preset fields (tidy-reel/docs/recompress.md, section 2). `base` is "Default": a site preset field
- * without the "own" checkbox is taken from it. The same editor is used in the "Download" window for one-time edits.
+ * Preset fields (tidy-reel/docs/recompress.md, section 2; docs/extension/pages/settings.md). `base` is what an unset
+ * field takes: such a field is faded with the caption `baseCaption`; any change sets it, "Reset" unsets it again.
+ * The same editor is used in the "Download" window and the "Compression queue" for one-time edits.
  */
 export function PresetFieldsEditor({
   fields,
   base,
+  baseCaption = 'как в «По умолчанию»',
   onChange,
 }: {
-  fields: Partial<PresetFields>;
-  /** None means "Default" is being edited: all fields are its own. */
-  base?: PresetFields | undefined;
-  onChange: (fields: Partial<PresetFields>) => void;
+  fields: PresetFields;
+  /** None means "Default" is being edited: it sets every field. */
+  base?: FullPresetFields | undefined;
+  baseCaption?: string;
+  onChange: (fields: PresetFields) => void;
 }) {
-  const full: PresetFields = { ...DEFAULT_FIELDS, ...base, ...fields };
-  const own = (key: keyof PresetFields) => !base || key in fields;
-  const set = <K extends keyof PresetFields>(key: K, value: PresetFields[K]) => onChange({ ...fields, [key]: value });
-  const toggle = (key: keyof PresetFields, on: boolean) => {
+  const full = { ...base, ...fields } as FullPresetFields;
+  const set = (changed: PresetFields) => onChange({ ...fields, ...changed });
+  const reset = (key: keyof PresetFields) => {
     const next = { ...fields };
-    if (on) Object.assign(next, { [key]: full[key] });
-    else delete next[key];
+    delete next[key];
     onChange(next);
   };
   const disabled = !full.enabled;
-
-  const ownBox = (field: keyof PresetFields) =>
+  const own = (key: keyof PresetFields, children: ReactNode) =>
     base ? (
-      <Tooltip title="Своё значение; без галочки — как в «По умолчанию»">
-        <Checkbox size="small" checked={own(field)} onChange={(_, on) => toggle(field, on)} sx={{ p: 0.5 }} />
-      </Tooltip>
-    ) : null;
+      <OwnField isSet={key in fields} caption={baseCaption} onReset={() => reset(key)}>
+        {children}
+      </OwnField>
+    ) : (
+      children
+    );
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" sx={{ alignItems: 'center' }}>
-        {ownBox('enabled')}
+      {own(
+        'enabled',
         <FormControlLabel
-          disabled={!own('enabled')}
-          control={<Checkbox checked={full.enabled} onChange={(_, on) => set('enabled', on)} />}
+          control={<Checkbox checked={full.enabled} onChange={(_, on) => set({ enabled: on })} />}
           label="Сжимать"
-        />
-      </Stack>
+        />,
+      )}
       {ORDERED.map((def) => (
-        <SliderRow
-          key={def.field}
-          def={def}
-          value={full[def.field]}
-          disabled={disabled || !own(def.field)}
-          own={ownBox(def.field)}
-          onChange={(v) => set(def.field, v)}
-        />
+        <Box key={def.field}>
+          {own(
+            def.field,
+            <SliderRow
+              def={def}
+              value={full[def.field]}
+              disabled={disabled}
+              onChange={(v) => set({ [def.field]: v } as PresetFields)}
+            />,
+          )}
+        </Box>
       ))}
-      <Stack direction="row" sx={{ alignItems: 'center' }}>
-        {ownBox('normalize')}
+      {own(
+        'normalize',
         <FormControlLabel
-          disabled={disabled || !own('normalize')}
-          control={<Checkbox checked={full.normalize} onChange={(_, on) => set('normalize', on)} />}
+          disabled={disabled}
+          control={<Checkbox checked={full.normalize} onChange={(_, on) => set({ normalize: on })} />}
           label="Нормализовать звук (−14 LUFS)"
-        />
-      </Stack>
+        />,
+      )}
+      {own(
+        'crop_borders',
+        <FormControlLabel
+          disabled={disabled}
+          control={<Checkbox checked={full.crop_borders} onChange={(_, on) => set({ crop_borders: on })} />}
+          label="Обрезать неподвижные рамки"
+        />,
+      )}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-        {ownBox('trim_start')}
-        <TrimField
-          label="Обрезать начало"
-          value={full.trim_start}
-          end={false}
-          disabled={disabled || !own('trim_start')}
-          onChange={(v) => set('trim_start', v)}
-        />
-        {ownBox('trim_end')}
-        <TrimField
-          label="Обрезать конец"
-          value={full.trim_end}
-          end
-          disabled={disabled || !own('trim_end')}
-          onChange={(v) => set('trim_end', v)}
-        />
+        {own(
+          'trim_start',
+          <TrimField
+            label="Обрезать начало"
+            value={full.trim_start}
+            end={false}
+            disabled={disabled}
+            onChange={(v) => set({ trim_start: v })}
+          />,
+        )}
+        {own(
+          'trim_end',
+          <TrimField
+            label="Обрезать конец"
+            value={full.trim_end}
+            end
+            disabled={disabled}
+            onChange={(v) => set({ trim_end: v })}
+          />,
+        )}
         <Box sx={{ pt: 2 }}>
           <SmartHint rows={SMART_TIME_HINT} />
         </Box>
       </Stack>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        {ownBox('bitrate_threshold')}
+      {own(
+        'bitrate_threshold',
         <TextField
           type="number"
           size="small"
           label="Порог битрейта, кбит/с"
           helperText="Сжимать, только если битрейт исходника выше. 0 — сжимать всё."
-          disabled={disabled || !own('bitrate_threshold')}
+          disabled={disabled}
           value={Math.round(full.bitrate_threshold / 1000)}
-          onChange={(e) => set('bitrate_threshold', Math.max(0, Math.round(Number(e.target.value) || 0)) * 1000)}
+          onChange={(e) => set({ bitrate_threshold: Math.max(0, Math.round(Number(e.target.value) || 0)) * 1000 })}
           sx={{ width: 320 }}
-        />
-      </Stack>
+        />,
+      )}
+    </Stack>
+  );
+}
+
+/** A field of a preset that may leave it unset: faded with the caption, or "Reset" once it is set. */
+function OwnField({
+  isSet,
+  caption,
+  onReset,
+  children,
+}: {
+  isSet: boolean;
+  caption: string;
+  onReset: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flex: 1 }}>
+      <Box sx={{ flex: 1, opacity: isSet ? 1 : 0.5 }}>{children}</Box>
+      <Box sx={{ width: OWN_COLUMN_WIDTH, flexShrink: 0 }}>
+        {isSet ? (
+          <Button size="small" onClick={onReset}>
+            Сбросить
+          </Button>
+        ) : (
+          <Typography variant="caption" color="text.secondary">
+            {caption}
+          </Typography>
+        )}
+      </Box>
     </Stack>
   );
 }
@@ -123,13 +174,11 @@ function SliderRow({
   def,
   value,
   disabled,
-  own,
   onChange,
 }: {
   def: SliderDef;
   value: number;
   disabled: boolean;
-  own: React.ReactNode;
   onChange: (value: number) => void;
 }) {
   const index = Math.max(
@@ -139,7 +188,6 @@ function SliderRow({
   const step = def.steps[index]!;
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      {own}
       <Box sx={{ width: 200, flexShrink: 0 }}>
         <Tooltip title={def.hint ?? ''}>
           <Typography variant="body2">{def.title}</Typography>

@@ -4,8 +4,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import {
-  DEFAULT_FIELDS,
   listPresets,
+  mergedFields,
   type Preset,
   type PresetFields,
   PresetFieldsEditor,
@@ -22,8 +22,8 @@ export function PresetSection({
   onChange,
 }: {
   url: string;
-  edits: Partial<PresetFields>;
-  onChange: (edits: Partial<PresetFields>) => void;
+  edits: PresetFields;
+  onChange: (edits: PresetFields) => void;
 }) {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [open, setOpen] = useState(false);
@@ -39,21 +39,24 @@ export function PresetSection({
 
   if (presets.length === 0) return null;
   const site = sitePreset(presets, url);
-  const base = {
-    ...DEFAULT_FIELDS,
-    ...(presets.find((p) => p.is_default)?.fields ?? {}),
-    ...(site?.fields ?? {}),
-  } as PresetFields;
+  const base = mergedFields(presets.find((p) => p.is_default)?.fields ?? {}, site?.fields);
+  const isCropped = { ...base, ...edits }.crop_borders;
   return (
     <Stack spacing={1}>
       <Button size="small" sx={{ alignSelf: 'flex-start', textTransform: 'none' }} onClick={() => setOpen((o) => !o)}>
-        Сжатие: {site ? `пресет «${site.name}»` : '«По умолчанию»'} {open ? '▴' : '▾'}
+        Сжатие: {site ? `пресет «${site.name}»` : '«По умолчанию»'}
+        {isCropped && ' · обрезать неподвижные рамки'} {open ? '▴' : '▾'}
       </Button>
       <Collapse in={open} unmountOnExit>
         <Typography variant="body2" color="text.secondary">
-          Галочка — своё значение на этот раз
+          Изменённое поле — своё значение на этот раз
         </Typography>
-        <PresetFieldsEditor fields={edits} base={base} onChange={onChange} />
+        <PresetFieldsEditor
+          fields={edits}
+          base={base}
+          baseCaption={site ? `как в пресете «${site.name}»` : 'как в «По умолчанию»'}
+          onChange={onChange}
+        />
       </Collapse>
     </Stack>
   );

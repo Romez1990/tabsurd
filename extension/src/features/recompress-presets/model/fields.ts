@@ -2,36 +2,18 @@
  * Compression preset fields and slider labels (tidy-reel/docs/recompress.md, sections 2–3). Percent
  * values come from tests on PMV: 100% is the default value, the right end saves the most space.
  */
+import type { LocalServiceSchemas } from '@/shared/api';
 
-export interface PresetFields {
-  enabled: boolean;
-  crf: number;
-  speed: number;
-  grain: number;
-  opus_kbps: number;
-  /** Short side; 0 means the original. */
-  resolution: number;
-  /** 0 means the original. */
-  fps: number;
-  trim_start: string;
-  trim_end: string;
-  bitrate_threshold: number;
-  normalize: boolean;
+/** The fields a preset sets: a field it does not set is absent. */
+export type PresetFields = LocalServiceSchemas['PresetFields'];
+/** Every field: "Default" sets all of them. */
+export type FullPresetFields = Required<PresetFields>;
+
+/** The fields after merging "Default" with a site preset (recompress.md, section 3). */
+export function mergedFields(defaults: PresetFields, site?: PresetFields): FullPresetFields {
+  // The service keeps "Default" complete
+  return { ...defaults, ...site } as FullPresetFields;
 }
-
-export const DEFAULT_FIELDS: PresetFields = {
-  enabled: true,
-  crf: 40,
-  speed: 2,
-  grain: 0,
-  opus_kbps: 40,
-  resolution: 1080,
-  fps: 30,
-  trim_start: '',
-  trim_end: '',
-  bitrate_threshold: 0,
-  normalize: false,
-};
 
 export type SliderField = 'crf' | 'speed' | 'grain' | 'opus_kbps' | 'resolution' | 'fps';
 
