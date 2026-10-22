@@ -101,7 +101,7 @@ export function QueuePage() {
       <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
       {window && groups.length === 0 && (
         <Typography color="text.secondary">
-          {isDefaultFilter(address.filters)
+          {address.filters.length === 0
             ? 'Очередь пуста. Скачать можно кнопкой на странице видео или во всплывающем окне.'
             : 'По этим фильтрам видео нет.'}
         </Typography>
@@ -112,10 +112,6 @@ export function QueuePage() {
       {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
     </Stack>
   );
-}
-
-function isDefaultFilter(filters: readonly string[]): boolean {
-  return filters.length === 1 && filters[0] === 'active';
 }
 
 interface GroupItemProps {

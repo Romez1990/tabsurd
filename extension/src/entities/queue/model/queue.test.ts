@@ -7,6 +7,7 @@ describe('queue state in the address', () => {
     expect(writeQueueState(DEFAULT_QUEUE_STATE)).toBe('');
     expect(writeQueueState({ filters: ['errors', 'decision'], page: 2 })).toBe('?filter=decision,errors&page=2');
     expect(readQueueState('?filter=decision,errors&page=2')).toEqual({ filters: ['decision', 'errors'], page: 2 });
+    expect(writeQueueState({ filters: ['active'], page: 1 })).toBe('?filter=active');
   });
 
   it('falls back to the defaults on nonsense', () => {

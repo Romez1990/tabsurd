@@ -106,9 +106,7 @@ export function QueueFilters({
     <ToggleButtonGroup
       size="small"
       value={value}
-      onChange={(_, next: QueueFilter[]) =>
-        onChange(next.length ? QUEUE_FILTERS.filter((f) => next.includes(f)) : ['active'])
-      }
+      onChange={(_, next: QueueFilter[]) => onChange(QUEUE_FILTERS.filter((f) => next.includes(f)))}
     >
       {QUEUE_FILTERS.map((f) => (
         <ToggleButton

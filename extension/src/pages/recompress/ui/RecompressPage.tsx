@@ -121,7 +121,7 @@ export function RecompressPage() {
       <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
       {window && jobs.length === 0 && (
         <Typography color="text.secondary">
-          {isDefaultFilter(address.filters) ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
+          {address.filters.length === 0 ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
         </Typography>
       )}
       {jobs.map((job) => (
@@ -323,10 +323,6 @@ function NoticeIcon({ kind }: { kind: string }) {
   if (kind === 'checked' || kind === 'no_settings' || kind === 'mismatch')
     return <WarningAmber fontSize="small" color="error" />;
   return <InfoOutlined fontSize="small" color="info" />;
-}
-
-function isDefaultFilter(filters: readonly string[]): boolean {
-  return filters.length === 1 && filters[0] === 'active';
 }
 
 interface JobItemProps {
