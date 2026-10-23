@@ -29,6 +29,8 @@ export interface Paging<T> {
   footer: ReactNode;
   view: ListView;
   cardSize: number;
+  /** `←`/`→`: another page; does nothing while the list scrolls on. */
+  turnPage: (delta: number) => void;
 }
 
 /** Visible part of the list and the footer: an invisible scroll marker and a panel stuck to the window bottom. */
@@ -74,5 +76,8 @@ export function usePaging<T>(items: readonly T[], options: PagingOptions): Pagin
       />
     </>
   );
-  return { visible, footer, view: views ? prefs.view : 'rows', cardSize: prefs.cardSize };
+  const turnPage = (delta: number) => {
+    if (!prefs.scroll) setPage(Math.min(pages, Math.max(1, current + delta)));
+  };
+  return { visible, footer, view: views ? prefs.view : 'rows', cardSize: prefs.cardSize, turnPage };
 }

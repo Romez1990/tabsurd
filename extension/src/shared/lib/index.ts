@@ -1,5 +1,14 @@
 export { formatCount } from './count';
 export { errorText } from './errors';
+export {
+  focusSearchField,
+  type Hotkey,
+  hotkeyTitle,
+  isTypingTarget,
+  matchesHotkey,
+  SEARCH_FIELD_ATTRIBUTE,
+  useHotkeys,
+} from './hotkeys';
 export { displayPath } from './path';
 export { runBySite, SiteSkippedError, siteFetch } from './site-fetch';
 export {

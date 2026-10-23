@@ -1,5 +1,7 @@
 export { Favicon, faviconUrl } from './Favicon';
 export { groupColor } from './group-colors';
+export { HotkeyHint } from './HotkeyHint';
+export { HotkeysHelp } from './HotkeysHelp';
 export { KeepLockButton } from './KeepLockButton';
 export { LIST_ITEM_ATTRIBUTE, ListPanel } from './ListPanel';
 export { usePaging } from './Paging';
@@ -9,4 +11,6 @@ export { Thumbnail } from './Thumbnail';
 export { theme } from './theme';
 export { type ListPrefs, useListPrefs } from './use-list-prefs';
 export { useLoadMore } from './use-load-more';
+export { usePageHotkeys } from './use-page-hotkeys';
+export { SELECTED_ROW_SX, selectionHotkeys, useRowSelection } from './use-row-selection';
 export { useUndo } from './use-undo';
