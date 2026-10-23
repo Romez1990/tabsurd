@@ -9,6 +9,7 @@ import {
   scheduleBannerRefresh,
   showDownloadBanner,
 } from '@/features/download-banner';
+import { runGlobalCommand } from '@/features/global-hotkeys';
 import { restoreTabs, restoreWindows, returnSaved } from '@/features/restore-windows';
 import { saveAndCloseGroup, saveAndCloseWindow } from '@/features/save-close';
 import { showBannerIfSaved } from '@/features/saved-banner';
@@ -85,7 +86,10 @@ export function startBackground(): void {
     onDownloadFormMessage(message, sendResponse),
   );
   browser.commands.onCommand.addListener((command) => {
-    if (command === DOWNLOAD_FORM_COMMAND) void openFormOfActiveTab();
+    void runGlobalCommand(command, {
+      saveCloseWindow: (id) => saveAndCloseWindow(id, 'manual'),
+      openDownloadForm: (url) => openDownloadForm(url),
+    }).catch((e: unknown) => console.error(e));
   });
 
   void ensureHistoryAlarm();
@@ -93,14 +97,6 @@ export function startBackground(): void {
   startServiceEvents(scheduleBannerRefresh);
   void resumeBackgroundCheck();
   void startTracking();
-}
-
-const DOWNLOAD_FORM_COMMAND = 'download-form';
-
-/** Alt+Shift+D: the "Download" form for the current page (docs/extension/hotkeys.md). */
-async function openFormOfActiveTab(): Promise<void> {
-  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
-  if (tab?.url && /^https?:/i.test(tab.url)) await openDownloadForm(tab.url);
 }
 
 /** After installation the "First run" page opens (docs/extension/pages/onboarding.md). */

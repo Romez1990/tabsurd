@@ -29,6 +29,10 @@ export default defineConfig({
     key: MANIFEST_KEY,
     // Keys of the extension (docs/extension/hotkeys.md); the user can change them in chrome://extensions/shortcuts.
     commands: {
+      'save-close': {
+        suggested_key: { default: 'Alt+Shift+S' },
+        description: 'Сохранить и закрыть текущее окно',
+      },
       'download-form': {
         suggested_key: { default: 'Alt+Shift+D' },
         description: 'Открыть форму «Скачать» для текущей страницы',
