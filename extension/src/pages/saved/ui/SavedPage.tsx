@@ -28,7 +28,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   addSaved,
   exportFileName,
-  getSaved,
   importSaved,
   isLiveTab,
   listSaved,
@@ -37,13 +36,11 @@ import {
   moveSavedTab,
   pageKey,
   parseExport,
-  restoreSaved,
   restoreSavedItem,
-  restoreSavedTab,
   type SavedItem,
   toExport,
   trashSavedItem,
-  trashSavedTab,
+  trashSavedTabAt,
 } from '@/entities/saved';
 import { needsTitle, type PageCheck, PageStatus, usePageChecks } from '@/features/check-pages';
 import { useSiteIcons } from '@/features/fetch-favicons';
@@ -184,13 +181,16 @@ export function SavedPage() {
   }
 
   async function trashTab(item: SavedItem, index: number) {
-    await run(() => addSaved(trashSavedTab(item, index, Date.now())), '');
     const takesRecord = liveTabs(item).length <= 1;
-    offerUndo(takesRecord ? 'Запись в корзине' : 'Вкладка в корзине', async () => {
-      const current = await getSaved(item.id);
-      if (current) await addSaved(takesRecord ? restoreSaved(current) : restoreSavedTab(current, index));
-      reload();
-    });
+    let undo: (() => Promise<void>) | null = null;
+    await run(async () => {
+      undo = await trashSavedTabAt(item.id, index, Date.now());
+    }, '');
+    if (undo)
+      offerUndo(takesRecord ? 'Запись в корзине' : 'Вкладка в корзине', async () => {
+        await undo?.();
+        reload();
+      });
   }
 
   function exportAll() {

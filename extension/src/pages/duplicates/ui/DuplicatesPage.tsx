@@ -7,17 +7,7 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  addSaved,
-  getSaved,
-  isLiveTab,
-  listSaved,
-  liveTabs,
-  restoreSaved,
-  restoreSavedTab,
-  savedItemPageUrl,
-  trashSavedTab,
-} from '@/entities/saved';
+import { getSaved, isLiveTab, listSaved, savedItemPageUrl, trashSavedTabAt } from '@/entities/saved';
 import { browser } from '@/shared/browser';
 import { errorText } from '@/shared/lib';
 import { Favicon, usePaging, useUndo } from '@/shared/ui';
@@ -127,12 +117,7 @@ async function removeCopy(copy: Copy): Promise<(() => Promise<void>) | null> {
       ? copy.index
       : item.window.tabs.findIndex((t) => isLiveTab(t) && t.url === copy.url);
   if (index < 0) return null;
-  const takesRecord = liveTabs(item).length <= 1;
-  await addSaved(trashSavedTab(item, index, Date.now()));
-  return async () => {
-    const current = await getSaved(item.id);
-    if (current) await addSaved(takesRecord ? restoreSaved(current) : restoreSavedTab(current, index));
-  };
+  return trashSavedTabAt(item.id, index, Date.now());
 }
 
 async function goTo(copy: Copy, background: boolean): Promise<void> {

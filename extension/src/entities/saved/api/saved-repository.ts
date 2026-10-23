@@ -1,7 +1,15 @@
 import { browser } from '@/shared/browser';
 import { db } from '@/shared/db';
 import { findMatches, type SavedMatch } from '../model/match-url';
-import { isLiveTab, purgeSaved, restoreSaved, trashSaved } from '../model/trash';
+import {
+  isLiveTab,
+  liveTabs,
+  purgeSaved,
+  restoreSaved,
+  restoreSavedTab,
+  trashSaved,
+  trashSavedTab,
+} from '../model/trash';
 import type { SavedItem } from '../model/types';
 
 export async function addSaved(item: SavedItem): Promise<void> {
@@ -57,6 +65,21 @@ export async function listTrashedSaved(): Promise<SavedItem[]> {
 export async function trashSavedItem(id: string, now: number): Promise<void> {
   const item = await getSaved(id);
   if (item) await addSaved(trashSaved(item, now));
+}
+
+/**
+ * Tab `index` of record `id` goes to the trash (the record does, if it is the last live tab); returns how to take it
+ * back, or `null` if there is no such tab.
+ */
+export async function trashSavedTabAt(id: string, index: number, now: number): Promise<(() => Promise<void>) | null> {
+  const item = await getSaved(id);
+  if (!item?.window.tabs[index] || !isLiveTab(item.window.tabs[index])) return null;
+  const takesRecord = liveTabs(item).length <= 1;
+  await addSaved(trashSavedTab(item, index, now));
+  return async () => {
+    const current = await getSaved(id);
+    if (current) await addSaved(takesRecord ? restoreSaved(current) : restoreSavedTab(current, index));
+  };
 }
 
 export async function restoreSavedItem(id: string): Promise<void> {
