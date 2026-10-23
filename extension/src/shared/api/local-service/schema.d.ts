@@ -1186,7 +1186,7 @@ export interface components {
              *       "music_only": false
              *     }
              */
-            filters: components["schemas"]["FiltersModel"];
+            filters: components["schemas"]["Filters"];
         };
         /** ChannelCheckResponse */
         ChannelCheckResponse: {
@@ -1243,7 +1243,7 @@ export interface components {
              *       "music_only": false
              *     }
              */
-            filters: components["schemas"]["FiltersModel"];
+            filters: components["schemas"]["Filters"];
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Keep Original
@@ -1455,24 +1455,25 @@ export interface components {
              */
             frees: number;
         };
-        /**
-         * FiltersModel
-         * @description downloader.md, sections 6.1 and 8.
-         */
-        FiltersModel: {
+        /** Filters */
+        Filters: {
+            /** @description Published from, YYYY-MM-DD, inclusive */
+            date_from?: components["schemas"]["_Date"];
+            /** @description Published until, YYYY-MM-DD, inclusive */
+            date_to?: components["schemas"]["_Date"];
             /**
-             * Date From
-             * @description YYYY-MM-DD
+             * Number From
+             * @description Videos of the channel from this number, from 1
              */
-            date_from?: string | null;
-            /** Date To */
-            date_to?: string | null;
-            /** Number From */
             number_from?: number | null;
-            /** Number To */
+            /**
+             * Number To
+             * @description Videos of the channel up to this number
+             */
             number_to?: number | null;
             /**
              * From End
+             * @description Count the numbers from the end, from the newest
              * @default false
              */
             from_end: boolean;
@@ -1481,10 +1482,14 @@ export interface components {
              * @description Seconds
              */
             min_duration?: number | null;
-            /** Max Duration */
+            /**
+             * Max Duration
+             * @description Seconds
+             */
             max_duration?: number | null;
             /**
              * Music Only
+             * @description Only videos with music (section 8)
              * @default false
              */
             music_only: boolean;
@@ -2279,7 +2284,7 @@ export interface components {
              *       "music_only": false
              *     }
              */
-            filters: components["schemas"]["FiltersModel"];
+            filters: components["schemas"]["Filters"];
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Only New
@@ -2309,10 +2314,7 @@ export interface components {
             channel_url: string;
             /** Title */
             title: string;
-            /** Filters */
-            filters: {
-                [key: string]: unknown;
-            };
+            filters: components["schemas"]["Filters"];
             preset_edits: components["schemas"]["PresetFields"] | null;
             /** Folder */
             folder: string;
@@ -2348,7 +2350,7 @@ export interface components {
         };
         /** UpdateRequest */
         UpdateRequest: {
-            filters?: components["schemas"]["FiltersModel"] | null;
+            filters?: components["schemas"]["Filters"] | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /** Folder */
             folder?: string | null;
@@ -2448,6 +2450,7 @@ export interface components {
              */
             replays: number[];
         };
+        _Date: string | null;
         /** CheckRequest */
         local_service__routes__recompress__CheckRequest: {
             /**

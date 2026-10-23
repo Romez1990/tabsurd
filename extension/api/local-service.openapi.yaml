@@ -2567,7 +2567,7 @@ components:
           title: Cookies
           default: []
         filters:
-          $ref: '#/components/schemas/FiltersModel'
+          $ref: '#/components/schemas/Filters'
           default:
             from_end: false
             music_only: false
@@ -2670,7 +2670,7 @@ components:
           title: Folder
           description: Full path of the folder
         filters:
-          $ref: '#/components/schemas/FiltersModel'
+          $ref: '#/components/schemas/Filters'
           default:
             from_end: false
             music_only: false
@@ -2979,32 +2979,32 @@ components:
       - seconds
       - frees
       title: FileCheckModel
-    FiltersModel:
+    Filters:
       properties:
         date_from:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Date From
-          description: YYYY-MM-DD
+          $ref: '#/components/schemas/_Date'
+          description: Published from, YYYY-MM-DD, inclusive
         date_to:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Date To
+          $ref: '#/components/schemas/_Date'
+          description: Published until, YYYY-MM-DD, inclusive
         number_from:
           anyOf:
           - type: integer
+            minimum: 1.0
           - type: 'null'
           title: Number From
+          description: Videos of the channel from this number, from 1
         number_to:
           anyOf:
           - type: integer
+            minimum: 1.0
           - type: 'null'
           title: Number To
+          description: Videos of the channel up to this number
         from_end:
           type: boolean
           title: From End
+          description: Count the numbers from the end, from the newest
           default: false
         min_duration:
           anyOf:
@@ -3017,13 +3017,15 @@ components:
           - type: number
           - type: 'null'
           title: Max Duration
+          description: Seconds
         music_only:
           type: boolean
           title: Music Only
+          description: Only videos with music (section 8)
           default: false
+      additionalProperties: false
       type: object
-      title: FiltersModel
-      description: downloader.md, sections 6.1 and 8.
+      title: Filters
     FolderHintModel:
       properties:
         name:
@@ -4242,7 +4244,7 @@ components:
           title: Folder
           description: Full path of the folder
         filters:
-          $ref: '#/components/schemas/FiltersModel'
+          $ref: '#/components/schemas/Filters'
           default:
             from_end: false
             music_only: false
@@ -4295,9 +4297,7 @@ components:
           type: string
           title: Title
         filters:
-          additionalProperties: true
-          type: object
-          title: Filters
+          $ref: '#/components/schemas/Filters'
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -4368,7 +4368,7 @@ components:
       properties:
         filters:
           anyOf:
-          - $ref: '#/components/schemas/FiltersModel'
+          - $ref: '#/components/schemas/Filters'
           - type: 'null'
         preset_edits:
           anyOf:
@@ -4588,6 +4588,10 @@ components:
       - views
       - replays
       title: WatchMapModel
+    _Date:
+      anyOf:
+      - type: string
+      - type: 'null'
     local_service__routes__recompress__CheckRequest:
       properties:
         folder:
