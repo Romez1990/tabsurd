@@ -237,8 +237,7 @@ export function SavedPage() {
       />
       {items.length === 0 && (
         <Alert severity="info">
-          Сохранённых пока нет. Окно или группу можно сохранить и закрыть во всплывающем окне расширения или на странице
-          «Окна».
+          Сохранённых пока нет. Окно или группу можно сохранить и закрыть в popup расширения или на странице «Окна».
         </Alert>
       )}
       {items.length > 0 && shown.length === 0 && <Typography color="text.secondary">Ничего не найдено.</Typography>}

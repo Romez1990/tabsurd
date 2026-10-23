@@ -110,7 +110,7 @@ export function QueuePage() {
       {window && groups.length === 0 && (
         <Typography color="text.secondary">
           {address.filters.length === 0
-            ? 'Очередь пуста. Скачать можно кнопкой на странице видео или во всплывающем окне.'
+            ? 'Очередь пуста. Скачать можно кнопкой на странице видео или в popup расширения.'
             : 'По этим фильтрам видео нет.'}
         </Typography>
       )}
