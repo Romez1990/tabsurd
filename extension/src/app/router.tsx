@@ -15,6 +15,7 @@ import { SearchPage } from '@/pages/search';
 import { SettingsPage } from '@/pages/settings';
 import { TrashPage } from '@/pages/trash';
 import { WindowsPage } from '@/pages/windows';
+import { usePageHotkeys } from '@/shared/ui';
 
 /** Sections of the extension main page, by the address after `#`. */
 const sections: Record<string, { title: string; page: ComponentType; hidden?: boolean }> = {
@@ -38,6 +39,8 @@ export function AppRouter() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   const Page = sections[section]?.page ?? WindowsPage;
+  // The common keys `/`, `Esc` and `?` work on every page; a page with keys of its own handles them first.
+  const { help } = usePageHotkeys([]);
 
   return (
     <>
@@ -63,6 +66,7 @@ export function AppRouter() {
         <AttentionBanner onOpen={(name) => (location.hash = name)} />
         <Page />
       </Container>
+      {help}
     </>
   );
 }
