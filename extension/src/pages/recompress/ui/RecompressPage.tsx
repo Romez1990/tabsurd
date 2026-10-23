@@ -74,9 +74,6 @@ import { fileName, fileView, JOB_STATES } from '../model/file-view';
 
 type Run = (action: () => Promise<void>) => void;
 
-/** The service keeps finished jobs out of the order (tidy-reel/docs/recompress.md, section 6.3). */
-const FINISHED_JOB_HINT = 'Готовое задание не переносится';
-
 const ACTIONS: Record<string, string> = { recompress: 'сжать', sound: 'только звук', skip: 'не изменится' };
 
 /** "Compression queue" (docs/extension/pages/recompress.md): jobs in order, the files of the window by filters. */
@@ -374,10 +371,10 @@ function JobItem({ job, origin, target, moving, handle, view, cardSize }: JobIte
   const act = (action: GroupAction) => run(() => groupAction(job.id, action));
   const live = job.state === 'queued' || job.state === 'paused' || job.state === 'running';
   const state = JOB_STATES[job.state] ?? { label: job.state, color: 'default' as const };
-  const jobHint = !canMove ? MOVE_HINT : live ? undefined : FINISHED_JOB_HINT;
+  const jobHint = canMove ? undefined : MOVE_HINT;
   const jobMove: QueueMove = {
     within: 'queue',
-    disabled: jobHint !== undefined,
+    disabled: !canMove,
     toStart: () => run(() => sendMoves(moveGroup, [[job.id, null]])),
     toEnd: () => run(() => sendMoves(moveGroup, [[job.id, 'end']])),
   };
