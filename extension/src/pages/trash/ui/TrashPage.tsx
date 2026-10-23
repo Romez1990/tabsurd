@@ -2,6 +2,7 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -15,8 +16,15 @@ import {
 } from '@/entities/saved';
 import { restoreTrashedGroup, restoreTrashedSubscription, useServiceTopic } from '@/shared/api';
 import { useSettings } from '@/shared/config';
-import { errorText, formatDateTime } from '@/shared/lib';
-import { usePaging } from '@/shared/ui';
+import { errorText, formatDateTime, type Hotkey, hotkeyTitle } from '@/shared/lib';
+import {
+  LIST_ITEM_ATTRIBUTE,
+  SELECTED_ROW_SX,
+  selectionHotkeys,
+  usePageHotkeys,
+  usePaging,
+  useRowSelection,
+} from '@/shared/ui';
 import { type TrashEntry, trashEntries } from '../model/entries';
 
 /** "Trash" (docs/extension/pages/trash.md): what was deleted in the last 30 days, with "Восстановить". */
@@ -31,7 +39,23 @@ export function TrashPage() {
     () => trashEntries(saved, snapshot?.groups ?? [], snapshot?.subscriptions ?? []),
     [saved, snapshot],
   );
-  const { visible, footer } = usePaging(entries, {});
+  const { visible, footer, turnPage } = usePaging(entries, {});
+  const { selected, move } = useRowSelection(visible.map((entry) => entry.key));
+  const hotkeys: Hotkey[] = [
+    ...selectionHotkeys(move),
+    {
+      keys: ['Enter'],
+      shown: 'Enter',
+      label: 'восстановить',
+      run: () => {
+        const entry = visible.find((e) => e.key === selected);
+        if (entry) void restore(entry);
+      },
+    },
+    { keys: ['ArrowLeft'], shown: '← →', label: 'страницы', run: () => turnPage(-1) },
+    { keys: ['ArrowRight'], shown: '→', label: 'вперёд', secondary: true, run: () => turnPage(1) },
+  ];
+  const { hint, help } = usePageHotkeys(hotkeys);
 
   async function restore(entry: TrashEntry) {
     try {
@@ -55,7 +79,12 @@ export function TrashPage() {
       {connected && !online && <Alert severity="warning">Локальный сервис Tidy Reel не отвечает</Alert>}
       {entries.length === 0 && <Typography color="text.secondary">Корзина пуста.</Typography>}
       {visible.map((entry) => (
-        <Paper key={entry.key} variant="outlined" sx={{ px: 1.5, py: 1 }}>
+        <Paper
+          key={entry.key}
+          variant="outlined"
+          sx={{ px: 1.5, py: 1, ...(entry.key === selected ? SELECTED_ROW_SX : {}) }}
+          {...{ [LIST_ITEM_ATTRIBUTE]: entry.key }}
+        >
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <Stack sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap title={entry.title}>
@@ -65,13 +94,17 @@ export function TrashPage() {
                 {entry.place} · удалено {formatDateTime(entry.deletedAt)}
               </Typography>
             </Stack>
-            <Button size="small" onClick={() => void restore(entry)}>
-              Восстановить
-            </Button>
+            <Tooltip title={hotkeyTitle('Восстановить', 'Enter')}>
+              <Button size="small" onClick={() => void restore(entry)}>
+                Восстановить
+              </Button>
+            </Tooltip>
           </Stack>
         </Paper>
       ))}
       {footer}
+      {hint}
+      {help}
     </Stack>
   );
 }
