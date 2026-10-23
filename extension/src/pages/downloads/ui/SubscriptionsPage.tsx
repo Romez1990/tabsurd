@@ -7,8 +7,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { checkSubscriptionsNow, type Subscription, unsubscribe, updateSubscription } from '@/entities/download';
-import { useServiceTopic } from '@/shared/api';
+import { restoreTrashedSubscription, useServiceTopic } from '@/shared/api';
 import { displayPath, errorText, formatDateTime } from '@/shared/lib';
+import { useUndo } from '@/shared/ui';
 import { DownloadForm } from '@/widgets/download-form';
 import { describeFilters } from '../model/filters';
 
@@ -20,12 +21,20 @@ export function SubscriptionsPage() {
   /** The subscription whose settings dialog is open (docs/extension/pages/downloads.md, section 2). */
   const [editing, setEditing] = useState<Subscription | null>(null);
 
+  const { offerUndo, undoNotice } = useUndo((e) => setMessage({ text: errorText(e), error: true }));
+
   const run = (action: () => Promise<unknown>, done?: string) =>
     void action()
       .then(() => {
         if (done) setMessage({ text: done, error: false });
       })
       .catch((e: unknown) => setMessage({ text: errorText(e), error: true }));
+
+  /** Unsubscribing asks nothing: the subscription goes to the trash and the notice offers to take it back. */
+  const unsubscribeWithUndo = async (s: Subscription) => {
+    await unsubscribe(s.id);
+    offerUndo(`«${s.title}» в корзине`, () => restoreTrashedSubscription(s.id));
+  };
 
   return (
     <Stack spacing={1}>
@@ -74,11 +83,7 @@ export function SubscriptionsPage() {
             <Button size="small" onClick={() => run(() => updateSubscription(s.id, { paused: !s.paused }))}>
               {s.paused ? 'Продолжить' : 'Пауза'}
             </Button>
-            <Button
-              size="small"
-              color="warning"
-              onClick={() => run(() => unsubscribe(s.id), `Отписка от «${s.title}»`)}
-            >
+            <Button size="small" color="warning" onClick={() => run(() => unsubscribeWithUndo(s))}>
               Отписаться
             </Button>
           </Stack>
@@ -94,13 +99,14 @@ export function SubscriptionsPage() {
               onDone={(result) => {
                 setEditing(null);
                 if (result.action === 'unsubscribed')
-                  setMessage({ text: `Отписка от «${editing.title}»`, error: false });
+                  offerUndo(`«${editing.title}» в корзине`, () => restoreTrashedSubscription(editing.id));
               }}
               onClose={() => setEditing(null)}
             />
           </Box>
         )}
       </Dialog>
+      {undoNotice}
     </Stack>
   );
 }

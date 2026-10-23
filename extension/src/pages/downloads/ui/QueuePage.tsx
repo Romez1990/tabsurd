@@ -46,10 +46,10 @@ import {
   useQueueSlice,
   useScrollTarget,
 } from '@/entities/queue';
-import { useQueueWindow } from '@/shared/api';
+import { restoreTrashedGroup, useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
 import { errorText } from '@/shared/lib';
-import { DragHandle, SortableItem, SortableList } from '@/shared/ui';
+import { DragHandle, SortableItem, SortableList, useUndo } from '@/shared/ui';
 import { COMPRESSED, videoView } from '../model/video-view';
 
 type Run = (action: () => Promise<void>) => void;
@@ -75,6 +75,7 @@ export function QueuePage() {
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
   const { view, cardSize } = slice.prefs;
 
+  const { offerUndo, undoNotice } = useUndo((e) => setMessage(errorText(e)));
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
   const groupIds = groups.map((group) => group.id);
@@ -131,6 +132,7 @@ export function QueuePage() {
                   handle={<DragHandle handle={handle} hint={moving.canMove ? undefined : MOVE_HINT} />}
                   view={view}
                   cardSize={cardSize}
+                  offerUndo={offerUndo}
                 />
               )}
             </SortableItem>
@@ -138,6 +140,7 @@ export function QueuePage() {
         </Stack>
       </SortableList>
       {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
+      {undoNotice}
     </Stack>
   );
 }
@@ -149,14 +152,21 @@ interface GroupItemProps {
   handle: ReactNode;
   view: ListView;
   cardSize: number;
+  offerUndo: (text: string, undo: () => Promise<void>) => void;
 }
 
-function GroupItem({ group, target, moving, handle, view, cardSize }: GroupItemProps) {
+function GroupItem({ group, target, moving, handle, view, cardSize, offerUndo }: GroupItemProps) {
   const { run, canMove, hold } = moving;
   const items = group.items;
   const itemIds = items.map((d) => d.id);
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
+  /** Deleting asks nothing: the group goes to the trash and the notice offers to take it back (docs/extension/pages/trash.md). */
+  const trash = () =>
+    run(async () => {
+      await groupAction(group.id, 'delete');
+      offerUndo(`«${group.title}» в корзине`, () => restoreTrashedGroup('downloads', group.id));
+    });
   const groupMove: QueueMove = {
     within: 'queue',
     disabled: !canMove,
@@ -216,7 +226,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize }: GroupItemP
                   Отменить
                 </Button>
               )}
-              <Button size="small" color="inherit" onClick={() => act('delete')}>
+              <Button size="small" color="inherit" onClick={trash}>
                 В корзину
               </Button>
             </Stack>
