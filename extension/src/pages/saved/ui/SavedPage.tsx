@@ -49,8 +49,29 @@ import { needsTitle, type PageCheck, PageStatus, usePageChecks } from '@/feature
 import { useSiteIcons } from '@/features/fetch-favicons';
 import { openSaved } from '@/features/restore-windows';
 import { useSiteAccess } from '@/shared/browser';
-import { errorText, formatDateTime, hostOf, mostCommonHostUrl } from '@/shared/lib';
-import { DragHandle, Favicon, groupColor, SortableItem, SortableList, usePaging, useUndo } from '@/shared/ui';
+import {
+  errorText,
+  formatDateTime,
+  type Hotkey,
+  hostOf,
+  hotkeyTitle,
+  mostCommonHostUrl,
+  SEARCH_FIELD_ATTRIBUTE,
+} from '@/shared/lib';
+import {
+  DragHandle,
+  Favicon,
+  groupColor,
+  LIST_ITEM_ATTRIBUTE,
+  SELECTED_ROW_SX,
+  SortableItem,
+  SortableList,
+  selectionHotkeys,
+  usePageHotkeys,
+  usePaging,
+  useRowSelection,
+  useUndo,
+} from '@/shared/ui';
 
 /** Site icons loaded by the extension, for sites missing from the Chrome icon cache. */
 const SiteIconsContext = createContext<ReadonlyMap<string, string>>(new Map());
@@ -88,7 +109,25 @@ export function SavedPage() {
   const openedIndex = opened ? shown.findIndex((i) => i.id === opened.id) : -1;
   // There may be thousands of records: by pages or, if enabled, as the list is scrolled to the end.
   // The record opened from the "Already saved" banner must be on screen.
-  const { visible, footer } = usePaging(shown, { resetKey: query, focusIndex: openedIndex });
+  const { visible, footer, turnPage } = usePaging(shown, { resetKey: query, focusIndex: openedIndex });
+  const { selected, move } = useRowSelection(visible.map((i) => i.id));
+  const hotkeys: Hotkey[] = [
+    ...selectionHotkeys(move),
+    {
+      keys: ['Enter'],
+      shown: 'Enter',
+      label: 'открыть',
+      run: () => withSelected((i) => run(() => openSaved(i), 'Открыто.')),
+    },
+    { keys: ['Delete'], shown: 'Del', label: 'удалить', run: () => withSelected((i) => void trash(i)) },
+    { keys: ['ArrowLeft'], shown: '← →', label: 'страницы', run: () => turnPage(-1) },
+    { keys: ['ArrowRight'], shown: '→', label: 'вперёд', secondary: true, run: () => turnPage(1) },
+  ];
+  const { hint, help } = usePageHotkeys(hotkeys);
+  const withSelected = (action: (item: SavedItem) => void) => {
+    const item = visible.find((i) => i.id === selected);
+    if (item) action(item);
+  };
 
   async function run(action: () => Promise<void>, done: string) {
     try {
@@ -226,6 +265,7 @@ export function SavedPage() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         slotProps={{
+          htmlInput: { [SEARCH_FIELD_ATTRIBUTE]: true },
           input: {
             startAdornment: (
               <InputAdornment position="start">
@@ -249,6 +289,7 @@ export function SavedPage() {
                 key={item.id}
                 item={item}
                 opened={item.id === opened?.id}
+                selected={item.id === selected}
                 highlightUrl={item.id === opened?.id ? opened.tabUrl : undefined}
                 onOpen={() => run(() => openSaved(item), 'Открыто.')}
                 onRemove={() => void trash(item)}
@@ -258,10 +299,12 @@ export function SavedPage() {
             ))}
           </div>
           {footer}
+          {hint}
         </SiteIconsContext.Provider>
       </LoaderContext.Provider>
 
       {undoNotice}
+      {help}
       <Snackbar open={status !== null} autoHideDuration={4000} onClose={() => setStatus(null)}>
         <Alert severity={status?.error ? 'error' : 'success'} variant="filled" onClose={() => setStatus(null)}>
           {status?.text}
@@ -296,6 +339,7 @@ function readOpenedItem(): OpenedItem | undefined {
 function SavedAccordion({
   item,
   opened,
+  selected,
   highlightUrl,
   onOpen,
   onRemove,
@@ -304,6 +348,7 @@ function SavedAccordion({
 }: {
   item: SavedItem;
   opened: boolean;
+  selected: boolean;
   highlightUrl?: string | undefined;
   onOpen: () => void;
   onRemove: () => void;
@@ -328,14 +373,15 @@ function SavedAccordion({
       disableGutters
       expanded={expanded}
       onChange={(_, open) => setExpanded(open)}
-      sx={opened ? { borderColor: 'primary.main' } : undefined}
+      sx={{ ...(opened ? { borderColor: 'primary.main' } : {}), ...(selected ? SELECTED_ROW_SX : {}) }}
+      {...{ [LIST_ITEM_ATTRIBUTE]: item.id }}
       slotProps={{ transition: { unmountOnExit: true } }}
     >
       {/* minWidth: 0 on the content, otherwise a long title stretches the row and shifts the icons. */}
       <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ '& .MuiAccordionSummary-content': { minWidth: 0 } }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
           {/* Can be opened without expanding the record: the click does not reach the accordion header. */}
-          <Tooltip title="Открыть">
+          <Tooltip title={hotkeyTitle('Открыть', 'Enter')}>
             <IconButton
               size="small"
               color="primary"
@@ -361,7 +407,7 @@ function SavedAccordion({
           </Box>
           {item.reason === 'auto' && <Chip size="small" label="автозакрытие" variant="outlined" />}
           {/* A record can be deleted without expanding it: the button is next to the arrow, the click does not expand the accordion. */}
-          <Tooltip title="Удалить">
+          <Tooltip title={hotkeyTitle('Удалить', 'Del')}>
             <IconButton
               size="small"
               color="error"
