@@ -9,3 +9,4 @@ export { Thumbnail } from './Thumbnail';
 export { theme } from './theme';
 export { type ListPrefs, useListPrefs } from './use-list-prefs';
 export { useLoadMore } from './use-load-more';
+export { useUndo } from './use-undo';

@@ -1,4 +1,4 @@
-import type { SavedItem } from '@/entities/saved';
+import { isLiveTab, type SavedItem } from '@/entities/saved';
 import { parseUrl } from '@/shared/lib';
 
 /**
@@ -47,6 +47,7 @@ export function findDuplicates(open: readonly OpenTab[], saved: readonly SavedIt
   }
   for (const item of saved) {
     item.window.tabs.forEach((tab, index) => {
+      if (!isLiveTab(tab)) return;
       const group = tab.group >= 0 ? item.window.groups[tab.group]?.title : undefined;
       add(tab.url, {
         kind: 'saved',

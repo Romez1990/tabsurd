@@ -1,4 +1,4 @@
-import { deleteSaved, type SavedItem } from '@/entities/saved';
+import { deleteSaved, liveTabs, type SavedItem } from '@/entities/saved';
 import { archiveCurrentSnapshot, type SnapshotTab, type SnapshotWindow } from '@/entities/snapshot';
 import { getWindowUids, newWindowUid, setWindowUid } from '@/entities/window';
 import { type Browser, browser } from '@/shared/browser';
@@ -8,10 +8,10 @@ export async function openSaved(item: SavedItem): Promise<void> {
   // Chrome rejects when there are no normal windows: then a new one is created.
   const target = await browser.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => undefined);
   if (target?.id === undefined) {
-    await browser.windows.create({ url: item.window.tabs.map((t) => t.url) });
+    await browser.windows.create({ url: liveTabs(item).map((t) => t.url) });
     return;
   }
-  for (const t of item.window.tabs) await browser.tabs.create({ windowId: target.id, url: t.url, active: false });
+  for (const t of liveTabs(item)) await browser.tabs.create({ windowId: target.id, url: t.url, active: false });
 }
 
 /** "Restore" a saved item (from the auto-close notification): the window or group opens as it was, the record leaves "Saved". */

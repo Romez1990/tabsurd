@@ -13,10 +13,6 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import List from '@mui/material/List';
@@ -31,24 +27,30 @@ import Typography from '@mui/material/Typography';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   addSaved,
-  deleteSaved,
   exportFileName,
+  getSaved,
   importSaved,
+  isLiveTab,
   listSaved,
+  liveTabs,
   matchesQuery,
   moveSavedTab,
   pageKey,
   parseExport,
-  removeSavedTab,
+  restoreSaved,
+  restoreSavedItem,
+  restoreSavedTab,
   type SavedItem,
   toExport,
+  trashSavedItem,
+  trashSavedTab,
 } from '@/entities/saved';
 import { needsTitle, type PageCheck, PageStatus, usePageChecks } from '@/features/check-pages';
 import { useSiteIcons } from '@/features/fetch-favicons';
 import { openSaved } from '@/features/restore-windows';
 import { useSiteAccess } from '@/shared/browser';
 import { errorText, formatDateTime, hostOf, mostCommonHostUrl } from '@/shared/lib';
-import { DragHandle, Favicon, groupColor, SortableItem, SortableList, usePaging } from '@/shared/ui';
+import { DragHandle, Favicon, groupColor, SortableItem, SortableList, usePaging, useUndo } from '@/shared/ui';
 
 /** Site icons loaded by the extension, for sites missing from the Chrome icon cache. */
 const SiteIconsContext = createContext<ReadonlyMap<string, string>>(new Map());
@@ -73,10 +75,10 @@ const LoaderContext = createContext<Loader>({
 export function SavedPage() {
   const [items, setItems] = useState<SavedItem[]>([]);
   const [query, setQuery] = useState('');
-  const [toRemove, setToRemove] = useState<SavedItem | null>(null);
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   const [access, requestAccess] = useSiteAccess();
   const { icons, load: loadIcons } = useSiteIcons(access);
+  const { offerUndo, undoNotice } = useUndo((e) => setStatus({ text: `Ошибка: ${errorText(e)}`, error: true }));
   const fileInput = useRef<HTMLInputElement>(null);
 
   const opened = useOpenedItem();
@@ -91,7 +93,7 @@ export function SavedPage() {
   async function run(action: () => Promise<void>, done: string) {
     try {
       await action();
-      setStatus({ text: done, error: false });
+      if (done) setStatus({ text: done, error: false });
     } catch (e) {
       setStatus({ text: `Ошибка: ${errorText(e)}`, error: true });
     }
@@ -123,17 +125,33 @@ export function SavedPage() {
     [loadItem, loadIcons, checks, recheck],
   );
 
-  async function edit(before: SavedItem, after: SavedItem | undefined) {
-    setItems((list) =>
-      after ? list.map((i) => (i.id === after.id ? after : i)) : list.filter((i) => i.id !== before.id),
-    );
+  async function edit(after: SavedItem) {
+    setItems((list) => list.map((i) => (i.id === after.id ? after : i)));
     try {
-      if (after) await addSaved(after);
-      else await deleteSaved(before.id);
+      await addSaved(after);
     } catch (e) {
       setStatus({ text: `Ошибка: ${errorText(e)}`, error: true });
       reload();
     }
+  }
+
+  /** Removal goes to the trash without asking, and the notice offers to take it back (docs/extension/pages/trash.md). */
+  async function trash(item: SavedItem) {
+    await run(() => trashSavedItem(item.id, Date.now()), '');
+    offerUndo('Запись в корзине', async () => {
+      await restoreSavedItem(item.id);
+      reload();
+    });
+  }
+
+  async function trashTab(item: SavedItem, index: number) {
+    await run(() => addSaved(trashSavedTab(item, index, Date.now())), '');
+    const takesRecord = liveTabs(item).length <= 1;
+    offerUndo(takesRecord ? 'Запись в корзине' : 'Вкладка в корзине', async () => {
+      const current = await getSaved(item.id);
+      if (current) await addSaved(takesRecord ? restoreSaved(current) : restoreSavedTab(current, index));
+      reload();
+    });
   }
 
   function exportAll() {
@@ -234,8 +252,9 @@ export function SavedPage() {
                 opened={item.id === opened?.id}
                 highlightUrl={item.id === opened?.id ? opened.tabUrl : undefined}
                 onOpen={() => run(() => openSaved(item), 'Открыто.')}
-                onRemove={() => setToRemove(item)}
-                onEdit={(next) => void edit(item, next)}
+                onRemove={() => void trash(item)}
+                onRemoveTab={(index) => void trashTab(item, index)}
+                onEdit={(next) => void edit(next)}
               />
             ))}
           </div>
@@ -243,27 +262,7 @@ export function SavedPage() {
         </SiteIconsContext.Provider>
       </LoaderContext.Provider>
 
-      <Dialog open={toRemove !== null} onClose={() => setToRemove(null)}>
-        <DialogTitle>Удалить из сохранённых?</DialogTitle>
-        <DialogContent>
-          «{toRemove?.title}» и {toRemove?.window.tabs.length} вкладок пропадут из списка. Они останутся только в старых
-          снимках окон.
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setToRemove(null)}>Отмена</Button>
-          <Button
-            color="error"
-            onClick={() => {
-              const item = toRemove;
-              setToRemove(null);
-              if (item) void run(() => deleteSaved(item.id), 'Удалено.');
-            }}
-          >
-            Удалить
-          </Button>
-        </DialogActions>
-      </Dialog>
-
+      {undoNotice}
       <Snackbar open={status !== null} autoHideDuration={4000} onClose={() => setStatus(null)}>
         <Alert severity={status?.error ? 'error' : 'success'} variant="filled" onClose={() => setStatus(null)}>
           {status?.text}
@@ -302,13 +301,15 @@ function SavedAccordion({
   onOpen,
   onRemove,
   onEdit,
+  onRemoveTab,
 }: {
   item: SavedItem;
   opened: boolean;
   highlightUrl?: string | undefined;
   onOpen: () => void;
   onRemove: () => void;
-  onEdit: (next: SavedItem | undefined) => void;
+  onEdit: (next: SavedItem) => void;
+  onRemoveTab: (index: number) => void;
 }) {
   const group = item.kind === 'group' ? item.window.groups[0] : undefined;
   const [expanded, setExpanded] = useState(opened);
@@ -319,6 +320,8 @@ function SavedAccordion({
     if (!highlightUrl) ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [opened, highlightUrl]);
   const highlightKey = highlightUrl ? pageKey(highlightUrl) : undefined;
+  /** Places in `window.tabs` of the tabs on screen: those in the trash are hidden but keep their places. */
+  const livePlaces = item.window.tabs.flatMap((t, i) => (isLiveTab(t) ? [i] : []));
   return (
     <Accordion
       ref={ref}
@@ -350,10 +353,10 @@ function SavedAccordion({
           <Box sx={{ minWidth: 0, flex: 1 }}>
             {/* Without a name the first tab is shown in italics. */}
             <Typography noWrap sx={{ fontWeight: 500, fontStyle: item.title ? undefined : 'italic' }}>
-              {item.title || item.window.tabs[0]?.title || item.window.tabs[0]?.url}
+              {item.title || liveTabs(item)[0]?.title || liveTabs(item)[0]?.url}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {item.kind === 'window' ? 'Окно' : 'Группа'} · {item.window.tabs.length} вкладок ·{' '}
+              {item.kind === 'window' ? 'Окно' : 'Группа'} · {liveTabs(item).length} вкладок ·{' '}
               {formatDateTime(item.savedAt)}
             </Typography>
           </Box>
@@ -378,11 +381,12 @@ function SavedAccordion({
         <ExpandedLoader item={item} />
         {/* Tabs have no id and an address may repeat: a tab is known by its place, from 1. */}
         <SortableList
-          ids={item.window.tabs.map((_, i) => i + 1)}
-          onMove={({ from, to }) => onEdit(moveSavedTab(item, from, to))}
+          ids={livePlaces.map((i) => i + 1)}
+          onMove={({ from, to }) => onEdit(moveSavedTab(item, livePlaces[from]!, livePlaces[to]!))}
         >
           <List dense disablePadding component="div">
             {item.window.tabs.map((t, i) => {
+              if (!isLiveTab(t)) return null;
               const highlighted = highlightKey !== undefined && pageKey(t.url) === highlightKey;
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: tabs have no id and an address may repeat; rows keep no state of their own
@@ -399,12 +403,7 @@ function SavedAccordion({
                       disableGutters
                       secondaryAction={
                         <Tooltip title="Удалить вкладку">
-                          <IconButton
-                            edge="end"
-                            size="small"
-                            sx={{ p: 0.25 }}
-                            onClick={() => onEdit(removeSavedTab(item, i))}
-                          >
+                          <IconButton edge="end" size="small" sx={{ p: 0.25 }} onClick={() => onRemoveTab(i)}>
                             <DeleteOutlineIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>

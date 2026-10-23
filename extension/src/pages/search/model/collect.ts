@@ -1,5 +1,5 @@
 import { listClosedTabs } from '@/entities/closed-tab';
-import { listSaved } from '@/entities/saved';
+import { isLiveTab, listSaved } from '@/entities/saved';
 import { listHistory } from '@/entities/snapshot';
 import { type LocalServiceSchemas, localServiceClient, serviceOrigin } from '@/shared/api';
 import { browser } from '@/shared/browser';
@@ -155,6 +155,7 @@ async function savedTabs(query: Condition): Promise<Found[]> {
   const found: Found[] = [];
   for (const item of await listSaved()) {
     item.window.tabs.forEach((tab, index) => {
+      if (!isLiveTab(tab)) return;
       const group = tab.group >= 0 ? (item.window.groups[tab.group]?.title ?? '') : item.title;
       const doc = tabDoc('saved', tab.title, tab.url, group);
       if (!matches(query, doc)) return;

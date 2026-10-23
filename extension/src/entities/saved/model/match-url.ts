@@ -1,3 +1,4 @@
+import { liveTabs } from './trash';
 import type { SavedItem } from './types';
 
 /** A saved window or group that has a tab with this address (docs/extension/pages/saved.md, section 1). */
@@ -15,13 +16,13 @@ export function findMatches(items: readonly SavedItem[], url: string): SavedMatc
   if (!/^https?:/i.test(url)) return [];
   const key = pageKey(url);
   return items
-    .filter((i) => i.window.tabs.some((t) => pageKey(t.url) === key))
+    .filter((i) => liveTabs(i).some((t) => pageKey(t.url) === key))
     .map((i) => ({
       id: i.id,
       kind: i.kind,
-      title: i.title || i.window.tabs[0]?.title || i.window.tabs[0]?.url || '',
+      title: i.title || liveTabs(i)[0]?.title || liveTabs(i)[0]?.url || '',
       color: i.kind === 'group' ? i.window.groups[0]?.color || undefined : undefined,
-      tabs: i.window.tabs.length,
+      tabs: liveTabs(i).length,
       savedAt: i.savedAt,
     }));
 }

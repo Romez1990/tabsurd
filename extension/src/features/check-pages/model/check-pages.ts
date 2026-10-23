@@ -1,4 +1,4 @@
-import { addSaved, getSaved, type SavedItem } from '@/entities/saved';
+import { addSaved, getSaved, liveTabs, type SavedItem } from '@/entities/saved';
 import { db } from '@/shared/db';
 import { DAY, runBySite, SiteSkippedError, siteFetch } from '@/shared/lib';
 import { detectCharset, needsTitle, titleFromHtml } from './needs-title';
@@ -21,7 +21,13 @@ export async function getChecks(urls: readonly string[]): Promise<Map<string, Pa
 /** Tab addresses of `items` not checked in the last 30 days. */
 export async function pendingCheckUrls(items: readonly SavedItem[], now = Date.now()): Promise<string[]> {
   const urls = [
-    ...new Set(items.flatMap((i) => i.window.tabs.map((t) => t.url).filter((u) => /^https?:\/\//i.test(u)))),
+    ...new Set(
+      items.flatMap((i) =>
+        liveTabs(i)
+          .map((t) => t.url)
+          .filter((u) => /^https?:\/\//i.test(u)),
+      ),
+    ),
   ];
   const checks = await db.pageChecks.bulkGet(urls);
   // Records without a code and without the "no response" mark are left from title-only loading: check them again.
@@ -45,7 +51,7 @@ export async function checkPages(
 ): Promise<void> {
   const itemIdsByUrl = new Map<string, Set<string>>();
   for (const item of items)
-    for (const t of item.window.tabs) {
+    for (const t of liveTabs(item)) {
       if (!itemIdsByUrl.has(t.url)) itemIdsByUrl.set(t.url, new Set());
       itemIdsByUrl.get(t.url)!.add(item.id);
     }

@@ -7,10 +7,20 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState } from 'react';
-import { addSaved, deleteSaved, getSaved, listSaved, removeSavedTab, savedItemPageUrl } from '@/entities/saved';
+import {
+  addSaved,
+  getSaved,
+  isLiveTab,
+  listSaved,
+  liveTabs,
+  restoreSaved,
+  restoreSavedTab,
+  savedItemPageUrl,
+  trashSavedTab,
+} from '@/entities/saved';
 import { browser } from '@/shared/browser';
 import { errorText } from '@/shared/lib';
-import { Favicon, usePaging } from '@/shared/ui';
+import { Favicon, usePaging, useUndo } from '@/shared/ui';
 import { type Copy, type Duplicate, findDuplicates, placeOf } from '../model/duplicates';
 
 /** "Duplicates" (docs/extension/pages/duplicates.md): identical open and saved tabs. */
@@ -24,10 +34,16 @@ export function DuplicatesPage() {
   }, []);
   useEffect(reload, [reload]);
   const { visible, footer } = usePaging(duplicates ?? [], {});
+  const { offerUndo, undoNotice } = useUndo((e) => setError(errorText(e)));
 
   async function remove(copy: Copy) {
     try {
-      await removeCopy(copy);
+      const undo = await removeCopy(copy);
+      if (undo)
+        offerUndo('Вкладка в корзине', async () => {
+          await undo();
+          reload();
+        });
     } catch (e) {
       setError(errorText(e));
     }
@@ -84,6 +100,7 @@ export function DuplicatesPage() {
         </Accordion>
       ))}
       {footer}
+      {undoNotice}
     </Stack>
   );
 }
@@ -96,20 +113,26 @@ async function loadDuplicates(): Promise<Duplicate[]> {
   return findDuplicates(open, await listSaved());
 }
 
-async function removeCopy(copy: Copy): Promise<void> {
+/** Closes an open tab or puts a saved one in the trash; returns how to take the saved one back. */
+async function removeCopy(copy: Copy): Promise<(() => Promise<void>) | null> {
   if (copy.kind === 'open') {
     await browser.tabs.remove(copy.tabId);
-    return;
+    return null;
   }
   const item = await getSaved(copy.savedId);
-  if (!item) return;
+  if (!item) return null;
   // The tab index may have shifted: the tab with the same address closest to the old place is removed.
   const index =
-    item.window.tabs[copy.index]?.url === copy.url ? copy.index : item.window.tabs.findIndex((t) => t.url === copy.url);
-  if (index < 0) return;
-  const after = removeSavedTab(item, index);
-  if (after) await addSaved(after);
-  else await deleteSaved(item.id);
+    item.window.tabs[copy.index]?.url === copy.url
+      ? copy.index
+      : item.window.tabs.findIndex((t) => isLiveTab(t) && t.url === copy.url);
+  if (index < 0) return null;
+  const takesRecord = liveTabs(item).length <= 1;
+  await addSaved(trashSavedTab(item, index, Date.now()));
+  return async () => {
+    const current = await getSaved(item.id);
+    if (current) await addSaved(takesRecord ? restoreSaved(current) : restoreSavedTab(current, index));
+  };
 }
 
 async function goTo(copy: Copy, background: boolean): Promise<void> {

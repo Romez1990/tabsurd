@@ -1,16 +1,19 @@
 import { browser } from '@/shared/browser';
 import { db } from '@/shared/db';
 import { findMatches, type SavedMatch } from '../model/match-url';
+import { isLiveTab, purgeSaved, restoreSaved, trashSaved } from '../model/trash';
 import type { SavedItem } from '../model/types';
 
 export async function addSaved(item: SavedItem): Promise<void> {
   await db.saved.put({ ...item });
 }
 
+/** The record as stored, also one in the trash. */
 export async function getSaved(id: string): Promise<SavedItem | undefined> {
   return (await db.saved.get(id)) as SavedItem | undefined;
 }
 
+/** Deletes for good; a record the user removes goes to the trash (`trashSavedItem`). */
 export async function deleteSaved(id: string): Promise<void> {
   await db.saved.delete(id);
 }
@@ -20,7 +23,9 @@ export function matchesQuery(item: SavedItem, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   if (item.title.toLowerCase().includes(q)) return true;
-  return item.window.tabs.some((t) => t.title.toLowerCase().includes(q) || t.url.toLowerCase().includes(q));
+  return item.window.tabs.some(
+    (t) => isLiveTab(t) && (t.title.toLowerCase().includes(q) || t.url.toLowerCase().includes(q)),
+  );
 }
 
 /** Adds the records that are not there yet (by record id). */
@@ -38,12 +43,48 @@ export async function findSavedByUrl(url: string): Promise<SavedMatch[]> {
   return findMatches(await listSaved(), url);
 }
 
+/** The records that are not in the trash, the newest first; their tabs in the trash are still there (`isLiveTab`). */
 export async function listSaved(): Promise<SavedItem[]> {
-  return (await db.saved.orderBy('savedAt').reverse().toArray()) as unknown as SavedItem[];
+  return (await listAllSaved()).filter((i) => i.deletedAt === undefined);
+}
+
+/** Records in the trash and live records with tabs in the trash: what the "Trash" page shows. */
+export async function listTrashedSaved(): Promise<SavedItem[]> {
+  return (await listAllSaved()).filter((i) => i.deletedAt !== undefined || i.window.tabs.some((t) => !isLiveTab(t)));
+}
+
+/** A removed record goes to the trash; `now` is the time of removal. */
+export async function trashSavedItem(id: string, now: number): Promise<void> {
+  const item = await getSaved(id);
+  if (item) await addSaved(trashSaved(item, now));
+}
+
+export async function restoreSavedItem(id: string): Promise<void> {
+  const item = await getSaved(id);
+  if (item) await addSaved(restoreSaved(item));
+}
+
+/** Cleans the trash of everything older than its term (docs/extension/pages/trash.md); returns how many records changed. */
+export async function purgeSavedTrash(now: number): Promise<number> {
+  let changed = 0;
+  await db.transaction('rw', db.saved, async () => {
+    for (const item of await listAllSaved()) {
+      const kept = purgeSaved(item, now);
+      if (kept === item) continue;
+      changed++;
+      if (kept) await db.saved.put({ ...kept });
+      else await db.saved.delete(item.id);
+    }
+  });
+  return changed;
 }
 
 /** Address of the "Saved" page with record `id` expanded and the tab with address `tabUrl` highlighted. */
 export function savedItemPageUrl(id: string, tabUrl?: string): string {
   const tab = tabUrl ? `/${encodeURIComponent(tabUrl)}` : '';
   return `${browser.runtime.getURL('/app.html')}#saved/${encodeURIComponent(id)}${tab}`;
+}
+
+async function listAllSaved(): Promise<SavedItem[]> {
+  return (await db.saved.orderBy('savedAt').reverse().toArray()) as unknown as SavedItem[];
 }

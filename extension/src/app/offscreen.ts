@@ -1,4 +1,4 @@
-import { listSaved } from '@/entities/saved';
+import { listSaved, liveTabs } from '@/entities/saved';
 import { runBackgroundCheck } from '@/features/background-check';
 import { checkPages, pendingCheckUrls } from '@/features/check-pages';
 import { fillIcons, missingIconSites } from '@/features/fetch-favicons';
@@ -12,7 +12,7 @@ export function startOffscreen(): void {
     const items = await listSaved();
     const pageUrls = await pendingCheckUrls(items);
     const sites = await missingIconSites(
-      items.flatMap((i) => i.window.tabs.map((t) => t.url)),
+      items.flatMap((i) => liveTabs(i).map((t) => t.url)),
       signal,
     );
     const total = pageUrls.length + sites.size;
