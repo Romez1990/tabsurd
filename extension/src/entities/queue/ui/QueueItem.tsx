@@ -17,7 +17,8 @@ import { type MouseEvent, type ReactNode, useState } from 'react';
 import type { ItemAction } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import type { ListView } from '@/shared/config';
-import { LIST_ITEM_ATTRIBUTE, Thumbnail } from '@/shared/ui';
+import { hotkeyTitle } from '@/shared/lib';
+import { LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
 import { MessageKindIcon, MessageLine, type QueueMessage } from './MessageLine';
 import { MoveMenuItems, type QueueMove } from './QueueMoveMenu';
@@ -67,6 +68,10 @@ export interface QueueItemProps {
   view: ListView;
   /** The item a click on a counter has scrolled to. */
   target: boolean;
+  /** The item the keys act on (docs/extension/hotkeys.md, section 2). */
+  selected?: boolean | undefined;
+  /** How the keys of the page are written in the hints of the buttons: `P` for pause, `R` for retry. */
+  keys?: { pause: string; retry: string } | undefined;
   onAction: (action: ItemAction) => void;
   onRead: (messageId: number) => void;
   /** Buttons of the decision of the item: in a row next to the state, in a card inside the message window. */
@@ -86,6 +91,7 @@ export function QueueItem(props: QueueItemProps) {
   return (
     <Box
       id={`queue-item-${item.id}`}
+      sx={props.selected ? SELECTED_ROW_SX : undefined}
       onContextMenu={(event) => {
         event.preventDefault();
         setMenu({ x: event.clientX, y: event.clientY });
@@ -114,7 +120,7 @@ export function QueueItems({ view, cardSize, children }: { view: ListView; cardS
   );
 }
 
-function QueueRow({ item, target, onAction, onRead, decisions, messageActions, handle }: QueueItemProps) {
+function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActions, handle }: QueueItemProps) {
   const play = item.open;
   return (
     <Box
@@ -149,7 +155,7 @@ function QueueRow({ item, target, onAction, onRead, decisions, messageActions, h
         <Chip size="small" color={item.stateTone} label={item.stateLabel} />
         <Stack direction="row" onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
           {item.isLive && (
-            <Tooltip title={item.isPaused ? 'Продолжить' : 'Пауза'}>
+            <Tooltip title={withKey(item.isPaused ? 'Продолжить' : 'Пауза', keys?.pause)}>
               <IconButton
                 size="small"
                 aria-label={item.isPaused ? 'Продолжить' : 'Пауза'}
@@ -175,9 +181,11 @@ function QueueRow({ item, target, onAction, onRead, decisions, messageActions, h
             </Button>
           )}
           {item.canRetry && (
-            <Button size="small" onClick={() => onAction('retry')}>
-              Повторить
-            </Button>
+            <Tooltip title={withKey('Повторить', keys?.retry)}>
+              <Button size="small" onClick={() => onAction('retry')}>
+                Повторить
+              </Button>
+            </Tooltip>
           )}
         </Stack>
       </Stack>
@@ -359,4 +367,8 @@ function QueueItemMenu({
       {move && <MoveMenuItems move={move} onClose={onClose} />}
     </Menu>
   );
+}
+
+function withKey(title: string, key: string | undefined): string {
+  return key ? hotkeyTitle(title, key) : title;
 }

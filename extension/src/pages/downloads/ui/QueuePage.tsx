@@ -48,8 +48,16 @@ import {
 } from '@/entities/queue';
 import { restoreTrashedGroup, useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
-import { errorText } from '@/shared/lib';
-import { DragHandle, SortableItem, SortableList, useUndo } from '@/shared/ui';
+import { errorText, type Hotkey } from '@/shared/lib';
+import {
+  DragHandle,
+  SortableItem,
+  SortableList,
+  selectionHotkeys,
+  usePageHotkeys,
+  useRowSelection,
+  useUndo,
+} from '@/shared/ui';
 import { COMPRESSED, videoView } from '../model/video-view';
 
 type Run = (action: () => Promise<void>) => void;
@@ -79,6 +87,51 @@ export function QueuePage() {
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
   const groupIds = groups.map((group) => group.id);
+
+  /** Deleting asks nothing: the group goes to the trash and the notice offers to take it back (docs/extension/pages/trash.md). */
+  const trashGroup = (group: DownloadGroup) =>
+    run(async () => {
+      await groupAction(group.id, 'delete');
+      offerUndo(`«${group.title}» в корзине`, () => restoreTrashedGroup('downloads', group.id));
+    });
+
+  // The videos on screen are one list for the keys; `P`, `R` and `Del` act on the chosen one (docs/extension/hotkeys.md).
+  const places = groups.flatMap((group) => group.items.map((item) => ({ group, item })));
+  const { selected, move } = useRowSelection(places.map(({ item }) => `queue-${item.id}`));
+  const chosen = places.find(({ item }) => `queue-${item.id}` === selected);
+  const chosenId = chosen?.item.id ?? null;
+  const hotkeys: Hotkey[] = [
+    ...selectionHotkeys(move),
+    {
+      keys: ['KeyP'],
+      shown: 'P',
+      label: 'пауза или продолжить',
+      run: () => {
+        const view = chosen && videoView(chosen.item, () => undefined);
+        if (view?.isPaused || view?.isLive)
+          run(() => downloadAction(chosen!.item.id, view.isPaused ? 'resume' : 'pause'));
+      },
+    },
+    {
+      keys: ['KeyR'],
+      shown: 'R',
+      label: 'повторить ошибку',
+      run: () => {
+        if (chosen && videoView(chosen.item, () => undefined).canRetry)
+          run(() => downloadAction(chosen.item.id, 'retry'));
+      },
+    },
+    { keys: ['Delete'], shown: 'Del', label: 'убрать группу в корзину', run: () => chosen && trashGroup(chosen.group) },
+    { keys: ['ArrowLeft'], shown: '← →', label: 'страницы', run: () => slice.turnPage(-1, queue?.total ?? 0) },
+    {
+      keys: ['ArrowRight'],
+      shown: '→',
+      label: 'вперёд',
+      secondary: true,
+      run: () => slice.turnPage(1, queue?.total ?? 0),
+    },
+  ];
+  const { hint, help } = usePageHotkeys(hotkeys);
 
   /** Counter click: the page with the next such video under the current filters, wrapping around; the filter does not change. */
   const jump = (kind: CounterKind) =>
@@ -132,7 +185,8 @@ export function QueuePage() {
                   handle={<DragHandle handle={handle} hint={moving.canMove ? undefined : MOVE_HINT} />}
                   view={view}
                   cardSize={cardSize}
-                  offerUndo={offerUndo}
+                  selected={chosenId}
+                  onTrash={() => trashGroup(group)}
                 />
               )}
             </SortableItem>
@@ -140,7 +194,9 @@ export function QueuePage() {
         </Stack>
       </SortableList>
       {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
+      {hint}
       {undoNotice}
+      {help}
     </Stack>
   );
 }
@@ -152,21 +208,17 @@ interface GroupItemProps {
   handle: ReactNode;
   view: ListView;
   cardSize: number;
-  offerUndo: (text: string, undo: () => Promise<void>) => void;
+  /** The item the keys act on. */
+  selected: number | null;
+  onTrash: () => void;
 }
 
-function GroupItem({ group, target, moving, handle, view, cardSize, offerUndo }: GroupItemProps) {
+function GroupItem({ group, target, moving, handle, view, cardSize, selected, onTrash }: GroupItemProps) {
   const { run, canMove, hold } = moving;
   const items = group.items;
   const itemIds = items.map((d) => d.id);
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
-  /** Deleting asks nothing: the group goes to the trash and the notice offers to take it back (docs/extension/pages/trash.md). */
-  const trash = () =>
-    run(async () => {
-      await groupAction(group.id, 'delete');
-      offerUndo(`«${group.title}» в корзине`, () => restoreTrashedGroup('downloads', group.id));
-    });
   const groupMove: QueueMove = {
     within: 'queue',
     disabled: !canMove,
@@ -185,6 +237,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, offerUndo }:
       <VideoItem
         download={items[0]!}
         target={target === items[0]!.id}
+        selected={selected === items[0]!.id}
         run={run}
         view={view}
         handle={handle}
@@ -226,7 +279,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, offerUndo }:
                   Отменить
                 </Button>
               )}
-              <Button size="small" color="inherit" onClick={trash}>
+              <Button size="small" color="inherit" onClick={onTrash}>
                 В корзину
               </Button>
             </Stack>
@@ -247,6 +300,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, offerUndo }:
                     <VideoItem
                       download={d}
                       target={target === d.id}
+                      selected={selected === d.id}
                       run={run}
                       view={view}
                       handle={<DragHandle handle={itemHandle} hint={canMove ? undefined : MOVE_HINT} />}
@@ -266,6 +320,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, offerUndo }:
 function VideoItem({
   download,
   target,
+  selected,
   run,
   view,
   handle,
@@ -273,6 +328,7 @@ function VideoItem({
 }: {
   download: DownloadItem;
   target: boolean;
+  selected: boolean;
   run: Run;
   view: ListView;
   handle: ReactNode;
@@ -284,6 +340,8 @@ function VideoItem({
       item={videoView(download, () => act('open'))}
       view={view}
       target={target}
+      selected={selected}
+      keys={{ pause: 'P', retry: 'R' }}
       handle={handle}
       move={move}
       onAction={act}

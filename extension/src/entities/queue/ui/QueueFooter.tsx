@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import { useEffect, useState } from 'react';
+import { PAGE_SIZE } from '@/shared/config';
 import { ListPanel, type ListPrefs, useListPrefs, useLoadMore } from '@/shared/ui';
 import type { QueueState } from '../model/address';
 import { pageOfIndex, queueSlice } from '../model/slice';
@@ -11,6 +12,8 @@ export interface QueueSlice {
   prefs: ListPrefs;
   page: number;
   setPage: (page: number) => void;
+  /** `←`/`→` over `total` videos: another page; does nothing while the list scrolls on. */
+  turnPage: (delta: number, total: number) => void;
   /** The scroll mode asks for one more portion. */
   more: () => void;
   /** Make the video with this place among the videos of the filters appear: its page, or enough portions. */
@@ -33,6 +36,11 @@ export function useQueueSlice(address: QueueState, setAddress: (next: QueueState
     prefs,
     page: address.page,
     setPage,
+    turnPage(delta, total) {
+      if (prefs.scroll) return;
+      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      setPage(Math.min(pages, Math.max(1, address.page + delta)));
+    },
     more: () => setPortions((n) => n + 1),
     show(index) {
       const page = pageOfIndex(index);
