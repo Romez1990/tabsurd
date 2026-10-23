@@ -24,11 +24,13 @@ import {
   scheduleSnapshot,
   startTracking,
 } from '@/features/track-windows';
+import { cleanTrash, ensureTrashAlarm, TRASH_ALARM } from '@/features/trash-cleanup';
 import { type Browser, browser } from '@/shared/browser';
 
 /** Background script handlers. Registered synchronously on every wake-up, otherwise Chrome does not call them. */
 export function startBackground(): void {
   browser.runtime.onInstalled.addListener(onExtensionInstalled);
+  browser.runtime.onStartup.addListener(() => void cleanTrash().catch((e: unknown) => console.error(e)));
 
   const changed = () => scheduleSnapshot();
   browser.tabs.onCreated.addListener(changed);
@@ -57,6 +59,7 @@ export function startBackground(): void {
 
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === HISTORY_ALARM) void onHistoryAlarm().then(autoClose);
+    if (alarm.name === TRASH_ALARM) void cleanTrash().catch((e: unknown) => console.error(e));
   });
   browser.notifications.onButtonClicked.addListener((id) => {
     if (id === LOSS_NOTIFICATION) void restoreLastLoss();
@@ -86,6 +89,7 @@ export function startBackground(): void {
   });
 
   void ensureHistoryAlarm();
+  void ensureTrashAlarm();
   startServiceEvents(scheduleBannerRefresh);
   void resumeBackgroundCheck();
   void startTracking();
