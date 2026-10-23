@@ -46,17 +46,19 @@ export function AppRouter() {
     <>
       <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar sx={{ gap: 4 }}>
-          <Typography variant="h6" component="span" sx={{ fontWeight: 700 }}>
+          <Typography
+            variant="h6"
+            component="a"
+            href="app.html"
+            sx={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}
+          >
             Tabsurd
           </Typography>
-          <Tabs
-            value={sections[section]?.hidden ? false : section}
-            onChange={(_, name: string) => (location.hash = name)}
-          >
+          <Tabs value={sections[section]?.hidden ? false : section}>
             {Object.entries(sections)
               .filter(([, s]) => !s.hidden)
               .map(([name, s]) => (
-                <Tab key={name} value={name} label={s.title} />
+                <Tab key={name} value={name} label={s.title} component="a" href={`#${name}`} />
               ))}
           </Tabs>
         </Toolbar>
