@@ -26,5 +26,9 @@ export {
   type ServiceMessage,
   type ServiceTopics,
 } from './local-service/realtime';
+export {
+  restoreTrashedGroup,
+  restoreTrashedSubscription,
+} from './local-service/trash';
 export { useQueueWindow, type WindowParams } from './local-service/use-queue-window';
 export { useServiceTopic } from './local-service/use-service-topic';

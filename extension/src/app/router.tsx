@@ -13,6 +13,7 @@ import { RecoveryPage } from '@/pages/recovery';
 import { SavedPage } from '@/pages/saved';
 import { SearchPage } from '@/pages/search';
 import { SettingsPage } from '@/pages/settings';
+import { TrashPage } from '@/pages/trash';
 import { WindowsPage } from '@/pages/windows';
 
 /** Sections of the extension main page, by the address after `#`. */
@@ -24,6 +25,7 @@ const sections: Record<string, { title: string; page: ComponentType; hidden?: bo
   recompress: { title: 'Сжатие', page: RecompressPage },
   windows: { title: 'Окна', page: WindowsPage },
   recovery: { title: 'Восстановление', page: RecoveryPage },
+  trash: { title: 'Корзина', page: TrashPage },
   settings: { title: 'Настройки', page: SettingsPage },
 };
 const DEFAULT_SECTION = 'windows';
