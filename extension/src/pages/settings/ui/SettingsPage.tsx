@@ -10,6 +10,7 @@ import { getQueueSettings, type QueueSettings, saveQueueSettings } from '@/entit
 import { useWindows } from '@/entities/window';
 import { BackgroundCheck } from '@/features/background-check';
 import { TidyReelConnection } from '@/features/connect-tidy-reel';
+import { ShortcutsLink } from '@/features/global-hotkeys';
 import { RecompressPresets } from '@/features/recompress-presets';
 import { captureWindows } from '@/features/track-windows';
 import { type Settings, updateSettings, useSettings } from '@/shared/config';
@@ -90,6 +91,13 @@ export function SettingsPage() {
           <QueueSettingsForm />
         </Section>
       )}
+
+      <Section
+        title="Горячие клавиши"
+        hint="Клавиши браузера работают на любой вкладке. Клавиши страниц расширения подсказывает клавиша «?»."
+      >
+        <ShortcutsLink />
+      </Section>
 
       <Section
         title="Хранилище"

@@ -6,3 +6,4 @@ export {
   runGlobalCommand,
 } from './model/commands';
 export { useCommandKeys } from './model/use-command-keys';
+export { ShortcutsLink } from './ui/ShortcutsLink';
