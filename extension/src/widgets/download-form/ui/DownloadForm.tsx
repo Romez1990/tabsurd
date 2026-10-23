@@ -231,10 +231,10 @@ function NewDownload({
             </Typography>
             <Typography variant="body2" color={matching === 0 ? 'error' : 'text.primary'}>
               {matching === null
-                ? 'Считается, сколько скачается…'
+                ? 'Подсчитывается…'
                 : matching === 0
                   ? 'По фильтрам видео нет'
-                  : `Скачается видео: ${matching}`}
+                  : `Скачается ${matching} видео`}
             </Typography>
           </Paper>
         )}

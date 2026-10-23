@@ -77,7 +77,7 @@ function EditFields({
   onDone: (result: FormResult) => void;
   onClose: () => void;
 }) {
-  const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false, ...subscription.filters });
+  const [filters, setFilters] = useState<Filters>(subscription.filters);
   const [edits, setEdits] = useState<PresetFields>(subscription.preset_edits ?? {});
   const [folder, setFolder] = useState<string | null>(subscription.folder);
   const [linkTo, setLinkTo] = useState<string | null>(null);
