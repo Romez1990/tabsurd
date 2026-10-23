@@ -61,7 +61,9 @@ export const SEARCH_FIELD_ATTRIBUTE = 'data-search-field';
 
 /** `/`: the focus goes to the search or filter field of the page. */
 export function focusSearchField(): void {
-  document.querySelector<HTMLElement>(`[${SEARCH_FIELD_ATTRIBUTE}]`)?.focus();
+  const marked = document.querySelector<HTMLElement>(`[${SEARCH_FIELD_ATTRIBUTE}]`);
+  const field = marked?.matches('input, textarea') ? marked : marked?.querySelector<HTMLElement>('input, textarea');
+  field?.focus();
 }
 
 /** The title of a button that has a key: «Удалить — Del». */

@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { archiveAction, goTo } from '../model/actions';
+import { archiveAction, openFound } from '../model/actions';
 import type { Found } from '../model/collect';
 
 /**
@@ -8,10 +8,7 @@ import type { Found } from '../model/collect';
  * service when it refuses.
  */
 export function useResultActions(found: Found, onMessage: (text: string) => void) {
-  const open = (background: boolean) => {
-    if (found.source === 'archive') return void archiveAction(found.fileId, 'open').then((m) => m && onMessage(m));
-    void goTo(found, background);
-  };
+  const open = (background: boolean) => void openFound(found, background, onMessage);
   return {
     onClick: () => open(false),
     // The wheel does not make sense for an open tab: it only switches to it.

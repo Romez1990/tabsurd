@@ -27,6 +27,16 @@ export async function archiveAction(
   }
 }
 
+/** What a click or Enter does on a result: plays the archive video, or goes to the tab, the saved page or the address. */
+export async function openFound(found: Found, background: boolean, onMessage: (text: string) => void): Promise<void> {
+  if (found.source === 'archive') {
+    const message = await archiveAction(found.fileId, 'open');
+    if (message) onMessage(message);
+    return;
+  }
+  await goTo(found, background);
+}
+
 /** The click on a result that is not a video of the archive: the tab, the saved page or the address. */
 export async function goTo(found: Found, background: boolean): Promise<void> {
   switch (found.source) {

@@ -14,10 +14,29 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
+import { trashSavedTabAt } from '@/entities/saved';
 import { forgetSearch, listSearchHistory, rememberSearch, type SearchQuery, suggest } from '@/entities/search-query';
 import { getSettings } from '@/shared/config';
-import { type Condition, mentionedSources, parseQuery, SEARCH_SOURCES, SearchSyntaxError } from '@/shared/lib';
-import { SMART_SEARCH_HINT, SmartHint, usePaging } from '@/shared/ui';
+import {
+  type Condition,
+  errorText,
+  type Hotkey,
+  mentionedSources,
+  parseQuery,
+  SEARCH_FIELD_ATTRIBUTE,
+  SEARCH_SOURCES,
+  SearchSyntaxError,
+} from '@/shared/lib';
+import {
+  SMART_SEARCH_HINT,
+  SmartHint,
+  selectionHotkeys,
+  usePageHotkeys,
+  usePaging,
+  useRowSelection,
+  useUndo,
+} from '@/shared/ui';
+import { openFound } from '../model/actions';
 import {
   ARCHIVE_SHOWN_LIMIT,
   type Direction,
@@ -136,7 +155,7 @@ export function SearchPage() {
     if (ran?.query != null && input === ran.query) void run(ran.query, options);
   }
 
-  const { visible, footer, view, cardSize } = usePaging(results, {
+  const { visible, footer, view, cardSize, turnPage } = usePaging(results, {
     views: true,
     page: ran?.page ?? 1,
     onPageChange: (page) => {
@@ -146,6 +165,41 @@ export function SearchPage() {
       pushAddress(state);
     },
   });
+  const { selected, move } = useRowSelection(visible.map((found) => found.key));
+  const { offerUndo, undoNotice } = useUndo((e) => setError(errorText(e)));
+  const hotkeys: Hotkey[] = [
+    ...selectionHotkeys(move),
+    {
+      keys: ['Enter'],
+      shown: 'Enter',
+      label: 'открыть',
+      run: () => withSelected((found) => void openFound(found, false, setNote)),
+    },
+    { keys: ['Delete'], shown: 'Del', label: 'удалить вкладку из сохранённых', run: () => withSelected(trashFound) },
+    { keys: ['ArrowLeft'], shown: '← →', label: 'страницы', run: () => turnPage(-1) },
+    { keys: ['ArrowRight'], shown: '→', label: 'вперёд', secondary: true, run: () => turnPage(1) },
+  ];
+  const { hint, help } = usePageHotkeys(hotkeys);
+
+  function withSelected(action: (found: Found) => void) {
+    const found = visible.find((f) => f.key === selected);
+    if (found) action(found);
+  }
+
+  /** Only a tab of a saved record can be removed here: it goes to the trash, the list is searched again. */
+  function trashFound(found: Found) {
+    if (found.source !== 'saved' || !ran) return;
+    void trashSavedTabAt(found.savedId, found.tabIndex, Date.now())
+      .then((undo) => {
+        if (!undo) return;
+        offerUndo('Вкладка в корзине', async () => {
+          await undo();
+          await show(ran);
+        });
+        return show(ran);
+      })
+      .catch((e: unknown) => setError(errorText(e)));
+  }
   const options = suggest(history, input).map((item) => item.query);
   const archiveOn = sources.includes('archive') && connected;
 
@@ -183,6 +237,7 @@ export function SearchPage() {
           renderInput={(params) => (
             <TextField
               {...params}
+              {...{ [SEARCH_FIELD_ATTRIBUTE]: true }}
               autoFocus
               placeholder="Поиск: Enter — найти"
               onKeyDown={(e) => {
@@ -273,17 +328,20 @@ export function SearchPage() {
       {view === 'grid' ? (
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: `repeat(auto-fill, minmax(${cardSize}px, 1fr))` }}>
           {visible.map((found) => (
-            <ResultCard key={found.key} found={found} onMessage={setNote} />
+            <ResultCard key={found.key} found={found} selected={found.key === selected} onMessage={setNote} />
           ))}
         </Box>
       ) : (
         <Stack spacing={1}>
           {visible.map((found) => (
-            <ResultRow key={found.key} found={found} onMessage={setNote} />
+            <ResultRow key={found.key} found={found} selected={found.key === selected} onMessage={setNote} />
           ))}
         </Stack>
       )}
       {footer}
+      {hint}
+      {undoNotice}
+      {help}
     </Stack>
   );
 }

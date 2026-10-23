@@ -4,7 +4,7 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { formatDateTime } from '@/shared/lib';
-import { Favicon, LIST_ITEM_ATTRIBUTE, Thumbnail } from '@/shared/ui';
+import { Favicon, LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { type Found, SOURCE_TITLES } from '../model/collect';
 import { numbersLine } from '../model/numbers-line';
 import { FolderLink, Shortcuts, VideoPageButton } from './result-parts';
@@ -15,11 +15,23 @@ import { useResultActions } from './use-result-actions';
  * and the wheel does the same in the background where that makes sense. What is inside the row (the path, the page
  * icon, the shortcuts) does its own thing.
  */
-export function ResultRow({ found, onMessage }: { found: Found; onMessage: (text: string) => void }) {
+export function ResultRow({
+  found,
+  selected,
+  onMessage,
+}: {
+  found: Found;
+  selected: boolean;
+  onMessage: (text: string) => void;
+}) {
   const { onClick, onAuxClick, show } = useResultActions(found, onMessage);
   const isArchive = found.source === 'archive';
   return (
-    <Paper variant="outlined" sx={{ px: 1.5, py: 1 }} {...{ [LIST_ITEM_ATTRIBUTE]: found.key }}>
+    <Paper
+      variant="outlined"
+      sx={{ px: 1.5, py: 1, ...(selected ? SELECTED_ROW_SX : {}) }}
+      {...{ [LIST_ITEM_ATTRIBUTE]: found.key }}
+    >
       <Stack
         direction="row"
         spacing={1.5}

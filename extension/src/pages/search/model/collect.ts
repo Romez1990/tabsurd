@@ -38,6 +38,8 @@ export type Found =
       date: number;
       rank: number;
       savedId: string;
+      /** Place of the tab in the record. */
+      tabIndex: number;
       group: string;
     }
   | { source: 'closed' | 'snapshot'; key: string; title: string; url: string; date: number; rank: number }
@@ -167,6 +169,7 @@ async function savedTabs(query: Condition): Promise<Found[]> {
         date: item.savedAt,
         rank: relevance(query, doc),
         savedId: item.id,
+        tabIndex: index,
         group,
       });
     });

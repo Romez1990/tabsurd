@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { formatDateTime } from '@/shared/lib';
-import { Favicon, LIST_ITEM_ATTRIBUTE, Thumbnail } from '@/shared/ui';
+import { Favicon, LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { type Found, SOURCE_TITLES } from '../model/collect';
 import { numbersLine } from '../model/numbers-line';
 import { FolderLink, Shortcuts, VideoPageButton } from './result-parts';
@@ -16,7 +16,15 @@ const BIG_ICON = 48;
  * the line with the path or the address. The source and the date are in the hint of the card. A click and the wheel
  * act as on a row; what is inside the card does its own thing.
  */
-export function ResultCard({ found, onMessage }: { found: Found; onMessage: (text: string) => void }) {
+export function ResultCard({
+  found,
+  selected,
+  onMessage,
+}: {
+  found: Found;
+  selected: boolean;
+  onMessage: (text: string) => void;
+}) {
   const { onClick, onAuxClick, show } = useResultActions(found, onMessage);
   const isArchive = found.source === 'archive';
   const when = found.date ? ` · ${formatDateTime(found.date)}` : '';
@@ -26,7 +34,7 @@ export function ResultCard({ found, onMessage }: { found: Found; onMessage: (tex
       title={`${SOURCE_TITLES[found.source]}${when}`}
       onClick={onClick}
       onAuxClick={onAuxClick}
-      sx={{ cursor: 'pointer', overflow: 'hidden', minWidth: 0 }}
+      sx={{ cursor: 'pointer', overflow: 'hidden', minWidth: 0, ...(selected ? SELECTED_ROW_SX : {}) }}
       {...{ [LIST_ITEM_ATTRIBUTE]: found.key }}
     >
       <Box sx={{ position: 'relative' }}>
