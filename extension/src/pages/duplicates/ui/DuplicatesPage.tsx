@@ -5,12 +5,22 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState } from 'react';
 import { getSaved, isLiveTab, listSaved, savedItemPageUrl, trashSavedTabAt } from '@/entities/saved';
 import { browser } from '@/shared/browser';
-import { errorText } from '@/shared/lib';
-import { Favicon, usePaging, useUndo } from '@/shared/ui';
+import { errorText, type Hotkey, hotkeyTitle } from '@/shared/lib';
+import {
+  Favicon,
+  LIST_ITEM_ATTRIBUTE,
+  SELECTED_ROW_SX,
+  selectionHotkeys,
+  usePageHotkeys,
+  usePaging,
+  useRowSelection,
+  useUndo,
+} from '@/shared/ui';
 import { type Copy, type Duplicate, findDuplicates, placeOf } from '../model/duplicates';
 
 /** "Duplicates" (docs/extension/pages/duplicates.md): identical open and saved tabs. */
@@ -23,7 +33,30 @@ export function DuplicatesPage() {
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
   useEffect(reload, [reload]);
-  const { visible, footer } = usePaging(duplicates ?? [], {});
+  const { visible, footer, turnPage } = usePaging(duplicates ?? [], {});
+  // The copies of the visible addresses are one list for the keys; the address of the chosen copy is open.
+  const places = visible.flatMap((duplicate) => duplicate.copies.map((copy) => ({ duplicate, copy })));
+  const { selected, move, clear } = useRowSelection(places.map(({ copy }) => copyKey(copy)));
+  const selectedPlace = places.find(({ copy }) => copyKey(copy) === selected);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const hotkeys: Hotkey[] = [
+    ...selectionHotkeys(move),
+    {
+      keys: ['Enter'],
+      shown: 'Enter',
+      label: 'перейти',
+      run: () => selectedPlace && void goTo(selectedPlace.copy, false),
+    },
+    {
+      keys: ['Delete'],
+      shown: 'Del',
+      label: 'закрыть или удалить из сохранённых',
+      run: () => selectedPlace && void remove(selectedPlace.copy),
+    },
+    { keys: ['ArrowLeft'], shown: '← →', label: 'страницы', run: () => turnPage(-1) },
+    { keys: ['ArrowRight'], shown: '→', label: 'вперёд', secondary: true, run: () => turnPage(1) },
+  ];
+  const { hint, help } = usePageHotkeys(hotkeys);
   const { offerUndo, undoNotice } = useUndo((e) => setError(errorText(e)));
 
   async function remove(copy: Copy) {
@@ -48,7 +81,18 @@ export function DuplicatesPage() {
         {duplicates.length ? `Адресов с копиями: ${duplicates.length}` : 'Одинаковых вкладок нет.'}
       </Typography>
       {visible.map((duplicate) => (
-        <Accordion key={duplicate.key} disableGutters variant="outlined">
+        <Accordion
+          key={duplicate.key}
+          disableGutters
+          variant="outlined"
+          expanded={opened.has(duplicate.key) || duplicate.key === selectedPlace?.duplicate.key}
+          onChange={(_, open) => {
+            if (!open) clear();
+            setOpened(
+              (keys) => new Set(open ? [...keys, duplicate.key] : [...keys].filter((k) => k !== duplicate.key)),
+            );
+          }}
+        >
           <AccordionSummary>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0, flex: 1 }}>
               <Favicon url={duplicate.copies[0]!.url} size={16} />
@@ -62,10 +106,11 @@ export function DuplicatesPage() {
             <Stack spacing={0.5}>
               {duplicate.copies.map((copy) => (
                 <Stack
-                  key={copy.kind === 'open' ? `o${copy.tabId}` : `s${copy.savedId}:${copy.index}`}
+                  key={copyKey(copy)}
                   direction="row"
                   spacing={1}
-                  sx={{ alignItems: 'center' }}
+                  sx={{ alignItems: 'center', ...(copyKey(copy) === selected ? SELECTED_ROW_SX : {}) }}
+                  {...{ [LIST_ITEM_ATTRIBUTE]: copyKey(copy) }}
                 >
                   <Typography variant="body2" sx={{ width: 260, flexShrink: 0 }} noWrap>
                     {placeOf(copy)}
@@ -80,9 +125,11 @@ export function DuplicatesPage() {
                   >
                     Перейти
                   </Button>
-                  <Button size="small" color="warning" onClick={() => void remove(copy)}>
-                    {copy.kind === 'open' ? 'Закрыть' : 'Удалить из сохранённых'}
-                  </Button>
+                  <Tooltip title={hotkeyTitle(copy.kind === 'open' ? 'Закрыть' : 'Удалить из сохранённых', 'Del')}>
+                    <Button size="small" color="warning" onClick={() => void remove(copy)}>
+                      {copy.kind === 'open' ? 'Закрыть' : 'Удалить из сохранённых'}
+                    </Button>
+                  </Tooltip>
                 </Stack>
               ))}
             </Stack>
@@ -90,7 +137,9 @@ export function DuplicatesPage() {
         </Accordion>
       ))}
       {footer}
+      {hint}
       {undoNotice}
+      {help}
     </Stack>
   );
 }
@@ -127,4 +176,8 @@ async function goTo(copy: Copy, background: boolean): Promise<void> {
   } else {
     await browser.tabs.create({ url: savedItemPageUrl(copy.savedId, copy.url), active: !background });
   }
+}
+
+function copyKey(copy: Copy): string {
+  return copy.kind === 'open' ? `o${copy.tabId}` : `s${copy.savedId}:${copy.index}`;
 }
