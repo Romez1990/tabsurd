@@ -4,6 +4,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import { type QueueState, StartQueueBox } from '@/entities/queue';
 
 export type ChannelMode = 'download' | 'subscribe';
 
@@ -18,6 +19,7 @@ export function ChannelActions({
   onOnlyNew,
   start,
   onStart,
+  queueState,
   disabled,
   onSubmit,
 }: {
@@ -27,6 +29,7 @@ export function ChannelActions({
   onOnlyNew: (onlyNew: boolean) => void;
   start: boolean;
   onStart: (start: boolean) => void;
+  queueState: QueueState | null;
   disabled: boolean;
   onSubmit: () => void;
 }) {
@@ -50,10 +53,7 @@ export function ChannelActions({
           label="Только новое"
         />
       ) : (
-        <FormControlLabel
-          control={<Checkbox size="small" checked={start} onChange={(_, value) => onStart(value)} />}
-          label="Запустить очередь"
-        />
+        <StartQueueBox start={start} onStart={onStart} state={queueState} />
       )}
     </Stack>
   );

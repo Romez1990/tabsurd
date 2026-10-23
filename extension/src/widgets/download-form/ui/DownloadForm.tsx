@@ -27,7 +27,7 @@ import {
   type Subscription,
   subscribe,
 } from '@/entities/download';
-import { CreateFooter } from '@/entities/queue';
+import { CreateFooter, startPlan, useQueueState } from '@/entities/queue';
 import type { PresetFields } from '@/features/recompress-presets';
 import { displayPath, errorText } from '@/shared/lib';
 import type { FormResult } from '../model/result';
@@ -88,6 +88,7 @@ function NewDownload({
   const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [start, setStart] = useState(true);
+  const queueState = useQueueState('downloads');
   /** How many pass the filters; `null` means still counting (tidy-reel/docs/downloader.md, section 6.0). */
   const [matching, setMatching] = useState<number | null>(null);
 
@@ -144,7 +145,8 @@ function NewDownload({
     if (!folder) return;
     setBusy(true);
     try {
-      const options = { keepOriginal, start };
+      const plan = startPlan(start, queueState);
+      const options = { keepOriginal, start: plan.start, pauseNew: plan.pauseNew };
       if (kind === 'video') {
         if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
         await enqueueVideo(url, folder, (check as Check).video.title, presetEdits, options);
@@ -269,7 +271,7 @@ function NewDownload({
       {check && (
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
           {video && (
-            <CreateFooter start={start} onStart={setStart}>
+            <CreateFooter start={start} onStart={setStart} state={queueState}>
               <Button variant="contained" disabled={!folder || busy} onClick={() => void submit()}>
                 {video.downloaded ? 'Скачать ещё раз' : 'Скачать'}
               </Button>
@@ -285,6 +287,7 @@ function NewDownload({
                 onOnlyNew={setOnlyNew}
                 start={start}
                 onStart={setStart}
+                queueState={queueState}
                 disabled={!canSubmit}
                 onSubmit={() => void submit()}
               />

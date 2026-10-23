@@ -2,6 +2,7 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import FormHelperText from '@mui/material/FormHelperText';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -10,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import type { LocalServiceSchemas } from '@/shared/api';
 import { FILTER_TITLES, QUEUE_FILTERS, type QueueFilter } from '../model/address';
+import { type QueueState, startNote } from '../model/start';
 
 /** Components shared by "Download queue" and "Compression queue" (docs/extension/queues.md, section 1). */
 
@@ -133,19 +135,40 @@ export function QueueFilters({
 export function CreateFooter({
   start,
   onStart,
+  state,
   children,
 }: {
   start: boolean;
   onStart: (start: boolean) => void;
+  state: QueueState | null;
   children: ReactNode;
 }) {
   return (
     <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
       {children}
+      <StartQueueBox start={start} onStart={onStart} state={state} />
+    </Stack>
+  );
+}
+
+/** "Start the queue" with a line under it saying what happens now with the box off (docs/extension/queues.md, section 2). */
+export function StartQueueBox({
+  start,
+  onStart,
+  state,
+}: {
+  start: boolean;
+  onStart: (start: boolean) => void;
+  state: QueueState | null;
+}) {
+  const note = startNote(start, state);
+  return (
+    <Stack>
       <FormControlLabel
         control={<Checkbox size="small" checked={start} onChange={(_, v) => onStart(v)} />}
         label="Запустить очередь"
       />
+      {note && <FormHelperText sx={{ mt: -0.5, ml: 4 }}>{note}</FormHelperText>}
     </Stack>
   );
 }

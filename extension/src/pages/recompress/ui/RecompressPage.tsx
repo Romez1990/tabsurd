@@ -33,11 +33,14 @@ import {
   type QueueMove,
   type QueueMoving,
   QueuePanel,
+  type QueueState,
   queueColor,
   queueRowSx,
+  queueState,
   readyShare,
   remainingText,
   sendMoves,
+  startPlan,
   useQueueAddress,
   useQueueSlice,
   useScrollTarget,
@@ -118,7 +121,7 @@ export function RecompressPage() {
           {message}
         </Alert>
       )}
-      <NewJob run={run} />
+      <NewJob run={run} state={queue ? queueState(queue) : null} />
       {queue && (
         <QueuePanel
           pause={queue.pause}
@@ -162,7 +165,7 @@ export function RecompressPage() {
 }
 
 /** New job: folder, preset with edits in the common field order, file check, "Start the queue". */
-function NewJob({ run }: { run: Run }) {
+function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
   const [folder, setFolder] = useState('');
   const [presets, setPresets] = useState<Preset[]>([]);
   const [preset, setPreset] = useState('');
@@ -262,7 +265,7 @@ function NewJob({ run }: { run: Run }) {
               }
             />
           )}
-          <CreateFooter start={start} onStart={setStart}>
+          <CreateFooter start={start} onStart={setStart} state={state}>
             <Button
               variant="outlined"
               disabled={!folder || !preset || busy}
@@ -280,7 +283,7 @@ function NewJob({ run }: { run: Run }) {
               disabled={!check || busy}
               onClick={() =>
                 busyRun(async () => {
-                  await createJob(folder, preset, presetEdits, [...confirmed], start);
+                  await createJob(folder, preset, presetEdits, [...confirmed], startPlan(start, state));
                   setCheck(null);
                 })
               }
