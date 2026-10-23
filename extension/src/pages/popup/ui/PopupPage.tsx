@@ -1,8 +1,11 @@
 import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined';
 import CompressIcon from '@mui/icons-material/Compress';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import DownloadIcon from '@mui/icons-material/Download';
 import DownloadingIcon from '@mui/icons-material/Downloading';
 import HistoryIcon from '@mui/icons-material/History';
+import SearchIcon from '@mui/icons-material/Search';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import ViewQuiltOutlinedIcon from '@mui/icons-material/ViewQuiltOutlined';
 import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
@@ -17,10 +20,12 @@ import { useAttention } from '@/entities/queue';
 import { findSavedByUrl, type SavedMatch, SavedMatches } from '@/entities/saved';
 import { useWindows, WindowRow } from '@/entities/window';
 import { type PendingForm, refreshBannerState, takePendingForm } from '@/features/download-banner';
+import { COMMAND_DOWNLOAD_FORM, useCommandKeys } from '@/features/global-hotkeys';
 import { SaveCloseButton } from '@/features/save-close';
 import { openSavedItem } from '@/features/saved-banner';
 import { browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
+import { hotkeyTitle } from '@/shared/lib';
 import { groupColor } from '@/shared/ui';
 import { DownloadForm } from '@/widgets/download-form';
 
@@ -32,6 +37,10 @@ export function PopupPage() {
   const [form, setForm] = useState<PendingForm | null>(null);
   // "Download" works for any page, including sites outside the banner patterns (docs/extension/pages/site_page.md, section 3).
   const connected = Boolean(useSettings()?.localServiceKey);
+  // Hints show the key as the user set it; a command without a key shows none (docs/extension/hotkeys.md, section 3).
+  const commandKeys = useCommandKeys();
+  const downloadKey = commandKeys[COMMAND_DOWNLOAD_FORM];
+  const downloadTitle = 'Скачать видео или канал этой страницы';
   // Each queue has its own count of videos waiting for a decision (docs/extension/pages/popup.md).
   // From the background script's connection, at once and without asking the service.
   const attention = useAttention();
@@ -78,12 +87,17 @@ export function PopupPage() {
           Tabsurd
         </Typography>
         {connected && /^https?:/i.test(tabUrl) && (
-          <Tooltip title="Скачать видео или канал этой страницы">
+          <Tooltip title={downloadKey ? hotkeyTitle(downloadTitle, downloadKey) : downloadTitle}>
             <IconButton onClick={() => setForm({ url: tabUrl, mode: 'download' })}>
               <DownloadIcon />
             </IconButton>
           </Tooltip>
         )}
+        <Tooltip title="Поиск">
+          <IconButton onClick={() => openSection('search')}>
+            <SearchIcon />
+          </IconButton>
+        </Tooltip>
         {connected && (
           <Tooltip title={decisions.downloads ? `Очередь скачивания (${decisions.downloads})` : 'Очередь скачивания'}>
             <IconButton onClick={() => openSection('downloads')}>
@@ -115,6 +129,16 @@ export function PopupPage() {
         <Tooltip title="Восстановление">
           <IconButton onClick={() => openSection('recovery')}>
             <HistoryIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Корзина">
+          <IconButton onClick={() => openSection('trash')}>
+            <DeleteOutlineIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Настройки">
+          <IconButton onClick={() => openSection('settings')}>
+            <SettingsOutlinedIcon />
           </IconButton>
         </Tooltip>
       </Stack>
