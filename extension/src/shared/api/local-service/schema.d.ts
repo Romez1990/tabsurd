@@ -127,6 +127,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files/{file_id}/reuploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reuploads */
+        get: operations["reuploads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/reuploads/main": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Main Reupload */
+        post: operations["make_main_reupload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge Videos */
+        post: operations["merge_videos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/moments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Moment
+         * @description Insert the label and rename the file; closer than 2 s to a recorded one — the existing past
+         */
+        post: operations["add_moment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/moments/{seconds}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Moment
+         * @description Take the label out of the name; it waits in the trash, the answer carries its id
+         */
+        delete: operations["remove_moment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/thumbnail-frame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thumbnail Frame Info
+         * @description The FPS, the number of frames and the chosen frame of the video (recompress.md, section 2.13.1)
+         */
+        get: operations["thumbnail_frame_info"];
+        /**
+         * Choose Thumbnail Frame
+         * @description Make the frame the thumbnail: the time of its middle is stored and the thumbnail is embedded at once
+         */
+        put: operations["choose_thumbnail_frame"];
+        post?: never;
+        /**
+         * Reset Thumbnail Frame
+         * @description Forget the choice: the preview of the main reupload or a frame by the algorithm goes back
+         */
+        delete: operations["reset_thumbnail_frame"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/frame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Frame
+         * @description One frame for the thumbnail choice; the time of its middle is in the X-Frame-Seconds header
+         */
+        get: operations["get_frame"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{file_id}/thumbnail": {
         parameters: {
             query?: never;
@@ -928,6 +1067,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/redownload/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Redownload Request
+         * @description The Explorer menu item «Redownload» passes the videos; the extension opens the page by the event.
+         */
+        post: operations["create_redownload_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/redownload/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Redownload Request Files */
+        get: operations["redownload_request_files"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/redownload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Redownload
+         * @description Put the request into the queue as one paused group; the user starts it (downloader.md, section 10).
+         */
+        post: operations["start_redownload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attention/mute": {
         parameters: {
             query?: never;
@@ -997,6 +1193,26 @@ export interface paths {
         put?: never;
         /** Restore Trashed Subscription */
         post: operations["restore_trashed_subscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trash/moments/{trash_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Trashed Moment
+         * @description The label goes back into the name of the file the content has merged into (hot_moments.md, section 3)
+         */
+        post: operations["restore_trashed_moment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1161,6 +1377,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddMomentRequest */
+        AddMomentRequest: {
+            /**
+             * Seconds
+             * @description The second of VLC, the fraction cut off
+             */
+            seconds: number;
+        };
         /** AndNode */
         AndNode: {
             /**
@@ -1183,7 +1407,8 @@ export interface components {
             /**
              * @default {
              *       "from_end": false,
-             *       "music_only": false
+             *       "music_only": false,
+             *       "keep_no_music": false
              *     }
              */
             filters: components["schemas"]["Filters"];
@@ -1240,7 +1465,8 @@ export interface components {
             /**
              * @default {
              *       "from_end": false,
-             *       "music_only": false
+             *       "music_only": false,
+             *       "keep_no_music": false
              *     }
              */
             filters: components["schemas"]["Filters"];
@@ -1416,6 +1642,12 @@ export interface components {
              */
             music_only: boolean;
             /**
+             * Keep No Music
+             * @description downloader.md, section 8
+             * @default false
+             */
+            keep_no_music: boolean;
+            /**
              * Keep Original
              * @description downloader.md, section 2.2
              * @default false
@@ -1493,6 +1725,12 @@ export interface components {
              * @default false
              */
             music_only: boolean;
+            /**
+             * Keep No Music
+             * @description Keep videos without music separately (section 8)
+             * @default false
+             */
+            keep_no_music: boolean;
         };
         /** FolderHintModel */
         FolderHintModel: {
@@ -1534,6 +1772,16 @@ export interface components {
              * @description From the archive root, or absolute for a flat category
              */
             path: string;
+            /**
+             * Title
+             * @description The file name without the moment labels
+             */
+            title: string;
+            /**
+             * Moments
+             * @description The moments of the name, by time (hot_moments.md, section 1)
+             */
+            moments: components["schemas"]["MomentModel"][];
             /** Size */
             size: number;
             /** Modified At Ns */
@@ -1563,6 +1811,11 @@ export interface components {
              * @description Percentile of the video among the downloaded ones with numbers
              */
             popularity?: number | null;
+            /**
+             * Published At
+             * @description The earliest publication date of the reuploads, YYYY-MM-DD (downloader.md, 5.3)
+             */
+            published_at?: string | null;
             /**
              * Thumbnail Url
              * @description The signed address of the thumbnail without the host: an <img src> opens it without the key (local_service.md, section 7.2.1)
@@ -1756,6 +2009,12 @@ export interface components {
              * @description Not downloaded yet, but in the queue: its folder; none — not queued
              */
             queued: string | null;
+            /**
+             * No Music
+             * @description The source was found without a saved file
+             * @default false
+             */
+            no_music: boolean;
         };
         /** LikeRequest */
         LikeRequest: {
@@ -1764,6 +2023,27 @@ export interface components {
              * @description From 0 to 10; none removes it
              */
             sympathy: number | null;
+        };
+        /** MakeMainRequest */
+        MakeMainRequest: {
+            /** Site */
+            site: string;
+            /** Video Id */
+            video_id: string;
+        };
+        /** MergeRequest */
+        MergeRequest: {
+            /**
+             * Other
+             * @description The file id of the other video
+             */
+            other: number;
+            /**
+             * Keep
+             * @description Which video stays
+             * @enum {string}
+             */
+            keep: "this" | "other";
         };
         /**
          * MessageModel
@@ -1813,6 +2093,44 @@ export interface components {
             channel_url: string;
             /** Name */
             name: string;
+        };
+        /**
+         * MomentModel
+         * @description One best moment of the name (hot_moments.md, section 1).
+         */
+        MomentModel: {
+            /** Seconds */
+            seconds: number;
+            /**
+             * Label
+             * @description As the label is written in the file name
+             */
+            label: string;
+            /**
+             * Invalid
+             * @description seconds_over_59, minutes_over_59 or past_end: the extension shows it in red
+             */
+            invalid?: string | null;
+        };
+        /**
+         * MomentsResponse
+         * @description The video after the change: the title without labels and the moments (hot_moments.md, sections 1-2).
+         */
+        MomentsResponse: {
+            /** Title */
+            title: string;
+            /** Moments */
+            moments: components["schemas"]["MomentModel"][];
+            /**
+             * Existing
+             * @description The moment closer than 2 s that was not added past: the player highlights it
+             */
+            existing?: number | null;
+            /**
+             * Trash Id
+             * @description After a removal: what "Undo" restores
+             */
+            trash_id?: number | null;
         };
         /** MoveRequest */
         MoveRequest: {
@@ -2084,6 +2402,93 @@ export interface components {
              */
             paused: boolean;
         };
+        /** RedownloadCreatedModel */
+        RedownloadCreatedModel: {
+            /**
+             * Id
+             * @description The number of the request: the page of the extension opens with it
+             */
+            id: number;
+        };
+        /**
+         * RedownloadFileModel
+         * @description One video of the request for the redownload page.
+         */
+        RedownloadFileModel: {
+            /** Path */
+            path: string;
+            /**
+             * Content Id
+             * @description None — the file is not in the files database
+             */
+            content_id?: number | null;
+            /**
+             * Not In Files
+             * @description The file is not in the database: it cannot be queued
+             */
+            not_in_files: boolean;
+            /**
+             * Short Side
+             * @description Of the file itself, by ffprobe
+             */
+            short_side?: number | null;
+            /** Fps */
+            fps?: number | null;
+            /**
+             * Reuploads
+             * @description The main one first (downloader.md, section 5.3)
+             * @default []
+             */
+            reuploads: components["schemas"]["ReuploadModel"][];
+        };
+        /** RedownloadFilesModel */
+        RedownloadFilesModel: {
+            /** Files */
+            files: components["schemas"]["RedownloadFileModel"][];
+        };
+        /** RedownloadItemModel */
+        RedownloadItemModel: {
+            /**
+             * Path
+             * @description The video of the request, as the page got it
+             */
+            path: string;
+            /**
+             * Url
+             * @description The chosen reupload or the link the user entered
+             */
+            url: string;
+        };
+        /**
+         * RedownloadRequestModel
+         * @description What the Explorer menu item sends with the local key (local_service.md, section 5.1).
+         */
+        RedownloadRequestModel: {
+            /**
+             * Paths
+             * @description Full paths of the videos, several at once
+             */
+            paths: string[];
+        };
+        /** RedownloadStartRequest */
+        RedownloadStartRequest: {
+            /** Request Id */
+            request_id: number;
+            /**
+             * Items
+             * @description Without its url a file is not queued
+             */
+            items: components["schemas"]["RedownloadItemModel"][];
+            /**
+             * Cookies
+             * @description By the address of the video
+             * @default {}
+             */
+            cookies: {
+                [key: string]: components["schemas"]["Cookie"][];
+            };
+            preset_edits?: components["schemas"]["PresetFields"] | null;
+        };
         /**
          * RemainingModel
          * @description What is left of a group, a job or a whole queue (recompress.md, section 2.12.1).
@@ -2120,6 +2525,46 @@ export interface components {
              * @default false
              */
             approximate: boolean;
+        };
+        /**
+         * ReuploadModel
+         * @description One reupload of the video (downloader.md, section 5.3).
+         */
+        ReuploadModel: {
+            /** Site */
+            site: string;
+            /** Video Id */
+            video_id: string;
+            /** Url */
+            url: string;
+            /** Channel */
+            channel?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Published At
+             * @description YYYY-MM-DD, as the site gave it
+             */
+            published_at?: string | null;
+            /** View Count */
+            view_count?: number | null;
+            /** Like Count */
+            like_count?: number | null;
+            /** Downloaded At */
+            downloaded_at?: string | null;
+            /**
+             * Main
+             * @description The main reupload: it gives the page and the totals of the search
+             */
+            main: boolean;
+        };
+        /** ReuploadsResponse */
+        ReuploadsResponse: {
+            /**
+             * Reuploads
+             * @description The main one first, the rest by the publication date
+             */
+            reuploads: components["schemas"]["ReuploadModel"][];
         };
         /** ScoreModel */
         ScoreModel: {
@@ -2281,7 +2726,8 @@ export interface components {
             /**
              * @default {
              *       "from_end": false,
-             *       "music_only": false
+             *       "music_only": false,
+             *       "keep_no_music": false
              *     }
              */
             filters: components["schemas"]["Filters"];
@@ -2347,6 +2793,35 @@ export interface components {
              * @default false
              */
             phrase: boolean;
+        };
+        /**
+         * ThumbnailFrameInfo
+         * @description What the player needs to flip the frames of a video (recompress.md, section 2.13.1).
+         */
+        ThumbnailFrameInfo: {
+            /**
+             * Seconds
+             * @description The time of the middle of the chosen frame; None while the site preview rules
+             */
+            seconds: number | null;
+            /**
+             * Fps
+             * @description The FPS of the video
+             */
+            fps: number;
+            /**
+             * Frame Count
+             * @description The number of frames: the indices the frame query takes
+             */
+            frame_count: number;
+        };
+        /** ThumbnailFrameRequest */
+        ThumbnailFrameRequest: {
+            /**
+             * Index
+             * @description The frame to make the thumbnail
+             */
+            index: number;
         };
         /** UpdateRequest */
         UpdateRequest: {
@@ -2748,6 +3223,26 @@ export interface components {
              */
             groups: components["schemas"]["DownloadGroupModel"][];
         };
+        /**
+         * DuplicateFoundModel
+         * @description The `data` of the `duplicate_found` decision (docs/codes.md, section 6).
+         */
+        DuplicateFoundModel: {
+            /**
+             * Path
+             * @description The archive video: the best of the copies
+             */
+            path: string;
+            /** @description None when ffprobe could not read one of the videos */
+            old: components["schemas"]["QualityModel"] | null;
+            /** @description None when ffprobe could not read one of the videos */
+            new: components["schemas"]["QualityModel"] | null;
+            /**
+             * Better
+             * @description Which video is better; the extension highlights "Keep new" only for new; None without numbers
+             */
+            better: ("new" | "old" | "equal") | null;
+        };
         /** ErrorMessage */
         ErrorMessage: {
             /**
@@ -2893,6 +3388,16 @@ export interface components {
             ping: true;
         };
         /**
+         * QualityModel
+         * @description The quality of one video in a duplicate comparison: the short side and FPS (ffprobe).
+         */
+        QualityModel: {
+            /** Short Side */
+            short_side: number;
+            /** Fps */
+            fps: number;
+        };
+        /**
          * QueueMessageModel
          * @description A message at a video of a queue (recompress.md, section 6.5).
          */
@@ -2908,6 +3413,8 @@ export interface components {
             code: string;
             /** Detail */
             detail: string | null;
+            /** @description The structured data of the code (docs/codes.md, section 6); its shape is per code */
+            data: components["schemas"]["DuplicateFoundModel"] | null;
             /** Text */
             text: string;
             /** Created At */
@@ -3024,6 +3531,18 @@ export interface components {
              */
             groups: components["schemas"]["JobGroupModel"][];
         };
+        /** RedownloadRequested */
+        RedownloadRequested: {
+            /**
+             * Id
+             * @description The number of the request; the page «Перекачка» opens with it
+             */
+            id: number;
+        };
+        /** RedownloadRequestedMessage */
+        RedownloadRequestedMessage: {
+            redownload_requested: components["schemas"]["RedownloadRequested"];
+        };
         /** SubscribeMessage */
         SubscribeMessage: {
             subscribe: components["schemas"]["Topics"];
@@ -3105,6 +3624,8 @@ export interface components {
             groups: components["schemas"]["TrashedGroupModel"][];
             /** Subscriptions */
             subscriptions: components["schemas"]["TrashedSubscriptionModel"][];
+            /** Moments */
+            moments?: components["schemas"]["TrashedMomentModel"][];
         };
         /**
          * TrashedGroupModel
@@ -3124,6 +3645,28 @@ export interface components {
             kind: string;
             /** Videos */
             videos: number;
+            /** Deleted At */
+            deleted_at: string;
+        };
+        /**
+         * TrashedMomentModel
+         * @description A removed best moment, by the file it was taken from (hot_moments.md, section 3).
+         */
+        TrashedMomentModel: {
+            /** Id */
+            id: number;
+            /** Seconds */
+            seconds: number;
+            /**
+             * Label
+             * @description As the label was written in the name
+             */
+            label: string;
+            /**
+             * Title
+             * @description The title of the video on the moment of the removal
+             */
+            title: string;
             /** Deleted At */
             deleted_at: string;
         };
@@ -3656,6 +4199,517 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    reuploads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReuploadsResponse"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_main_reupload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakeMainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_videos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_moment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMomentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MomentsResponse"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another file already has the new name (name_taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The moment is past the end of the video */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_moment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+                seconds: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MomentsResponse"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another file already has the new name (name_taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    thumbnail_frame_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThumbnailFrameInfo"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The video cannot be read or the thumbnail cannot be embedded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no frame with this number */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    choose_thumbnail_frame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThumbnailFrameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The video cannot be read or the thumbnail cannot be embedded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no frame with this number */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reset_thumbnail_frame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The video cannot be read or the thumbnail cannot be embedded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no frame with this number */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_frame: {
+        parameters: {
+            query?: {
+                index?: number;
+            };
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The frame, jpg, 640 px wide at most */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The video cannot be read or the thumbnail cannot be embedded */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description There is no frame with this number */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5947,6 +7001,150 @@ export interface operations {
             };
         };
     };
+    create_redownload_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedownloadRequestModel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedownloadCreatedModel"];
+                };
+            };
+            /** @description Wrong local key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redownload_request_files: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedownloadFilesModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_redownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedownloadStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A file is not in the database */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     mute_attention: {
         parameters: {
             query?: never;
@@ -6116,6 +7314,56 @@ export interface operations {
             header?: never;
             path: {
                 subscription_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not in the trash */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_trashed_moment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trash_id: number;
             };
             cookie?: never;
         };

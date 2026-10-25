@@ -304,6 +304,332 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/files/{file_id}/reuploads:
+    get:
+      tags:
+      - files
+      summary: Reuploads
+      operationId: reuploads
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReuploadsResponse'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/files/{file_id}/reuploads/main:
+    post:
+      tags:
+      - files
+      summary: Make Main Reupload
+      operationId: make_main_reupload
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MakeMainRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/files/{file_id}/merge:
+    post:
+      tags:
+      - files
+      summary: Merge Videos
+      operationId: merge_videos
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/files/{file_id}/moments:
+    post:
+      tags:
+      - files
+      summary: Add Moment
+      description: Insert the label and rename the file; closer than 2 s to a recorded one — the existing
+        past
+      operationId: add_moment
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddMomentRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MomentsResponse'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '409':
+          description: Another file already has the new name (name_taken)
+        '422':
+          description: The moment is past the end of the video
+  /api/files/{file_id}/moments/{seconds}:
+    delete:
+      tags:
+      - files
+      summary: Remove Moment
+      description: Take the label out of the name; it waits in the trash, the answer carries its id
+      operationId: remove_moment
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      - name: seconds
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Seconds
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MomentsResponse'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '409':
+          description: Another file already has the new name (name_taken)
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/files/{file_id}/thumbnail-frame:
+    get:
+      tags:
+      - files
+      summary: Thumbnail Frame Info
+      description: The FPS, the number of frames and the chosen frame of the video (recompress.md, section
+        2.13.1)
+      operationId: thumbnail_frame_info
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThumbnailFrameInfo'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '409':
+          description: The video cannot be read or the thumbnail cannot be embedded
+        '422':
+          description: There is no frame with this number
+    put:
+      tags:
+      - files
+      summary: Choose Thumbnail Frame
+      description: 'Make the frame the thumbnail: the time of its middle is stored and the thumbnail is
+        embedded at once'
+      operationId: choose_thumbnail_frame
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThumbnailFrameRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '409':
+          description: The video cannot be read or the thumbnail cannot be embedded
+        '422':
+          description: There is no frame with this number
+    delete:
+      tags:
+      - files
+      summary: Reset Thumbnail Frame
+      description: 'Forget the choice: the preview of the main reupload or a frame by the algorithm goes
+        back'
+      operationId: reset_thumbnail_frame
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '409':
+          description: The video cannot be read or the thumbnail cannot be embedded
+        '422':
+          description: There is no frame with this number
+  /api/files/{file_id}/frame:
+    get:
+      tags:
+      - files
+      summary: Get Frame
+      description: One frame for the thumbnail choice; the time of its middle is in the X-Frame-Seconds
+        header
+      operationId: get_frame
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      - name: index
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 0
+          title: Index
+      responses:
+        '200':
+          description: The frame, jpg, 640 px wide at most
+          content:
+            image/jpeg: {}
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '409':
+          description: The video cannot be read or the thumbnail cannot be embedded
+        '422':
+          description: There is no frame with this number
   /api/files/{file_id}/thumbnail:
     get:
       tags:
@@ -1872,6 +2198,100 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/redownload/requests:
+    post:
+      tags:
+      - redownload
+      summary: Create Redownload Request
+      description: The Explorer menu item «Redownload» passes the videos; the extension opens the page
+        by the event.
+      operationId: create_redownload_request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedownloadRequestModel'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RedownloadCreatedModel'
+        '401':
+          description: Wrong local key
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/redownload/requests/{request_id}:
+    get:
+      tags:
+      - redownload
+      summary: Redownload Request Files
+      operationId: redownload_request_files
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Request Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RedownloadFilesModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such request
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/redownload:
+    post:
+      tags:
+      - redownload
+      summary: Start Redownload
+      description: Put the request into the queue as one paused group; the user starts it (downloader.md,
+        section 10).
+      operationId: start_redownload
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedownloadStartRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such request
+        '422':
+          description: A file is not in the database
+      security:
+      - HTTPBearer: []
   /api/attention/mute:
     post:
       tags:
@@ -1989,6 +2409,38 @@ paths:
         schema:
           type: integer
           title: Subscription Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: Not in the trash
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/trash/moments/{trash_id}/restore:
+    post:
+      tags:
+      - trash
+      summary: Restore Trashed Moment
+      description: The label goes back into the name of the file the content has merged into (hot_moments.md,
+        section 3)
+      operationId: restore_trashed_moment
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: trash_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Trash Id
       responses:
         '204':
           description: Successful Response
@@ -2536,6 +2988,17 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
+    AddMomentRequest:
+      properties:
+        seconds:
+          type: integer
+          minimum: 0.0
+          title: Seconds
+          description: The second of VLC, the fraction cut off
+      type: object
+      required:
+      - seconds
+      title: AddMomentRequest
     AndNode:
       properties:
         op:
@@ -2571,6 +3034,7 @@ components:
           default:
             from_end: false
             music_only: false
+            keep_no_music: false
       type: object
       required:
       - url
@@ -2674,6 +3138,7 @@ components:
           default:
             from_end: false
             music_only: false
+            keep_no_music: false
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -2929,6 +3394,11 @@ components:
           title: Music Only
           description: downloader.md, section 8
           default: false
+        keep_no_music:
+          type: boolean
+          title: Keep No Music
+          description: downloader.md, section 8
+          default: false
         keep_original:
           type: boolean
           title: Keep Original
@@ -3023,6 +3493,11 @@ components:
           title: Music Only
           description: Only videos with music (section 8)
           default: false
+        keep_no_music:
+          type: boolean
+          title: Keep No Music
+          description: Keep videos without music separately (section 8)
+          default: false
       additionalProperties: false
       type: object
       title: Filters
@@ -3083,6 +3558,16 @@ components:
           type: string
           title: Path
           description: From the archive root, or absolute for a flat category
+        title:
+          type: string
+          title: Title
+          description: The file name without the moment labels
+        moments:
+          items:
+            $ref: '#/components/schemas/MomentModel'
+          type: array
+          title: Moments
+          description: The moments of the name, by time (hot_moments.md, section 1)
         size:
           type: integer
           title: Size
@@ -3121,6 +3606,12 @@ components:
           - type: 'null'
           title: Popularity
           description: Percentile of the video among the downloaded ones with numbers
+        published_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Published At
+          description: The earliest publication date of the reuploads, YYYY-MM-DD (downloader.md, 5.3)
         thumbnail_url:
           type: string
           title: Thumbnail Url
@@ -3130,6 +3621,8 @@ components:
       required:
       - id
       - path
+      - title
+      - moments
       - size
       - modified_at_ns
       - shortcuts
@@ -3444,6 +3937,11 @@ components:
           - type: 'null'
           title: Queued
           description: 'Not downloaded yet, but in the queue: its folder; none — not queued'
+        no_music:
+          type: boolean
+          title: No Music
+          description: The source was found without a saved file
+          default: false
       type: object
       required:
       - downloaded
@@ -3463,6 +3961,37 @@ components:
       required:
       - sympathy
       title: LikeRequest
+    MakeMainRequest:
+      properties:
+        site:
+          type: string
+          title: Site
+        video_id:
+          type: string
+          title: Video Id
+      type: object
+      required:
+      - site
+      - video_id
+      title: MakeMainRequest
+    MergeRequest:
+      properties:
+        other:
+          type: integer
+          title: Other
+          description: The file id of the other video
+        keep:
+          type: string
+          enum:
+          - this
+          - other
+          title: Keep
+          description: Which video stays
+      type: object
+      required:
+      - other
+      - keep
+      title: MergeRequest
     MessageModel:
       properties:
         code:
@@ -3535,6 +4064,56 @@ components:
       - channel_url
       - name
       title: ModelRequest
+    MomentModel:
+      properties:
+        seconds:
+          type: integer
+          title: Seconds
+        label:
+          type: string
+          title: Label
+          description: As the label is written in the file name
+        invalid:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Invalid
+          description: 'seconds_over_59, minutes_over_59 or past_end: the extension shows it in red'
+      type: object
+      required:
+      - seconds
+      - label
+      title: MomentModel
+      description: One best moment of the name (hot_moments.md, section 1).
+    MomentsResponse:
+      properties:
+        title:
+          type: string
+          title: Title
+        moments:
+          items:
+            $ref: '#/components/schemas/MomentModel'
+          type: array
+          title: Moments
+        existing:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Existing
+          description: 'The moment closer than 2 s that was not added past: the player highlights it'
+        trash_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Trash Id
+          description: 'After a removal: what "Undo" restores'
+      type: object
+      required:
+      - title
+      - moments
+      title: MomentsResponse
+      description: 'The video after the change: the title without labels and the moments (hot_moments.md,
+        sections 1-2).'
     MoveRequest:
       properties:
         after:
@@ -3939,6 +4518,127 @@ components:
       required:
       - paused
       title: QueuePauseRequest
+    RedownloadCreatedModel:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: 'The number of the request: the page of the extension opens with it'
+      type: object
+      required:
+      - id
+      title: RedownloadCreatedModel
+    RedownloadFileModel:
+      properties:
+        path:
+          type: string
+          title: Path
+        content_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Content Id
+          description: None — the file is not in the files database
+        not_in_files:
+          type: boolean
+          title: Not In Files
+          description: 'The file is not in the database: it cannot be queued'
+        short_side:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Short Side
+          description: Of the file itself, by ffprobe
+        fps:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Fps
+        reuploads:
+          items:
+            $ref: '#/components/schemas/ReuploadModel'
+          type: array
+          title: Reuploads
+          description: The main one first (downloader.md, section 5.3)
+          default: []
+      type: object
+      required:
+      - path
+      - not_in_files
+      title: RedownloadFileModel
+      description: One video of the request for the redownload page.
+    RedownloadFilesModel:
+      properties:
+        files:
+          items:
+            $ref: '#/components/schemas/RedownloadFileModel'
+          type: array
+          title: Files
+      type: object
+      required:
+      - files
+      title: RedownloadFilesModel
+    RedownloadItemModel:
+      properties:
+        path:
+          type: string
+          title: Path
+          description: The video of the request, as the page got it
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Url
+          description: The chosen reupload or the link the user entered
+      type: object
+      required:
+      - path
+      - url
+      title: RedownloadItemModel
+    RedownloadRequestModel:
+      properties:
+        paths:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Paths
+          description: Full paths of the videos, several at once
+      type: object
+      required:
+      - paths
+      title: RedownloadRequestModel
+      description: What the Explorer menu item sends with the local key (local_service.md, section 5.1).
+    RedownloadStartRequest:
+      properties:
+        request_id:
+          type: integer
+          title: Request Id
+        items:
+          items:
+            $ref: '#/components/schemas/RedownloadItemModel'
+          type: array
+          minItems: 1
+          title: Items
+          description: Without its url a file is not queued
+        cookies:
+          additionalProperties:
+            items:
+              $ref: '#/components/schemas/Cookie'
+            type: array
+          type: object
+          title: Cookies
+          description: By the address of the video
+          default: {}
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
+      type: object
+      required:
+      - request_id
+      - items
+      title: RedownloadStartRequest
     RemainingModel:
       properties:
         count:
@@ -3977,6 +4677,72 @@ components:
       - count
       title: RemainingModel
       description: What is left of a group, a job or a whole queue (recompress.md, section 2.12.1).
+    ReuploadModel:
+      properties:
+        site:
+          type: string
+          title: Site
+        video_id:
+          type: string
+          title: Video Id
+        url:
+          type: string
+          title: Url
+        channel:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        published_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Published At
+          description: YYYY-MM-DD, as the site gave it
+        view_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: View Count
+        like_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Like Count
+        downloaded_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Downloaded At
+        main:
+          type: boolean
+          title: Main
+          description: 'The main reupload: it gives the page and the totals of the search'
+      type: object
+      required:
+      - site
+      - video_id
+      - url
+      - main
+      title: ReuploadModel
+      description: One reupload of the video (downloader.md, section 5.3).
+    ReuploadsResponse:
+      properties:
+        reuploads:
+          items:
+            $ref: '#/components/schemas/ReuploadModel'
+          type: array
+          title: Reuploads
+          description: The main one first, the rest by the publication date
+      type: object
+      required:
+      - reuploads
+      title: ReuploadsResponse
     ScoreModel:
       properties:
         engagement:
@@ -4248,6 +5014,7 @@ components:
           default:
             from_end: false
             music_only: false
+            keep_no_music: false
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -4364,6 +5131,41 @@ components:
       - field
       - text
       title: TermNode
+    ThumbnailFrameInfo:
+      properties:
+        seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Seconds
+          description: The time of the middle of the chosen frame; None while the site preview rules
+        fps:
+          type: number
+          title: Fps
+          description: The FPS of the video
+        frame_count:
+          type: integer
+          minimum: 1.0
+          title: Frame Count
+          description: 'The number of frames: the indices the frame query takes'
+      type: object
+      required:
+      - seconds
+      - fps
+      - frame_count
+      title: ThumbnailFrameInfo
+      description: What the player needs to flip the frames of a video (recompress.md, section 2.13.1).
+    ThumbnailFrameRequest:
+      properties:
+        index:
+          type: integer
+          minimum: 0.0
+          title: Index
+          description: The frame to make the thumbnail
+      type: object
+      required:
+      - index
+      title: ThumbnailFrameRequest
     UpdateRequest:
       properties:
         filters:
@@ -5048,6 +5850,41 @@ components:
       - groups
       title: DownloadsSnapshot
       type: object
+    DuplicateFoundModel:
+      description: The `data` of the `duplicate_found` decision (docs/codes.md, section 6).
+      properties:
+        path:
+          description: 'The archive video: the best of the copies'
+          title: Path
+          type: string
+        old:
+          anyOf:
+          - $ref: '#/components/schemas/QualityModel'
+          - type: 'null'
+          description: None when ffprobe could not read one of the videos
+        new:
+          anyOf:
+          - $ref: '#/components/schemas/QualityModel'
+          - type: 'null'
+          description: None when ffprobe could not read one of the videos
+        better:
+          anyOf:
+          - enum:
+            - new
+            - old
+            - equal
+            type: string
+          - type: 'null'
+          description: Which video is better; the extension highlights "Keep new" only for new; None without
+            numbers
+          title: Better
+      required:
+      - path
+      - old
+      - new
+      - better
+      title: DuplicateFoundModel
+      type: object
     ErrorMessage:
       properties:
         error:
@@ -5285,6 +6122,20 @@ components:
       - ping
       title: PingMessage
       type: object
+    QualityModel:
+      description: 'The quality of one video in a duplicate comparison: the short side and FPS (ffprobe).'
+      properties:
+        short_side:
+          title: Short Side
+          type: integer
+        fps:
+          title: Fps
+          type: number
+      required:
+      - short_side
+      - fps
+      title: QualityModel
+      type: object
     QueueMessageModel:
       description: A message at a video of a queue (recompress.md, section 6.5).
       properties:
@@ -5303,6 +6154,11 @@ components:
           - type: string
           - type: 'null'
           title: Detail
+        data:
+          anyOf:
+          - $ref: '#/components/schemas/DuplicateFoundModel'
+          - type: 'null'
+          description: The structured data of the code (docs/codes.md, section 6); its shape is per code
         text:
           title: Text
           type: string
@@ -5318,6 +6174,7 @@ components:
       - kind
       - code
       - detail
+      - data
       - text
       - created_at
       - done
@@ -5466,6 +6323,24 @@ components:
       - groups
       title: RecompressSnapshot
       type: object
+    RedownloadRequested:
+      properties:
+        id:
+          description: The number of the request; the page «Перекачка» opens with it
+          title: Id
+          type: integer
+      required:
+      - id
+      title: RedownloadRequested
+      type: object
+    RedownloadRequestedMessage:
+      properties:
+        redownload_requested:
+          $ref: '#/components/schemas/RedownloadRequested'
+      required:
+      - redownload_requested
+      title: RedownloadRequestedMessage
+      type: object
     SubscribeMessage:
       properties:
         subscribe:
@@ -5591,6 +6466,11 @@ components:
             $ref: '#/components/schemas/TrashedSubscriptionModel'
           title: Subscriptions
           type: array
+        moments:
+          items:
+            $ref: '#/components/schemas/TrashedMomentModel'
+          title: Moments
+          type: array
       required:
       - groups
       - subscriptions
@@ -5628,6 +6508,34 @@ components:
       - videos
       - deleted_at
       title: TrashedGroupModel
+      type: object
+    TrashedMomentModel:
+      description: A removed best moment, by the file it was taken from (hot_moments.md, section 3).
+      properties:
+        id:
+          title: Id
+          type: integer
+        seconds:
+          title: Seconds
+          type: integer
+        label:
+          description: As the label was written in the name
+          title: Label
+          type: string
+        title:
+          description: The title of the video on the moment of the removal
+          title: Title
+          type: string
+        deleted_at:
+          title: Deleted At
+          type: string
+      required:
+      - id
+      - seconds
+      - label
+      - title
+      - deleted_at
+      title: TrashedMomentModel
       type: object
     TrashedSubscriptionModel:
       properties:
