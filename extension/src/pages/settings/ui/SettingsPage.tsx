@@ -17,15 +17,19 @@ import { useServerStatus } from '@/shared/api';
 import { type Settings, updateSettings, useSettings } from '@/shared/config';
 import { formatBytes, getDbUsageBytes } from '@/shared/db';
 import { errorText } from '@/shared/lib';
-import { KeepLockButton } from '@/shared/ui';
+import { KeepLockButton, useSavingGuard } from '@/shared/ui';
 
 /** Settings (docs/extension/specification.md, section 1.2): auto-close, "Do not close", profile, Tidy Reel, sync server. */
 export function SettingsPage() {
   const settings = useSettings();
+  const guard = useSavingGuard();
   if (!settings) return null;
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 760 }}>
+      <Stack direction="row" sx={{ justifyContent: 'flex-end', minHeight: 24 }}>
+        {guard.indicator}
+      </Stack>
       <Section
         title="Автозакрытие"
         hint="Окно или группа закрываются, если на их вкладки не переходили столько дней работы Chrome. Перед закрытием они сохраняются в «Сохранённые». 0 — не закрывать."
@@ -37,7 +41,7 @@ export function SettingsPage() {
           defaultValue={settings.autoCloseDays}
           onBlur={(e) => {
             const days = Math.max(0, Math.round(Number(e.target.value) || 0));
-            void updateSettings({ autoCloseDays: days });
+            void guard.track(() => updateSettings({ autoCloseDays: days }));
           }}
           slotProps={{ htmlInput: { min: 0 } }}
           sx={{ width: 220 }}
@@ -48,7 +52,7 @@ export function SettingsPage() {
         title="Не закрывать"
         hint="Отмеченные окна не закрываются автоматически. Закреплённые вкладки не закрываются никогда."
       >
-        <KeepWindows settings={settings} />
+        <KeepWindows settings={settings} guard={guard} />
       </Section>
 
       <Section
@@ -64,7 +68,7 @@ export function SettingsPage() {
           label="Название профиля"
           placeholder="Основной"
           defaultValue={settings.profileName}
-          onBlur={(e) => void updateSettings({ profileName: e.target.value.trim() })}
+          onBlur={(e) => void guard.track(() => updateSettings({ profileName: e.target.value.trim() }))}
           error={!settings.profileName}
           helperText={settings.profileName ? undefined : 'Заполните название: его видно в Tidy Reel'}
           sx={{ width: 320 }}
@@ -89,7 +93,7 @@ export function SettingsPage() {
 
       {settings.localServiceKey && (
         <Section title="Очереди" hint="Скачивание и сжатие в Tidy Reel. Настройки хранятся в локальном сервисе.">
-          <QueueSettingsForm />
+          <QueueSettingsForm guard={guard} />
         </Section>
       )}
 
@@ -114,7 +118,7 @@ export function SettingsPage() {
             label="Адрес сервера"
             placeholder="https://…"
             defaultValue={settings.syncServerUrl}
-            onBlur={(e) => void updateSettings({ syncServerUrl: e.target.value.trim() })}
+            onBlur={(e) => void guard.track(() => updateSettings({ syncServerUrl: e.target.value.trim() }))}
             fullWidth
           />
           {settings.syncServerUrl && <SyncServerState />}
@@ -142,7 +146,7 @@ function Section({ title, hint, children }: { title: string; hint: string; child
  * Windows that are not closed: currently open ones with checkboxes, checked ones are remembered by the permanent
  * window id (docs/extension/specification.md, section 3.1). Checked windows that are closed now are listed too.
  */
-function KeepWindows({ settings }: { settings: Settings }) {
+function KeepWindows({ settings, guard }: { settings: Settings; guard: ReturnType<typeof useSavingGuard> }) {
   const { windows, uids, reload } = useWindows();
   // The background script assigns window ids with a delay, so when settings open not every window has one yet: assign the missing ones now.
   useEffect(() => {
@@ -150,9 +154,11 @@ function KeepWindows({ settings }: { settings: Settings }) {
   }, [reload]);
   const keep = new Set(settings.keepWindowUids);
   const toggle = (uid: string, on: boolean) =>
-    void updateSettings({
-      keepWindowUids: on ? [...settings.keepWindowUids, uid] : settings.keepWindowUids.filter((u) => u !== uid),
-    });
+    void guard.track(() =>
+      updateSettings({
+        keepWindowUids: on ? [...settings.keepWindowUids, uid] : settings.keepWindowUids.filter((u) => u !== uid),
+      }),
+    );
   const open = windows.flatMap((w) => {
     const uid = uids.get(w.id);
     return uid ? [{ uid, window: w }] : [];
@@ -199,7 +205,7 @@ function KeepRow({ kept, onToggle, children }: { kept: boolean; onToggle: () => 
 }
 
 /** "Notification repeat, minutes" and "Strict order" (docs/extension/pages/settings.md, section 5). */
-function QueueSettingsForm() {
+function QueueSettingsForm({ guard }: { guard: ReturnType<typeof useSavingGuard> }) {
   const [value, setValue] = useState<QueueSettings | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -208,7 +214,8 @@ function QueueSettingsForm() {
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
   const save = (next: QueueSettings) =>
-    void saveQueueSettings(next)
+    void guard
+      .track(() => saveQueueSettings(next))
       .then(setValue)
       .catch((e: unknown) => setError(errorText(e)));
   if (!value) return <Typography color={error ? 'error' : 'text.secondary'}>{error || '…'}</Typography>;

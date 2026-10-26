@@ -14,6 +14,7 @@ export { type ListPrefs, useListPrefs } from './use-list-prefs';
 export { useLoadMore } from './use-load-more';
 export { usePageHotkeys } from './use-page-hotkeys';
 export { SELECTED_ROW_SX, selectionHotkeys, useRowSelection } from './use-row-selection';
+export { useSavingGuard } from './use-saving-guard';
 export { useUndo } from './use-undo';
 export { useVisibleState } from './use-visible-state';
 export { VisibleState } from './visible-state';

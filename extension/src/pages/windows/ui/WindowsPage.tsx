@@ -25,6 +25,7 @@ import {
   SortableItem,
   SortableList,
   type SortableMove,
+  useSavingGuard,
 } from '@/shared/ui';
 
 /**
@@ -34,6 +35,7 @@ import {
 export function WindowsPage() {
   const { windows, uids, reload } = useWindows();
   const settings = useSettings();
+  const guard = useSavingGuard();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The new order (window ids) until it is applied. Windows closed meanwhile drop out, new ones go to the end.
@@ -78,7 +80,14 @@ export function WindowsPage() {
           {shown.map((w) => (
             <SortableItem key={w.id} id={w.id}>
               {(handle) => (
-                <WindowCard window={w} uid={uids.get(w.id)} settings={settings} handle={handle} onChanged={reload} />
+                <WindowCard
+                  window={w}
+                  uid={uids.get(w.id)}
+                  settings={settings}
+                  guard={guard}
+                  handle={handle}
+                  onChanged={reload}
+                />
               )}
             </SortableItem>
           ))}
@@ -117,12 +126,14 @@ function WindowCard({
   window,
   uid,
   settings,
+  guard,
   handle,
   onChanged,
 }: {
   window: BrowserWindow;
   uid: string | undefined;
   settings: Settings | undefined;
+  guard: ReturnType<typeof useSavingGuard>;
   handle: DragHandleProps;
   onChanged: () => void;
 }) {
@@ -135,13 +146,13 @@ function WindowCard({
     const windowNames = { ...settings.windowNames };
     if (value.trim()) windowNames[uid] = value.trim();
     else delete windowNames[uid];
-    await updateSettings({ windowNames });
+    await guard.track(() => updateSettings({ windowNames }));
   }
 
   async function toggleKeep() {
     if (!uid || !settings) return;
     const keepWindowUids = kept ? settings.keepWindowUids.filter((u) => u !== uid) : [...settings.keepWindowUids, uid];
-    await updateSettings({ keepWindowUids });
+    await guard.track(() => updateSettings({ keepWindowUids }));
   }
 
   return (
