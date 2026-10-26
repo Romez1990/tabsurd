@@ -5,7 +5,7 @@ import type { components } from './schema';
  * The WebSocket `/api/ws` of the local service (docs/extension/queues.md, section 6;
  * tidy-reel/docs/local_service/local_service.md, section 7.7): the key first, then the topics;
  * the service sends snapshots and events itself. Reconnects after 5 seconds, then less often,
- * up to once a minute.
+ * up to once a minute; the background script asks for a fixed 5-second pause (section 2.6.1).
  */
 
 type S = components['schemas'];
@@ -30,16 +30,26 @@ export type ServiceMessage =
 export const FIRST_RETRY_MS = 5_000;
 export const LAST_RETRY_MS = 60_000;
 
+export interface RealtimeHandlers {
+  onMessage: (message: ServiceMessage) => void;
+  /** The service accepted the key: any message arrived. `false` — the connection is gone. */
+  onOnline?: (online: boolean) => void;
+  /** The service closed the connection before any message: it does not accept this key. */
+  onRejected?: () => void;
+}
+
 export interface ServiceConnection {
   /** Replace the topics; `{}` — the service only pings. */
   subscribe(topics: ServiceTopics): void;
   close(): void;
+  /** Connect at once, not waiting out the current pause: a page opened and asked for a check (section 2.6.1). */
+  reopen(): void;
 }
 
 /** Open the connection; without a key in the settings it waits as if the service did not answer. */
 export function connectToService(
-  onMessage: (message: ServiceMessage) => void,
-  onOnline: (online: boolean) => void = () => undefined,
+  handlers: RealtimeHandlers,
+  retryDelay: (last: number | null) => number = nextRetryDelay,
 ): ServiceConnection {
   let topics: ServiceTopics = {};
   let socket: WebSocket | null = null;
@@ -53,7 +63,7 @@ export function connectToService(
 
   const scheduleRetry = () => {
     if (closed) return;
-    retry = nextRetryDelay(retry);
+    retry = retryDelay(retry);
     timer = setTimeout(() => void open(), retry);
   };
 
@@ -63,15 +73,19 @@ export function connectToService(
     if (!localServiceKey) return scheduleRetry();
     const next = new WebSocket(`ws://127.0.0.1:${localServicePort}/api/ws`);
     socket = next;
+    let opened = false;
+    let gotMessage = false;
     next.onopen = () => {
+      opened = true;
       retry = null;
       next.send(JSON.stringify({ auth: localServiceKey }));
       next.send(JSON.stringify({ subscribe: topics }));
-      onOnline(true);
     };
     next.onmessage = (event) => {
+      gotMessage = true;
+      handlers.onOnline?.(true);
       try {
-        onMessage(JSON.parse(String(event.data)) as ServiceMessage);
+        handlers.onMessage(JSON.parse(String(event.data)) as ServiceMessage);
       } catch (error) {
         console.error('Tidy Reel sent a message that is not JSON', error);
       }
@@ -79,7 +93,9 @@ export function connectToService(
     next.onclose = () => {
       if (socket !== next) return;
       socket = null;
-      onOnline(false);
+      // Closed at once with no message: the key was not accepted (section 2.6.1, `revoked`).
+      if (opened && !gotMessage) handlers.onRejected?.();
+      else handlers.onOnline?.(false);
       scheduleRetry();
     };
   };
@@ -95,6 +111,15 @@ export function connectToService(
       clearTimeout(timer);
       socket?.close();
       socket = null;
+    },
+    reopen() {
+      // A healthy connection is not touched: the check is only for one that is down or waiting.
+      if (socket?.readyState === WebSocket.OPEN) return;
+      clearTimeout(timer);
+      retry = null;
+      socket?.close();
+      socket = null;
+      void open();
     },
   };
 }
