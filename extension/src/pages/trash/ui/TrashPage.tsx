@@ -20,6 +20,7 @@ import { errorText, formatDateTime, type Hotkey, hotkeyTitle } from '@/shared/li
 import {
   LIST_ITEM_ATTRIBUTE,
   SELECTED_ROW_SX,
+  ServiceDown,
   selectionHotkeys,
   usePageHotkeys,
   usePaging,
@@ -76,33 +77,35 @@ export function TrashPage() {
           {error}
         </Alert>
       )}
-      {connected && !online && <Alert severity="warning">Локальный сервис Tidy Reel не отвечает</Alert>}
-      {entries.length === 0 && <Typography color="text.secondary">Корзина пуста.</Typography>}
-      {visible.map((entry) => (
-        <Paper
-          key={entry.key}
-          variant="outlined"
-          sx={{ px: 1.5, py: 1, ...(entry.key === selected ? SELECTED_ROW_SX : {}) }}
-          {...{ [LIST_ITEM_ATTRIBUTE]: entry.key }}
-        >
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <Stack sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap title={entry.title}>
-                {entry.title}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" noWrap>
-                {entry.place} · удалено {formatDateTime(entry.deletedAt)}
-              </Typography>
+      {/* While the service is down the last snapshot stays, dimmed (docs/extension/queues.md, section 6). */}
+      <ServiceDown online={!connected || online}>
+        {entries.length === 0 && <Typography color="text.secondary">Корзина пуста.</Typography>}
+        {visible.map((entry) => (
+          <Paper
+            key={entry.key}
+            variant="outlined"
+            sx={{ px: 1.5, py: 1, ...(entry.key === selected ? SELECTED_ROW_SX : {}) }}
+            {...{ [LIST_ITEM_ATTRIBUTE]: entry.key }}
+          >
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+              <Stack sx={{ flex: 1, minWidth: 0 }}>
+                <Typography noWrap title={entry.title}>
+                  {entry.title}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" noWrap>
+                  {entry.place} · удалено {formatDateTime(entry.deletedAt)}
+                </Typography>
+              </Stack>
+              <Tooltip title={hotkeyTitle('Восстановить', 'Enter')}>
+                <Button size="small" onClick={() => void restore(entry)}>
+                  Восстановить
+                </Button>
+              </Tooltip>
             </Stack>
-            <Tooltip title={hotkeyTitle('Восстановить', 'Enter')}>
-              <Button size="small" onClick={() => void restore(entry)}>
-                Восстановить
-              </Button>
-            </Tooltip>
-          </Stack>
-        </Paper>
-      ))}
-      {footer}
+          </Paper>
+        ))}
+        <Stack spacing={1}>{footer}</Stack>
+      </ServiceDown>
       {hint}
       {help}
     </Stack>

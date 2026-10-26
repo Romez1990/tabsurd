@@ -23,6 +23,7 @@ import { type PendingForm, refreshBannerState, takePendingForm } from '@/feature
 import { COMMAND_DOWNLOAD_FORM, useCommandKeys } from '@/features/global-hotkeys';
 import { SaveCloseButton } from '@/features/save-close';
 import { openSavedItem } from '@/features/saved-banner';
+import { useServerStatus } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
@@ -37,6 +38,8 @@ export function PopupPage() {
   const [form, setForm] = useState<PendingForm | null>(null);
   // "Download" works for any page, including sites outside the banner patterns (docs/extension/pages/site_page.md, section 3).
   const connected = Boolean(useSettings()?.localServiceKey);
+  // While Tidy Reel does not answer, "Download" is disabled with a hint (docs/extension/technologies.md, section 2.6.1).
+  const localOnline = useServerStatus('local') === 'online';
   // Hints show the key as the user set it; a command without a key shows none (docs/extension/hotkeys.md, section 3).
   const commandKeys = useCommandKeys();
   const downloadKey = commandKeys[COMMAND_DOWNLOAD_FORM];
@@ -87,10 +90,20 @@ export function PopupPage() {
           Tabsurd
         </Typography>
         {connected && /^https?:/i.test(tabUrl) && (
-          <Tooltip title={downloadKey ? hotkeyTitle(downloadTitle, downloadKey) : downloadTitle}>
-            <IconButton onClick={() => setForm({ url: tabUrl, mode: 'download' })}>
-              <DownloadIcon />
-            </IconButton>
+          <Tooltip
+            title={
+              localOnline
+                ? downloadKey
+                  ? hotkeyTitle(downloadTitle, downloadKey)
+                  : downloadTitle
+                : 'Tidy Reel не отвечает'
+            }
+          >
+            <span>
+              <IconButton disabled={!localOnline} onClick={() => setForm({ url: tabUrl, mode: 'download' })}>
+                <DownloadIcon />
+              </IconButton>
+            </span>
           </Tooltip>
         )}
         <Tooltip title="Поиск">

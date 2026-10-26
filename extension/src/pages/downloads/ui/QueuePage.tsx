@@ -51,6 +51,7 @@ import type { ListView } from '@/shared/config';
 import { errorText, type Hotkey } from '@/shared/lib';
 import {
   DragHandle,
+  ServiceDown,
   SortableItem,
   SortableList,
   selectionHotkeys,
@@ -145,55 +146,59 @@ export function QueuePage() {
 
   return (
     <Stack spacing={1}>
-      {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
-      {!online && <Alert severity="warning">Локальный сервис Tidy Reel не отвечает</Alert>}
       {error && <Alert severity="warning">{error}</Alert>}
       {message && (
         <Alert severity="error" onClose={() => setMessage('')}>
           {message}
         </Alert>
       )}
-      {queue && (
-        <QueuePanel
-          pause={queue.pause}
-          remaining={remainingText(queue.remaining, 'video')}
-          onPause={(paused) => run(() => pauseQueue(paused))}
-        />
-      )}
-      <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
-      {window && groups.length === 0 && (
-        <Typography color="text.secondary">
-          {address.filters.length === 0
-            ? 'Очередь пуста. Скачать можно кнопкой на странице видео или в popup расширения.'
-            : 'По этим фильтрам видео нет.'}
-        </Typography>
-      )}
-      <SortableList
-        ids={groupIds}
-        disabled={!moving.canMove}
-        onDragging={hold}
-        onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, slice.offset > 0)))}
-      >
+      {/* While the service is down the last snapshot stays, dimmed (docs/extension/queues.md, section 6). */}
+      <ServiceDown online={online}>
         <Stack spacing={1}>
-          {groups.map((group) => (
-            <SortableItem key={group.id} id={group.id}>
-              {(handle) => (
-                <GroupItem
-                  group={group}
-                  target={target}
-                  moving={moving}
-                  handle={<DragHandle handle={handle} hint={moving.canMove ? undefined : MOVE_HINT} />}
-                  view={view}
-                  cardSize={cardSize}
-                  selected={chosenId}
-                  onTrash={() => trashGroup(group)}
-                />
-              )}
-            </SortableItem>
-          ))}
+          {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
+          {queue && (
+            <QueuePanel
+              pause={queue.pause}
+              remaining={remainingText(queue.remaining, 'video')}
+              onPause={(paused) => run(() => pauseQueue(paused))}
+            />
+          )}
+          <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
+          {window && groups.length === 0 && (
+            <Typography color="text.secondary">
+              {address.filters.length === 0
+                ? 'Очередь пуста. Скачать можно кнопкой на странице видео или в popup расширения.'
+                : 'По этим фильтрам видео нет.'}
+            </Typography>
+          )}
+          <SortableList
+            ids={groupIds}
+            disabled={!moving.canMove}
+            onDragging={hold}
+            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, slice.offset > 0)))}
+          >
+            <Stack spacing={1}>
+              {groups.map((group) => (
+                <SortableItem key={group.id} id={group.id}>
+                  {(handle) => (
+                    <GroupItem
+                      group={group}
+                      target={target}
+                      moving={moving}
+                      handle={<DragHandle handle={handle} hint={moving.canMove ? undefined : MOVE_HINT} />}
+                      view={view}
+                      cardSize={cardSize}
+                      selected={chosenId}
+                      onTrash={() => trashGroup(group)}
+                    />
+                  )}
+                </SortableItem>
+              ))}
+            </Stack>
+          </SortableList>
+          {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
         </Stack>
-      </SortableList>
-      {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
+      </ServiceDown>
       {hint}
       {undoNotice}
       {help}

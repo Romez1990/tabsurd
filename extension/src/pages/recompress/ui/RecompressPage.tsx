@@ -71,7 +71,7 @@ import {
 import { serviceOrigin, useQueueWindow } from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
-import { DragHandle, type DragHandleProps, SortableItem, SortableList } from '@/shared/ui';
+import { DragHandle, type DragHandleProps, ServiceDown, SortableItem, SortableList } from '@/shared/ui';
 
 import { fileName, fileView, JOB_STATES } from '../model/file-view';
 
@@ -113,53 +113,57 @@ export function RecompressPage() {
 
   return (
     <Stack spacing={1}>
-      {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
-      {!online && <Alert severity="warning">Локальный сервис Tidy Reel не отвечает</Alert>}
       {error && <Alert severity="warning">{error}</Alert>}
       {message && (
         <Alert severity="error" onClose={() => setMessage('')}>
           {message}
         </Alert>
       )}
-      <NewJob run={run} state={queue ? queueState(queue) : null} />
-      {queue && (
-        <QueuePanel
-          pause={queue.pause}
-          remaining={remainingText(queue.remaining, 'file')}
-          onPause={(paused) => run(() => pauseQueue(paused))}
-        />
-      )}
-      <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
-      {window && jobs.length === 0 && (
-        <Typography color="text.secondary">
-          {address.filters.length === 0 ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
-        </Typography>
-      )}
-      <SortableList
-        ids={jobIds}
-        disabled={!moving.canMove}
-        onDragging={hold}
-        onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, jobIds, slice.offset > 0)))}
-      >
+      {/* While the service is down the last snapshot stays, dimmed (docs/extension/queues.md, section 6). */}
+      <ServiceDown online={online}>
         <Stack spacing={1}>
-          {jobs.map((job) => (
-            <SortableItem key={job.id} id={job.id}>
-              {(handle) => (
-                <JobItem
-                  job={job}
-                  origin={origin}
-                  target={target}
-                  moving={moving}
-                  handle={handle}
-                  view={view}
-                  cardSize={cardSize}
-                />
-              )}
-            </SortableItem>
-          ))}
+          {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
+          <NewJob run={run} state={queue ? queueState(queue) : null} />
+          {queue && (
+            <QueuePanel
+              pause={queue.pause}
+              remaining={remainingText(queue.remaining, 'file')}
+              onPause={(paused) => run(() => pauseQueue(paused))}
+            />
+          )}
+          <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
+          {window && jobs.length === 0 && (
+            <Typography color="text.secondary">
+              {address.filters.length === 0 ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
+            </Typography>
+          )}
+          <SortableList
+            ids={jobIds}
+            disabled={!moving.canMove}
+            onDragging={hold}
+            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, jobIds, slice.offset > 0)))}
+          >
+            <Stack spacing={1}>
+              {jobs.map((job) => (
+                <SortableItem key={job.id} id={job.id}>
+                  {(handle) => (
+                    <JobItem
+                      job={job}
+                      origin={origin}
+                      target={target}
+                      moving={moving}
+                      handle={handle}
+                      view={view}
+                      cardSize={cardSize}
+                    />
+                  )}
+                </SortableItem>
+              ))}
+            </Stack>
+          </SortableList>
+          {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
         </Stack>
-      </SortableList>
-      {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
+      </ServiceDown>
     </Stack>
   );
 }

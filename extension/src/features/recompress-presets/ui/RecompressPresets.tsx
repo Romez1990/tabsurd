@@ -8,7 +8,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState } from 'react';
-import { ServiceUnreachableError } from '@/shared/api';
+import { ServerUnreachableError, useServerStatus } from '@/shared/api';
 import { errorText } from '@/shared/lib';
 import { deletePreset, listPresets, type Preset, PresetsUnavailableError, savePreset } from '../api/presets';
 import { mergedFields, type PresetFields, trimError } from '../model/fields';
@@ -38,11 +38,16 @@ export function RecompressPresets() {
       })
       .catch((e: unknown) =>
         setUnavailable(
-          e instanceof PresetsUnavailableError || e instanceof ServiceUnreachableError ? e.message : errorText(e),
+          e instanceof PresetsUnavailableError || e instanceof ServerUnreachableError ? e.message : errorText(e),
         ),
       );
   }, []);
   useEffect(reload, [reload]);
+  // The service came back: the presets load again by themselves (docs/extension/technologies.md, section 2.6.1).
+  const online = useServerStatus('local');
+  useEffect(() => {
+    if (online === 'online') reload();
+  }, [online, reload]);
 
   if (unavailable) return <Typography color="text.secondary">{unavailable}</Typography>;
   if (!drafts) return <Typography color="text.secondary">Загрузка…</Typography>;

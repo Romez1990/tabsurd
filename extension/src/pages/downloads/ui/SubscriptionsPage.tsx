@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { checkSubscriptionsNow, type Subscription, unsubscribe, updateSubscription } from '@/entities/download';
 import { restoreTrashedSubscription, useServiceTopic } from '@/shared/api';
 import { displayPath, errorText, formatDateTime } from '@/shared/lib';
-import { useUndo } from '@/shared/ui';
+import { ServiceDown, useUndo } from '@/shared/ui';
 import { DownloadForm } from '@/widgets/download-form';
 import { describeFilters } from '../model/filters';
 
@@ -43,52 +43,58 @@ export function SubscriptionsPage() {
           {message.text}
         </Alert>
       )}
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="body2" color="text.secondary">
-          Каналы проверяются раз в 3 дня, пока работает Tidy Reel. Подписаться — на странице канала.
-        </Typography>
-        <Button onClick={() => run(() => checkSubscriptionsNow(), 'Подписки будут проверены в ближайшие секунды')}>
-          Проверить все сейчас
-        </Button>
-      </Stack>
-      {!online && <Alert severity="warning">Локальный сервис Tidy Reel не отвечает</Alert>}
-      {subscriptions?.length === 0 && <Typography color="text.secondary">Подписок нет.</Typography>}
-      {subscriptions?.map((s) => (
-        <Paper key={s.id} variant="outlined" sx={{ px: 1.5, py: 1 }}>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <Stack sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap>
-                {s.title}
-                {s.paused ? ' — на паузе' : ''}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" noWrap title={displayPath(s.folder)}>
-                {displayPath(s.folder)}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {describeFilters(s.filters)}
-                {s.checked_at
-                  ? ` · проверена ${formatDateTime(Date.parse(s.checked_at))}, новых: ${s.last_found ?? 0}`
-                  : ' · проверка скоро'}
-              </Typography>
-            </Stack>
-            <Button
-              size="small"
-              onClick={() => run(() => checkSubscriptionsNow(s.id), `«${s.title}» будет проверена в ближайшие секунды`)}
-            >
-              Проверить сейчас
-            </Button>
-            <Button size="small" onClick={() => setEditing(s)}>
-              Параметры
-            </Button>
-            <Button size="small" onClick={() => run(() => updateSubscription(s.id, { paused: !s.paused }))}>
-              {s.paused ? 'Продолжить' : 'Пауза'}
-            </Button>
-            <Button size="small" color="warning" onClick={() => run(() => unsubscribeWithUndo(s))}>
-              Отписаться
+      {/* While the service is down the last snapshot stays, dimmed (docs/extension/queues.md, section 6). */}
+      <ServiceDown online={online}>
+        <Stack spacing={1}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography variant="body2" color="text.secondary">
+              Каналы проверяются раз в 3 дня, пока работает Tidy Reel. Подписаться — на странице канала.
+            </Typography>
+            <Button onClick={() => run(() => checkSubscriptionsNow(), 'Подписки будут проверены в ближайшие секунды')}>
+              Проверить все сейчас
             </Button>
           </Stack>
-        </Paper>
-      ))}
+          {subscriptions?.length === 0 && <Typography color="text.secondary">Подписок нет.</Typography>}
+          {subscriptions?.map((s) => (
+            <Paper key={s.id} variant="outlined" sx={{ px: 1.5, py: 1 }}>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                <Stack sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography noWrap>
+                    {s.title}
+                    {s.paused ? ' — на паузе' : ''}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" noWrap title={displayPath(s.folder)}>
+                    {displayPath(s.folder)}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {describeFilters(s.filters)}
+                    {s.checked_at
+                      ? ` · проверена ${formatDateTime(Date.parse(s.checked_at))}, новых: ${s.last_found ?? 0}`
+                      : ' · проверка скоро'}
+                  </Typography>
+                </Stack>
+                <Button
+                  size="small"
+                  onClick={() =>
+                    run(() => checkSubscriptionsNow(s.id), `«${s.title}» будет проверена в ближайшие секунды`)
+                  }
+                >
+                  Проверить сейчас
+                </Button>
+                <Button size="small" onClick={() => setEditing(s)}>
+                  Параметры
+                </Button>
+                <Button size="small" onClick={() => run(() => updateSubscription(s.id, { paused: !s.paused }))}>
+                  {s.paused ? 'Продолжить' : 'Пауза'}
+                </Button>
+                <Button size="small" color="warning" onClick={() => run(() => unsubscribeWithUndo(s))}>
+                  Отписаться
+                </Button>
+              </Stack>
+            </Paper>
+          ))}
+        </Stack>
+      </ServiceDown>
       <Dialog open={editing !== null} onClose={() => setEditing(null)} fullWidth maxWidth="md">
         {editing && (
           <Box sx={{ height: 600, display: 'flex', flexDirection: 'column' }}>

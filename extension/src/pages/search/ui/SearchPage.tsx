@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
 import { trashSavedTabAt } from '@/entities/saved';
 import { forgetSearch, listSearchHistory, rememberSearch, type SearchQuery, suggest } from '@/entities/search-query';
+import { useServerStatus } from '@/shared/api';
 import { getSettings } from '@/shared/config';
 import {
   type Condition,
@@ -67,12 +68,16 @@ export function SearchPage() {
   const [note, setNote] = useState('');
   const [disabled, setDisabled] = useState<Source[]>([]);
   const connectedRef = useRef(false);
+  // While Tidy Reel does not answer, the archive is not searched: the checkbox is off with a hint
+  // (docs/extension/technologies.md, section 2.6.1). A ref, because `show` outlives renders.
+  const onlineRef = useRef(true);
+  const localOnline = useServerStatus('local');
   const generation = useRef(0);
 
   /** Shows the search from the state; the caller changes the address. */
   async function show(wanted: SearchState) {
     const turn = ++generation.current;
-    const archiveOn = wanted.sources.includes('archive') && connectedRef.current;
+    const archiveOn = wanted.sources.includes('archive') && connectedRef.current && onlineRef.current;
     const state = { ...wanted, sort: fitSort(wanted.sort, wanted.query, archiveOn) };
     setError('');
     setNote('');
@@ -94,7 +99,7 @@ export function SearchPage() {
       setError(e.message);
       return;
     }
-    const active = state.sources.filter((s) => s !== 'archive' || connectedRef.current);
+    const active = state.sources.filter((s) => s !== 'archive' || (connectedRef.current && onlineRef.current));
     setDisabled(mentionedSources(condition).filter((s) => !active.includes(s)));
     setBusy(true);
     try {
@@ -124,6 +129,11 @@ export function SearchPage() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // The live server state: while it is still being read (`undefined`), the archive works as before.
+  useEffect(() => {
+    onlineRef.current = localOnline === undefined || localOnline === 'online';
+  }, [localOnline]);
+
   /** Running a search: Enter, a history pick, a filter or sorting make a new entry and go to the first page. */
   async function run(query: string, options: Partial<Pick<SearchState, 'sort' | 'sources' | 'direction'>> = {}) {
     let condition: Condition | null;
@@ -138,7 +148,7 @@ export function SearchPage() {
     if (condition) setHistory(await rememberSearch(query));
     const text = condition ? query : '';
     const nextSources = options.sources ?? sources;
-    const archiveOn = nextSources.includes('archive') && connected;
+    const archiveOn = nextSources.includes('archive') && connected && onlineRef.current;
     const state = {
       query: text,
       sources: nextSources,
@@ -201,7 +211,7 @@ export function SearchPage() {
       .catch((e: unknown) => setError(errorText(e)));
   }
   const options = suggest(history, input).map((item) => item.query);
-  const archiveOn = sources.includes('archive') && connected;
+  const archiveOn = sources.includes('archive') && connected && (localOnline === undefined || localOnline === 'online');
 
   return (
     <Stack spacing={2}>
@@ -256,11 +266,11 @@ export function SearchPage() {
           <FormControlLabel
             key={source}
             label={SOURCE_TITLES[source]}
-            disabled={source === 'archive' && !connected}
+            disabled={source === 'archive' && !archiveOn}
             control={
               <Checkbox
                 size="small"
-                checked={sources.includes(source) && (source !== 'archive' || connected)}
+                checked={sources.includes(source)}
                 onChange={(_, checked) => {
                   const next = checked ? [...sources, source] : sources.filter((x) => x !== source);
                   setSources(next);
@@ -306,6 +316,11 @@ export function SearchPage() {
       {!connected && (
         <Typography variant="body2" color="text.secondary">
           Архив ищется, когда профиль подключён к Tidy Reel (Настройки).
+        </Typography>
+      )}
+      {connected && sources.includes('archive') && !archiveOn && (
+        <Typography variant="body2" color="warning.main">
+          Tidy Reel не отвечает: архив не ищется
         </Typography>
       )}
       {disabled.length > 0 && (
