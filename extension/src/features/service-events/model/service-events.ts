@@ -1,13 +1,22 @@
 import { downloadAction, sendSiteCookies } from '@/entities/download';
 import { saveAttention } from '@/entities/queue';
-import { connectToService, type ServiceConnection, type ServiceMessage } from '@/shared/api';
+import {
+  connectToService,
+  FIRST_RETRY_MS,
+  onLocalSocket,
+  type ServiceConnection,
+  type ServiceMessage,
+  setLocalRecheck,
+} from '@/shared/api';
 import { browser } from '@/shared/browser';
 
 /**
  * The background script's connection with Tidy Reel (docs/extension/queues.md, section 6): the
- * "attention" topic goes into session storage for the banners and the popup, the service asks for
- * the cookies of a site itself, the subscription events become notifications
- * (tidy-reel/docs/downloader.md, section 7). No alarm: the service's `ping` keeps the script awake.
+ * "attention" topic goes into session storage for the banners and the popup, the service asks for the
+ * cookies of a site itself, the subscription events become notifications
+ * (tidy-reel/docs/downloader.md, section 7). The connection is also the check of the local server
+ * status (docs/extension/technologies.md, section 2.6.1): while the service is down it retries every
+ * 5 seconds, then `chrome.alarms` wakes the sleeping script once a minute.
  */
 export const SUBSCRIPTION_NOTIFICATION_PREFIX = 'subscription:';
 const DOWNLOADED_PREFIX = `${SUBSCRIPTION_NOTIFICATION_PREFIX}downloaded:`;
@@ -21,15 +30,22 @@ let connection: ServiceConnection | null = null;
 export function startServiceEvents(onQueueChange: () => void): void {
   if (connection) return;
   connection = connectToService(
-    (message) => {
-      if ('downloads' in message || 'subscriptions' in message) onQueueChange();
-      else void onServiceMessage(message);
+    {
+      onMessage: (message) => {
+        if ('downloads' in message || 'subscriptions' in message) onQueueChange();
+        else void onServiceMessage(message);
+      },
+      onOnline: (online) => {
+        onLocalSocket(online ? 'online' : 'down');
+        // Without a connection there is nothing to show: no banner, no numbers.
+        if (!online) void saveAttention(null);
+      },
+      onRejected: () => onLocalSocket('rejected'),
     },
-    (online) => {
-      // Without a connection there is nothing to show: no banner, no numbers.
-      if (!online) void saveAttention(null);
-    },
+    // The background script does not back off: while it is awake, the service is rechecked every 5 seconds.
+    () => FIRST_RETRY_MS,
   );
+  setLocalRecheck(() => connection?.reopen());
   connection.subscribe({
     attention: true,
     downloads: { filter: ['active'], offset: 0, limit: 50 },

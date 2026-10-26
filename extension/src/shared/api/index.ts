@@ -2,7 +2,6 @@ export {
   type LocalServiceClient,
   type LocalServiceSchemas,
   localServiceClient,
-  ServiceUnreachableError,
   serviceOrigin,
 } from './local-service/client';
 export { connectedClient, serviceErrorText } from './local-service/connected';
@@ -20,8 +19,10 @@ export {
 export type { QueueWindow } from './local-service/queue-window';
 export {
   connectToService,
+  FIRST_RETRY_MS,
   nextRetryDelay,
   type QueueTopic,
+  type RealtimeHandlers,
   type ServiceConnection,
   type ServiceMessage,
   type ServiceTopics,
@@ -32,3 +33,27 @@ export {
 } from './local-service/trash';
 export { useQueueWindow, type WindowParams } from './local-service/use-queue-window';
 export { useServiceTopic } from './local-service/use-service-topic';
+export {
+  getServerStatus,
+  LOST_NOTIFICATION_PREFIX,
+  muteServerCase,
+  nextLocalStatus,
+  nextSyncStatus,
+  onLocalSocket,
+  onServerAlarm,
+  onServerNotificationButton,
+  onServerNotificationClick,
+  reportServerFailure,
+  requestServerCheck,
+  SERVER_ALARM,
+  SERVER_CASE_TEXT,
+  type ServerCase,
+  type ServerKind,
+  type ServerStatus,
+  type ServerTransitionListener,
+  ServerUnreachableError,
+  setLocalRecheck,
+  startServerStatus,
+  useServerCases,
+  useServerStatus,
+} from './server-status';

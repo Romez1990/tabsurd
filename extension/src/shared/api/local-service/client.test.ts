@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { localServiceClient, ServiceUnreachableError } from './client';
+import { ServerUnreachableError } from '../server-status';
+import { localServiceClient } from './client';
 
 describe('localServiceClient', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('turns a network failure into ServiceUnreachableError', async () => {
+  it('turns a network failure into ServerUnreachableError', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
-    await expect(localServiceClient(1).GET('/api/connection')).rejects.toBeInstanceOf(ServiceUnreachableError);
+    await expect(localServiceClient(1).GET('/api/connection')).rejects.toBeInstanceOf(ServerUnreachableError);
   });
 
   it('passes other errors through', async () => {

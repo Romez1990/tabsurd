@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { LocalServiceSchemas } from '@/shared/api';
 import { browser } from '@/shared/browser';
+import { useVisibleState } from '@/shared/ui';
 
 /**
  * The "attention" topic kept by the background script in `chrome.storage.session`
@@ -18,9 +19,9 @@ export async function saveAttention(snapshot: AttentionSnapshot | null): Promise
   await browser.storage.session.set({ [KEY]: snapshot });
 }
 
-/** The current snapshot, updated on every change. */
+/** The current snapshot, updated on every change; a hidden tab applies the last one when it opens. */
 export function useAttention(): AttentionSnapshot | null {
-  const [snapshot, setSnapshot] = useState<AttentionSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useVisibleState<AttentionSnapshot | null>(null);
   useEffect(() => {
     void browser.storage.session
       .get(KEY)
@@ -31,6 +32,6 @@ export function useAttention(): AttentionSnapshot | null {
     };
     browser.storage.onChanged.addListener(onChanged);
     return () => browser.storage.onChanged.removeListener(onChanged);
-  }, []);
+  }, [setSnapshot]);
   return snapshot;
 }

@@ -1,4 +1,4 @@
-import { localServiceClient, ServiceUnreachableError } from '@/shared/api';
+import { localServiceClient, ServerUnreachableError } from '@/shared/api';
 import { getSettings, updateSettings } from '@/shared/config';
 
 /**
@@ -71,7 +71,7 @@ export async function disconnectTidyReel(): Promise<boolean> {
     // 401: the service no longer knows this profile.
     forgotten = response.ok || response.status === 401;
   } catch (error) {
-    if (!(error instanceof ServiceUnreachableError)) throw error;
+    if (!(error instanceof ServerUnreachableError)) throw error;
     forgotten = false;
   }
   await updateSettings({ localServiceKey: '' });
@@ -79,6 +79,6 @@ export async function disconnectTidyReel(): Promise<boolean> {
 }
 
 function undefinedIfUnreachable(error: unknown): undefined {
-  if (error instanceof ServiceUnreachableError) return undefined;
+  if (error instanceof ServerUnreachableError) return undefined;
   throw error;
 }

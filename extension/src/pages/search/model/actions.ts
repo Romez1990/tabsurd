@@ -1,5 +1,5 @@
 import { savedItemPageUrl } from '@/entities/saved';
-import { localServiceClient, ServiceUnreachableError } from '@/shared/api';
+import { localServiceClient, ServerUnreachableError } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import type { Found } from './collect';
@@ -22,7 +22,7 @@ export async function archiveAction(
       ? 'Файл переместили, нужна индексация'
       : `Ошибка ${response.status}: ${JSON.stringify(error)}`;
   } catch (error) {
-    if (!(error instanceof ServiceUnreachableError)) throw error;
+    if (!(error instanceof ServerUnreachableError)) throw error;
     return error.message;
   }
 }

@@ -5,6 +5,7 @@ import {
   onBannerTabActivated,
   onBannerWindowFocused,
   onDownloadFormMessage,
+  onLocalServerStatus,
   openDownloadForm,
   scheduleBannerRefresh,
   showDownloadBanner,
@@ -26,6 +27,13 @@ import {
   startTracking,
 } from '@/features/track-windows';
 import { cleanTrash, ensureTrashAlarm, TRASH_ALARM } from '@/features/trash-cleanup';
+import {
+  onServerAlarm,
+  onServerNotificationButton,
+  onServerNotificationClick,
+  SERVER_ALARM,
+  startServerStatus,
+} from '@/shared/api';
 import { type Browser, browser } from '@/shared/browser';
 
 /** Background script handlers. Registered synchronously on every wake-up, otherwise Chrome does not call them. */
@@ -61,13 +69,16 @@ export function startBackground(): void {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === HISTORY_ALARM) void onHistoryAlarm().then(autoClose);
     if (alarm.name === TRASH_ALARM) void cleanTrash().catch((e: unknown) => console.error(e));
+    if (alarm.name === SERVER_ALARM) void onServerAlarm(alarm.name).catch((e: unknown) => console.error(e));
   });
   browser.notifications.onButtonClicked.addListener((id) => {
+    if (onServerNotificationButton(id)) return;
     if (id === LOSS_NOTIFICATION) void restoreLastLoss();
     if (id.startsWith(AUTO_CLOSE_NOTIFICATION_PREFIX)) void returnAutoClosed(id);
     if (id.startsWith(SUBSCRIPTION_NOTIFICATION_PREFIX)) void onSubscriptionButton(id);
   });
   browser.notifications.onClicked.addListener((id) => {
+    if (onServerNotificationClick(id)) return;
     const section =
       id === LOSS_NOTIFICATION
         ? 'recovery'
@@ -94,6 +105,11 @@ export function startBackground(): void {
 
   void ensureHistoryAlarm();
   void ensureTrashAlarm();
+  // The servers' status tracker starts before the connection: the banner on sites follows its transitions
+  // (docs/extension/technologies.md, section 2.6.1).
+  startServerStatus((server, status) => {
+    if (server === 'local') void onLocalServerStatus(status).catch((e: unknown) => console.error(e));
+  });
   startServiceEvents(scheduleBannerRefresh);
   void resumeBackgroundCheck();
   void startTracking();
