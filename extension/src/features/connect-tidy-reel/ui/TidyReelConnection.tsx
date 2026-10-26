@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
+import { useServerStatus } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { type ConnectionStatus, checkConnection, connectTidyReel, disconnectTidyReel } from '../model/connection';
 
@@ -13,10 +14,13 @@ const MENU_HINT = 'Отключить его можно в его настрой
 
 /**
  * The "Tidy Reel" block for "First run" and settings (docs/extension/pages/settings.md, section 1).
+ * The state of the service shows itself live (docs/extension/technologies.md, section 2.6.1): it
+ * changes when the service falls or revives, without reopening the block.
  * `disabled`: connecting is not possible yet (on "First run" the profile name is empty).
  */
 export function TidyReelConnection({ disabled = false }: { disabled?: boolean }) {
   const settings = useSettings();
+  const live = useServerStatus('local');
   const [port, setPort] = useState('');
   const [status, setStatus] = useState<ConnectionStatus>();
   const [message, setMessage] = useState<Message>();
@@ -31,7 +35,7 @@ export function TidyReelConnection({ disabled = false }: { disabled?: boolean })
   useEffect(() => {
     if (key === undefined) return;
     let alive = true;
-    // "Disconnected in Tidy Reel" stays until connected again: after it the key is empty and the check would say "no".
+    // "Disconnected in Tidy Reel" stays until connected again: after it the key is empty and the check would say "none".
     void checkConnection().then(
       (s) => alive && setStatus((prev) => (prev?.state === 'revoked' && s.state === 'none' ? prev : s)),
     );
@@ -40,9 +44,18 @@ export function TidyReelConnection({ disabled = false }: { disabled?: boolean })
     };
   }, [key]);
 
+  // The service forgot the profile or came back while the block was open: check again, the live state knows it first.
+  useEffect(() => {
+    if (live === undefined || status === undefined) return;
+    if (live === 'revoked' || (live === 'online' && status.state === 'unreachable'))
+      void checkConnection().then(setStatus);
+  }, [live, status]);
+
   if (!settings || !status) return null;
   const portNumber = Number(port);
   const portValid = Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535;
+  const down = live === 'offline' || live === 'lost' || (live === undefined && status.state === 'unreachable');
+  const connected = status.state === 'connected' || status.state === 'unreachable';
 
   const connect = async () => {
     setBusy(true);
@@ -55,7 +68,7 @@ export function TidyReelConnection({ disabled = false }: { disabled?: boolean })
     } else if (result.reason === 'unreachable') {
       setMessage({
         severity: 'error',
-        text: `tidy-reel не отвечает на порту ${portNumber}: запущен ли локальный сервис?`,
+        text: `Tidy Reel не отвечает на порту ${portNumber}: запущен ли локальный сервис?`,
       });
     } else {
       setMessage({ severity: 'error', text: `Не удалось подключиться: ${result.message}` });
@@ -75,20 +88,25 @@ export function TidyReelConnection({ disabled = false }: { disabled?: boolean })
     }
   };
 
-  const connected = status.state === 'connected' || status.state === 'unreachable';
   return (
     <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
       {status.state === 'connected' && (
-        <Typography>
-          Подключён как «{status.name}» с {sinceText(status.since)}
-        </Typography>
+        <Stack spacing={0.5}>
+          <Typography>
+            Подключён как «{status.name}» с {sinceText(status.since)}
+          </Typography>
+          {live === 'online' && <Typography color="text.secondary">Подключён, Tidy Reel работает</Typography>}
+        </Stack>
       )}
-      {status.state === 'unreachable' && (
+      {down && (
         <Alert severity="warning">
           Профиль подключён, но Tidy Reel не отвечает на порту {settings.localServicePort}: запущен ли локальный сервис?
         </Alert>
       )}
-      {status.state === 'revoked' && <Alert severity="info">Отключён в Tidy Reel. Можно подключиться снова.</Alert>}
+      {live === 'revoked' && <Alert severity="info">Отключён в Tidy Reel. Можно подключиться снова.</Alert>}
+      {status.state === 'revoked' && live === undefined && (
+        <Alert severity="info">Отключён в Tidy Reel. Можно подключиться снова.</Alert>
+      )}
       {message && <Alert severity={message.severity}>{message.text}</Alert>}
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <TextField

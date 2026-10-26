@@ -13,6 +13,7 @@ import { TidyReelConnection } from '@/features/connect-tidy-reel';
 import { ShortcutsLink } from '@/features/global-hotkeys';
 import { RecompressPresets } from '@/features/recompress-presets';
 import { captureWindows } from '@/features/track-windows';
+import { useServerStatus } from '@/shared/api';
 import { type Settings, updateSettings, useSettings } from '@/shared/config';
 import { formatBytes, getDbUsageBytes } from '@/shared/db';
 import { errorText } from '@/shared/lib';
@@ -107,14 +108,17 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Сервер синхронизации" hint="Синхронизация появится на этапе 6.">
-        <TextField
-          key={settings.syncServerUrl}
-          label="Адрес сервера"
-          placeholder="https://…"
-          defaultValue={settings.syncServerUrl}
-          onBlur={(e) => void updateSettings({ syncServerUrl: e.target.value.trim() })}
-          fullWidth
-        />
+        <Stack spacing={1}>
+          <TextField
+            key={settings.syncServerUrl}
+            label="Адрес сервера"
+            placeholder="https://…"
+            defaultValue={settings.syncServerUrl}
+            onBlur={(e) => void updateSettings({ syncServerUrl: e.target.value.trim() })}
+            fullWidth
+          />
+          {settings.syncServerUrl && <SyncServerState />}
+        </Stack>
       </Section>
     </Stack>
   );
@@ -237,4 +241,20 @@ function DbUsage() {
     void getDbUsageBytes().then(setBytes);
   }, []);
   return <Typography>{bytes === undefined ? '…' : `≈ ${formatBytes(bytes)}`}</Typography>;
+}
+
+const SYNC_STATE_TEXT: Record<string, string> = {
+  online: 'Сервер отвечает',
+  offline: 'Сервер синхронизации не отвечает',
+  lost: 'Сервер синхронизации перестал отвечать',
+  revoked: 'Вход на сервер истёк',
+  not_connected: 'Вход не выполнен: синхронизация появится позже',
+};
+
+/** The live state of the sync server (docs/extension/pages/settings.md, section 1). */
+function SyncServerState() {
+  const status = useServerStatus('sync');
+  if (!status || status === 'not_connected')
+    return <Typography color="text.secondary">{SYNC_STATE_TEXT.not_connected}</Typography>;
+  return <Typography color={status === 'online' ? 'text.secondary' : 'error'}>{SYNC_STATE_TEXT[status]}</Typography>;
 }
