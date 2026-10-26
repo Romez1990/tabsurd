@@ -178,6 +178,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Video
+         * @description «В корзину» of the player: the file to the Windows trash; what VLC plays lets go first (7.8).
+         */
+        delete: operations["delete_video"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{file_id}/moments": {
         parameters: {
             query?: never;
@@ -1364,9 +1384,129 @@ export interface paths {
         put?: never;
         /**
          * Open In Vlc
-         * @description Open the file of the video in VLC from a second.
+         * @description Open the file of the video in VLC from a second; with `queue` the play queue starts.
          */
         post: operations["open_in_vlc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/player/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Player Next
+         * @description «Дальше»: the next video of the listing in VLC; Prime Time calls it when a video ends.
+         */
+        post: operations["player_next"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/player/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Player Previous
+         * @description «Назад»: the previous video of the listing in VLC.
+         */
+        post: operations["player_previous"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/player/queue/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Play Queue
+         * @description Drop the queue when VLC plays a file the service did not open from it; Prime Time calls this.
+         */
+        post: operations["reset_play_queue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/player/seek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Player Seek
+         * @description Move VLC to the second of the video (the watch map, the best moments).
+         */
+        post: operations["player_seek"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/player/loop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Player Loop
+         * @description Turn the loop of the video on or off; the queue waits while it is on.
+         */
+        put: operations["player_loop"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/videos/{video_id}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Video Card
+         * @description Everything for the expanded player at once (local_service.md, section 7.8).
+         */
+        get: operations["get_video_card"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1394,6 +1534,21 @@ export interface components {
             op: "and";
             /** Items */
             items: components["schemas"]["Node"][];
+        };
+        /**
+         * CardSongModel
+         * @description One song of the video with its stretch, in seconds (hot_moments, LONG-2).
+         */
+        CardSongModel: {
+            /** Song */
+            song: string;
+            /**
+             * Start
+             * @description The stretch of the song, from the start of the video
+             */
+            start: number;
+            /** End */
+            end: number;
         };
         /** ChannelCheckRequest */
         ChannelCheckRequest: {
@@ -2024,6 +2179,7 @@ export interface components {
              */
             sympathy: number | null;
         };
+        Listing: components["schemas"]["SearchListing"] | components["schemas"]["WatchListing"];
         /** MakeMainRequest */
         MakeMainRequest: {
             /** Site */
@@ -2255,6 +2411,8 @@ export interface components {
         OpenInPlayerRequest: {
             /** Start Seconds */
             start_seconds?: number | null;
+            /** @description Where the list is from: the play queue starts; without it the old one resets */
+            queue?: components["schemas"]["QueueStart"] | null;
         };
         /** OrNode */
         OrNode: {
@@ -2288,6 +2446,19 @@ export interface components {
              * @description Open the dialog at this folder
              */
             initial?: string | null;
+        };
+        /** PlayerLoopRequest */
+        PlayerLoopRequest: {
+            /** Loop */
+            loop: boolean;
+        };
+        /** PlayerSeekRequest */
+        PlayerSeekRequest: {
+            /**
+             * Seconds
+             * @description Where to move VLC, from the start of the video
+             */
+            seconds: number;
         };
         /**
          * PlayerState
@@ -2401,6 +2572,23 @@ export interface components {
              * @description True — pause the whole queue (user), false — go on
              */
             paused: boolean;
+        };
+        /**
+         * QueueStart
+         * @description Where the play queue comes from (vlc_tracking.md, section 3): the request that gave the listing.
+         */
+        QueueStart: {
+            /**
+             * Page
+             * @description The page the list is on, as the player names it
+             */
+            page: string;
+            request: components["schemas"]["Listing"];
+            /**
+             * Offset
+             * @description The place of the video the playing starts at, from 0
+             */
+            offset: number;
         };
         /** RedownloadCreatedModel */
         RedownloadCreatedModel: {
@@ -2587,6 +2775,28 @@ export interface components {
             /** Played Seconds */
             played_seconds: number;
         };
+        /**
+         * SearchListing
+         * @description The smart search whose listing the video came from (local_service.md, section 7.2).
+         */
+        SearchListing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "search";
+            query: components["schemas"]["Node"];
+            /** @default relevance */
+            sort: components["schemas"]["Sort"];
+            /** @default desc */
+            direction: components["schemas"]["Direction"];
+            /**
+             * Page Size
+             * @description The page size of the listing
+             * @default 50
+             */
+            page_size: number;
+        };
         /** SearchRequest */
         SearchRequest: {
             /** @description The condition tree: local_service.md, section 7.2 */
@@ -2666,6 +2876,31 @@ export interface components {
             strict_order: boolean;
             /** @description Coefficients of the interest score of the viewing statistics */
             interest: components["schemas"]["InterestModel"];
+        };
+        /**
+         * SimilarVideoModel
+         * @description One video of a known pair: a copy, a part of this video or a shared piece (player.md, 3.5).
+         */
+        SimilarVideoModel: {
+            /**
+             * Kind
+             * @description copy, part or piece
+             */
+            kind: string;
+            /**
+             * Video Id
+             * @description Of the viewing statistics, if the file belongs to a video
+             */
+            video_id: number | null;
+            /** File Id */
+            file_id: number | null;
+            /** Path */
+            path: string;
+            /**
+             * Title
+             * @description The name without the moment labels
+             */
+            title: string;
         };
         /**
          * Sort
@@ -2845,6 +3080,65 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * VideoCardModel
+         * @description Everything for the expanded player at once (local_service.md, section 7.8).
+         */
+        VideoCardModel: {
+            /**
+             * Title
+             * @description The name without the moment labels; of the page for a video without a file
+             */
+            title: string;
+            /**
+             * Moments
+             * @description The hot moments of the file name: seconds, text, what is invalid
+             */
+            moments: unknown[];
+            /**
+             * Seconds
+             * @description The length of the file; None for a video without a file
+             */
+            seconds: number | null;
+            /**
+             * File Id
+             * @description For the file actions of the panel; None for a video without a file
+             */
+            file_id: number | null;
+            /**
+             * View Count
+             * @description The sum over the reuploads with numbers
+             */
+            view_count: number | null;
+            /** Like Count */
+            like_count: number | null;
+            /**
+             * Popularity
+             * @description The percentile among the videos of the archive, 0 to 100
+             */
+            popularity: number | null;
+            /**
+             * Published At
+             * @description The earliest of the reuploads, YYYY-MM-DD
+             */
+            published_at: string | null;
+            /**
+             * Downloaded At
+             * @description Of the main reupload, YYYY-MM-DD
+             */
+            downloaded_at: string | null;
+            /** Reuploads */
+            reuploads: components["schemas"]["ReuploadModel"][];
+            /** Songs */
+            songs: components["schemas"]["CardSongModel"][];
+            /** Similar */
+            similar: components["schemas"]["SimilarVideoModel"][];
+            /**
+             * Thumbnail Frame
+             * @description The user chose a frame: the panel shows «Превью с сайта»
+             */
+            thumbnail_frame: boolean;
+        };
         /** VideoDetailModel */
         VideoDetailModel: {
             video: components["schemas"]["VideoReportModel"];
@@ -2910,6 +3204,37 @@ export interface components {
          * @enum {string}
          */
         VideoSort: "engagement" | "attraction" | "auto" | "interest" | "last_viewed" | "played" | "opens";
+        /**
+         * WatchListing
+         * @description The videos of the viewing statistics (section 7.8) whose listing the video came from.
+         */
+        WatchListing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "watch";
+            /** Since */
+            since?: string | null;
+            /** Until */
+            until?: string | null;
+            /** Source */
+            source?: components["schemas"]["Source"][] | null;
+            /** Origin */
+            origin?: components["schemas"]["Origin"][] | null;
+            /** Kind */
+            kind?: components["schemas"]["Kind"][] | null;
+            group_kind?: components["schemas"]["GroupKind"] | null;
+            /** Group Key */
+            group_key?: string | null;
+            /** @default interest */
+            sort: components["schemas"]["VideoSort"];
+            /**
+             * Descending
+             * @default true
+             */
+            descending: boolean;
+        };
         /** WatchMapModel */
         WatchMapModel: {
             /** Length Seconds */
@@ -2936,6 +3261,11 @@ export interface components {
             /** Preset */
             preset: string;
             edits?: components["schemas"]["PresetFields"] | null;
+            /**
+             * File
+             * @description Full path of one file instead of the folder: «Сжать» from the player (7.8)
+             */
+            file?: string | null;
         };
         /** CheckResponse */
         local_service__routes__recompress__CheckResponse: {
@@ -3368,6 +3698,69 @@ export interface components {
              */
             need_cookies: string;
         };
+        /** NowPlayingMessage */
+        NowPlayingMessage: {
+            now_playing: components["schemas"]["NowPlayingSnapshot"] | null;
+        };
+        /**
+         * NowPlayingQueue
+         * @description The play queue (vlc_tracking.md, section 3): where the list came from and what is left.
+         */
+        NowPlayingQueue: {
+            /** Page */
+            page: string;
+            request: components["schemas"]["Listing"];
+            /**
+             * Offset
+             * @description The place of the video playing; a step moves it by one
+             */
+            offset: number;
+            /** Has Next */
+            has_next: boolean;
+            /** Has Previous */
+            has_previous: boolean;
+        };
+        /**
+         * NowPlayingSnapshot
+         * @description What VLC plays; the whole now_playing is null when VLC does not answer.
+         */
+        NowPlayingSnapshot: {
+            /** @description None when VLC is stopped or the file is unknown */
+            video: components["schemas"]["NowPlayingVideo"] | null;
+            /**
+             * State
+             * @description playing, paused or stopped
+             */
+            state: string;
+            /** Position */
+            position: number;
+            /** Length */
+            length: number;
+            /** Loop */
+            loop: boolean;
+            /** @description None when the video was not opened from a list */
+            queue: components["schemas"]["NowPlayingQueue"] | null;
+        };
+        /** NowPlayingVideo */
+        NowPlayingVideo: {
+            /**
+             * Id
+             * @description The video of the viewing statistics, if the file belongs to one
+             */
+            id: number | null;
+            /** Content Id */
+            content_id: number | null;
+            /**
+             * Title
+             * @description The file name without the moment labels
+             */
+            title: string;
+            /**
+             * Preview
+             * @description The signed thumbnail address, without the host; None if unknown
+             */
+            preview: string | null;
+        };
         /** PauseModel */
         PauseModel: {
             /**
@@ -3613,6 +4006,11 @@ export interface components {
              * @default false
              */
             trash: boolean;
+            /**
+             * Now Playing
+             * @default false
+             */
+            now_playing: boolean;
         };
         /** TrashMessage */
         TrashMessage: {
@@ -4322,6 +4720,56 @@ export interface operations {
                 "application/json": components["schemas"]["MergeRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was moved: indexing is needed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -7836,6 +8284,286 @@ export interface operations {
                 content?: never;
             };
             /** @description No such video or its file is not in the collection */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    player_next: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No queue or the listing has ended */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VLC does not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    player_previous: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No queue or this is the first video */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VLC does not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reset_play_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    player_seek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerSeekRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description VLC does not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    player_loop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerLoopRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description VLC does not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_video_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoCardModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such video */
             404: {
                 headers: {
                     [name: string]: unknown;

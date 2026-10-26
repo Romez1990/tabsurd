@@ -410,6 +410,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/files/{file_id}:
+    delete:
+      tags:
+      - files
+      summary: Delete Video
+      description: '«В корзину» of the player: the file to the Windows trash; what VLC plays lets go first
+        (7.8).'
+      operationId: delete_video
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: 'The file was moved: indexing is needed'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/files/{file_id}/moments:
     post:
       tags:
@@ -2954,7 +2986,7 @@ paths:
       tags:
       - watch
       summary: Open In Vlc
-      description: Open the file of the video in VLC from a second.
+      description: Open the file of the video in VLC from a second; with `queue` the play queue starts.
       operationId: open_in_vlc
       security:
       - HTTPBearer: []
@@ -2980,6 +3012,158 @@ paths:
           description: Not the connected extension
         '404':
           description: No such video or its file is not in the collection
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/player/next:
+    post:
+      tags:
+      - watch
+      summary: Player Next
+      description: '«Дальше»: the next video of the listing in VLC; Prime Time calls it when a video ends.'
+      operationId: player_next
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No queue or the listing has ended
+        '503':
+          description: VLC does not answer
+      security:
+      - HTTPBearer: []
+  /api/watch/player/previous:
+    post:
+      tags:
+      - watch
+      summary: Player Previous
+      description: '«Назад»: the previous video of the listing in VLC.'
+      operationId: player_previous
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No queue or this is the first video
+        '503':
+          description: VLC does not answer
+      security:
+      - HTTPBearer: []
+  /api/watch/player/queue/reset:
+    post:
+      tags:
+      - watch
+      summary: Reset Play Queue
+      description: Drop the queue when VLC plays a file the service did not open from it; Prime Time calls
+        this.
+      operationId: reset_play_queue
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+      security:
+      - HTTPBearer: []
+  /api/watch/player/seek:
+    post:
+      tags:
+      - watch
+      summary: Player Seek
+      description: Move VLC to the second of the video (the watch map, the best moments).
+      operationId: player_seek
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerSeekRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '503':
+          description: VLC does not answer
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/watch/player/loop:
+    put:
+      tags:
+      - watch
+      summary: Player Loop
+      description: Turn the loop of the video on or off; the queue waits while it is on.
+      operationId: player_loop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerLoopRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '503':
+          description: VLC does not answer
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/watch/videos/{video_id}/card:
+    get:
+      tags:
+      - watch
+      summary: Get Video Card
+      description: Everything for the expanded player at once (local_service.md, section 7.8).
+      operationId: get_video_card
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Video Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoCardModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such video
         '422':
           description: Validation Error
           content:
@@ -3016,6 +3200,25 @@ components:
       - op
       - items
       title: AndNode
+    CardSongModel:
+      properties:
+        song:
+          type: string
+          title: Song
+        start:
+          type: number
+          title: Start
+          description: The stretch of the song, from the start of the video
+        end:
+          type: number
+          title: End
+      type: object
+      required:
+      - song
+      - start
+      - end
+      title: CardSongModel
+      description: One song of the video with its stretch, in seconds (hot_moments, LONG-2).
     ChannelCheckRequest:
       properties:
         url:
@@ -3961,6 +4164,15 @@ components:
       required:
       - sympathy
       title: LikeRequest
+    Listing:
+      oneOf:
+      - $ref: '#/components/schemas/SearchListing'
+      - $ref: '#/components/schemas/WatchListing'
+      discriminator:
+        propertyName: op
+        mapping:
+          search: '#/components/schemas/SearchListing'
+          watch: '#/components/schemas/WatchListing'
     MakeMainRequest:
       properties:
         site:
@@ -4309,6 +4521,11 @@ components:
             minimum: 0.0
           - type: 'null'
           title: Start Seconds
+        queue:
+          anyOf:
+          - $ref: '#/components/schemas/QueueStart'
+          - type: 'null'
+          description: 'Where the list is from: the play queue starts; without it the old one resets'
       type: object
       title: OpenInPlayerRequest
     OrNode:
@@ -4361,6 +4578,26 @@ components:
       required:
       - title
       title: PickRequest
+    PlayerLoopRequest:
+      properties:
+        loop:
+          type: boolean
+          title: Loop
+      type: object
+      required:
+      - loop
+      title: PlayerLoopRequest
+    PlayerSeekRequest:
+      properties:
+        seconds:
+          type: number
+          minimum: 0.0
+          title: Seconds
+          description: Where to move VLC, from the start of the video
+      type: object
+      required:
+      - seconds
+      title: PlayerSeekRequest
     PlayerState:
       type: string
       enum:
@@ -4518,6 +4755,29 @@ components:
       required:
       - paused
       title: QueuePauseRequest
+    QueueStart:
+      properties:
+        page:
+          type: string
+          maxLength: 50
+          minLength: 1
+          title: Page
+          description: The page the list is on, as the player names it
+        request:
+          $ref: '#/components/schemas/Listing'
+        offset:
+          type: integer
+          minimum: 0.0
+          title: Offset
+          description: The place of the video the playing starts at, from 0
+      type: object
+      required:
+      - page
+      - request
+      - offset
+      title: QueueStart
+      description: 'Where the play queue comes from (vlc_tracking.md, section 3): the request that gave
+        the listing.'
     RedownloadCreatedModel:
       properties:
         id:
@@ -4786,6 +5046,33 @@ components:
       - days
       - played_seconds
       title: ScoreModel
+    SearchListing:
+      properties:
+        op:
+          type: string
+          const: search
+          title: Op
+        query:
+          $ref: '#/components/schemas/Node'
+        sort:
+          $ref: '#/components/schemas/Sort'
+          default: relevance
+        direction:
+          $ref: '#/components/schemas/Direction'
+          default: desc
+        page_size:
+          type: integer
+          maximum: 200.0
+          minimum: 1.0
+          title: Page Size
+          description: The page size of the listing
+          default: 50
+      type: object
+      required:
+      - op
+      - query
+      title: SearchListing
+      description: The smart search whose listing the video came from (local_service.md, section 7.2).
     SearchRequest:
       properties:
         query:
@@ -4921,6 +5208,40 @@ components:
       - strict_order
       - interest
       title: SettingsModel
+    SimilarVideoModel:
+      properties:
+        kind:
+          type: string
+          title: Kind
+          description: copy, part or piece
+        video_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Video Id
+          description: Of the viewing statistics, if the file belongs to a video
+        file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: File Id
+        path:
+          type: string
+          title: Path
+        title:
+          type: string
+          title: Title
+          description: The name without the moment labels
+      type: object
+      required:
+      - kind
+      - video_id
+      - file_id
+      - path
+      - title
+      title: SimilarVideoModel
+      description: 'One video of a known pair: a copy, a part of this video or a shared piece (player.md,
+        3.5).'
     Sort:
       type: string
       enum:
@@ -5214,6 +5535,94 @@ components:
       - msg
       - type
       title: ValidationError
+    VideoCardModel:
+      properties:
+        title:
+          type: string
+          title: Title
+          description: The name without the moment labels; of the page for a video without a file
+        moments:
+          items: {}
+          type: array
+          title: Moments
+          description: 'The hot moments of the file name: seconds, text, what is invalid'
+        seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Seconds
+          description: The length of the file; None for a video without a file
+        file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: File Id
+          description: For the file actions of the panel; None for a video without a file
+        view_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: View Count
+          description: The sum over the reuploads with numbers
+        like_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Like Count
+        popularity:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Popularity
+          description: The percentile among the videos of the archive, 0 to 100
+        published_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Published At
+          description: The earliest of the reuploads, YYYY-MM-DD
+        downloaded_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Downloaded At
+          description: Of the main reupload, YYYY-MM-DD
+        reuploads:
+          items:
+            $ref: '#/components/schemas/ReuploadModel'
+          type: array
+          title: Reuploads
+        songs:
+          items:
+            $ref: '#/components/schemas/CardSongModel'
+          type: array
+          title: Songs
+        similar:
+          items:
+            $ref: '#/components/schemas/SimilarVideoModel'
+          type: array
+          title: Similar
+        thumbnail_frame:
+          type: boolean
+          title: Thumbnail Frame
+          description: 'The user chose a frame: the panel shows «Превью с сайта»'
+      type: object
+      required:
+      - title
+      - moments
+      - seconds
+      - file_id
+      - view_count
+      - like_count
+      - popularity
+      - published_at
+      - downloaded_at
+      - reuploads
+      - songs
+      - similar
+      - thumbnail_frame
+      title: VideoCardModel
+      description: Everything for the expanded player at once (local_service.md, section 7.8).
     VideoDetailModel:
       properties:
         video:
@@ -5367,6 +5776,66 @@ components:
       - played
       - opens
       title: VideoSort
+    WatchListing:
+      properties:
+        op:
+          type: string
+          const: watch
+          title: Op
+        since:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Since
+        until:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Until
+        source:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/Source'
+            type: array
+          - type: 'null'
+          title: Source
+        origin:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/Origin'
+            type: array
+          - type: 'null'
+          title: Origin
+        kind:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/Kind'
+            type: array
+          - type: 'null'
+          title: Kind
+        group_kind:
+          anyOf:
+          - $ref: '#/components/schemas/GroupKind'
+          - type: 'null'
+        group_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Group Key
+        sort:
+          $ref: '#/components/schemas/VideoSort'
+          default: interest
+        descending:
+          type: boolean
+          title: Descending
+          default: true
+      type: object
+      required:
+      - op
+      title: WatchListing
+      description: The videos of the viewing statistics (section 7.8) whose listing the video came from.
     WatchMapModel:
       properties:
         length_seconds:
@@ -5408,6 +5877,12 @@ components:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
+        file:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: File
+          description: 'Full path of one file instead of the folder: «Сжать» from the player (7.8)'
       type: object
       required:
       - folder
@@ -6097,6 +6572,108 @@ components:
       - need_cookies
       title: NeedCookiesMessage
       type: object
+    NowPlayingMessage:
+      properties:
+        now_playing:
+          anyOf:
+          - $ref: '#/components/schemas/NowPlayingSnapshot'
+          - type: 'null'
+      required:
+      - now_playing
+      title: NowPlayingMessage
+      type: object
+    NowPlayingQueue:
+      description: 'The play queue (vlc_tracking.md, section 3): where the list came from and what is
+        left.'
+      properties:
+        page:
+          title: Page
+          type: string
+        request:
+          $ref: '#/components/schemas/Listing'
+        offset:
+          description: The place of the video playing; a step moves it by one
+          title: Offset
+          type: integer
+        has_next:
+          title: Has Next
+          type: boolean
+        has_previous:
+          title: Has Previous
+          type: boolean
+      required:
+      - page
+      - request
+      - offset
+      - has_next
+      - has_previous
+      title: NowPlayingQueue
+      type: object
+    NowPlayingSnapshot:
+      description: What VLC plays; the whole now_playing is null when VLC does not answer.
+      properties:
+        video:
+          anyOf:
+          - $ref: '#/components/schemas/NowPlayingVideo'
+          - type: 'null'
+          description: None when VLC is stopped or the file is unknown
+        state:
+          description: playing, paused or stopped
+          title: State
+          type: string
+        position:
+          title: Position
+          type: number
+        length:
+          title: Length
+          type: number
+        loop:
+          title: Loop
+          type: boolean
+        queue:
+          anyOf:
+          - $ref: '#/components/schemas/NowPlayingQueue'
+          - type: 'null'
+          description: None when the video was not opened from a list
+      required:
+      - video
+      - state
+      - position
+      - length
+      - loop
+      - queue
+      title: NowPlayingSnapshot
+      type: object
+    NowPlayingVideo:
+      properties:
+        id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: The video of the viewing statistics, if the file belongs to one
+          title: Id
+        content_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Content Id
+        title:
+          description: The file name without the moment labels
+          title: Title
+          type: string
+        preview:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: The signed thumbnail address, without the host; None if unknown
+          title: Preview
+      required:
+      - id
+      - content_id
+      - title
+      - preview
+      title: NowPlayingVideo
+      type: object
     PauseModel:
       properties:
         reason:
@@ -6443,6 +7020,10 @@ components:
         trash:
           default: false
           title: Trash
+          type: boolean
+        now_playing:
+          default: false
+          title: Now Playing
           type: boolean
       title: Topics
       type: object
