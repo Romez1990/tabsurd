@@ -1,6 +1,8 @@
 export type { DownloadFrameMessage, PendingForm } from './model/banner';
 export {
+  HIDE_BANNER_MESSAGE,
   onDownloadFormMessage,
+  onLocalServerStatus,
   openDownloadForm,
   requestDownloadForm,
   showDownloadBanner,
@@ -14,5 +16,5 @@ export {
   refreshBannerState,
   watchBannerState,
 } from './model/banner-state';
-export { mountDownloadBanner } from './model/mount-banner';
+export { hideDownloadBanner, mountDownloadBanner } from './model/mount-banner';
 export { onBannerTabActivated, onBannerWindowFocused, scheduleBannerRefresh } from './model/refresh';

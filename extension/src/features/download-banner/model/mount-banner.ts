@@ -11,6 +11,11 @@ const FRAME_ID = 'tabsurd-download-banner';
 const CLOSED_GLOBAL = '__tabsurdDownloadBannerClosedUrl';
 const scope = globalThis as Record<string, unknown>;
 
+/** The message of the background script that removes the banner while Tidy Reel does not answer. */
+export function hideDownloadBanner(): void {
+  document.getElementById(FRAME_ID)?.remove();
+}
+
 /** Inserts the "Download" banner iframe into the bottom right corner; again on a new address without reload. */
 export function mountDownloadBanner(): void {
   if (scope[CLOSED_GLOBAL] === location.href) return;

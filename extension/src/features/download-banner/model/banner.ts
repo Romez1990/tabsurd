@@ -1,5 +1,5 @@
 import { type FormMode, type PageKind, pageKind } from '@/entities/download';
-import { connectedClient, ServiceUnreachableError } from '@/shared/api';
+import { connectedClient, getServerStatus, type ServerStatus, ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { refreshBannerState } from './banner-state';
 
@@ -8,10 +8,15 @@ import { refreshBannerState } from './banner-state';
  * section 3). Like "Already saved", its script is injected by the background script; the banner itself is the
  * extension page `download-banner.html` in an iframe at the bottom right. What it shows (queued, downloaded,
  * subscribed) is asked from the service by address, without contacting the site (`banner-state.ts`).
+ * While Tidy Reel does not answer the banner disappears completely: the pages are not watched, so the
+ * sites are not loaded; back online, the banner returns on the visible tabs
+ * (docs/extension/technologies.md, section 2.6.1).
  */
 const BANNER_SCRIPT = '/content-scripts/download-banner-loader.js';
 export const DOWNLOAD_BANNER_PAGE = '/download-banner.html';
 export const DOWNLOAD_INFO_GLOBAL = '__tabsurdDownloadInfo';
+/** Tells the injected loader of a tab to remove the banner iframe. */
+export const HIDE_BANNER_MESSAGE = 'tabsurd:hide-download-banner';
 
 export interface DownloadBannerInfo {
   kind: PageKind;
@@ -75,6 +80,8 @@ export function onDownloadFormMessage(message: unknown, sendResponse: (opened: b
 
 export async function showDownloadBanner(tabId: number, url: string | undefined): Promise<void> {
   if (!url || !/^https?:/i.test(url)) return;
+  // No banner at all while the service is down (docs/extension/technologies.md, section 2.6.1).
+  if ((await getServerStatus('local')) !== 'online') return;
   const kind = pageKind(url);
   if (!kind) return;
   // An address change and load completion often come back to back: the banner is injected once.
@@ -105,6 +112,25 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
 
 /** The banner still shows when the service is down, just without the state of the page. */
 function nullIfUnreachable(error: unknown): null {
-  if (error instanceof ServiceUnreachableError) return null;
+  if (error instanceof ServerUnreachableError) return null;
   throw error;
+}
+
+/**
+ * The local service fell or came back (docs/extension/technologies.md, section 2.6.1): down — the
+ * banners leave every tab at once; online again — the banner returns, but only on the visible tabs,
+ * a hidden one checks its page when it is opened.
+ */
+export async function onLocalServerStatus(status: ServerStatus): Promise<void> {
+  const tabs = await browser.tabs.query({});
+  if (status !== 'online') {
+    for (const tab of tabs)
+      if (tab.id !== undefined && /^https?:/i.test(tab.url ?? ''))
+        await browser.tabs.sendMessage(tab.id, { type: HIDE_BANNER_MESSAGE }).catch(() => undefined);
+    return;
+  }
+  for (const tab of tabs) {
+    if (tab.id === undefined || !tab.active || !/^https?:/i.test(tab.url ?? '')) continue;
+    await showDownloadBanner(tab.id, tab.url);
+  }
 }

@@ -1,4 +1,4 @@
-import { connectedClient, ServiceUnreachableError } from '@/shared/api';
+import { connectedClient, getServerStatus, ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { refreshBannerState } from './banner-state';
 
@@ -47,10 +47,12 @@ export async function onBannerWindowFocused(windowId: number): Promise<void> {
 
 async function refreshTabBanner(url: string | undefined): Promise<void> {
   if (!url || !/^https?:/i.test(url) || !(await hasSiteAccess()) || !(await connectedClient())) return;
+  // While the service is down there is no banner to refresh (docs/extension/technologies.md, section 2.6.1).
+  if ((await getServerStatus('local')) !== 'online') return;
   try {
     await refreshBannerState(url);
   } catch (error) {
     // The service is not running: the banner keeps what it showed. Anything else is a bug.
-    if (!(error instanceof ServiceUnreachableError)) throw error;
+    if (!(error instanceof ServerUnreachableError)) throw error;
   }
 }
