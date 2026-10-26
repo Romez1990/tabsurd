@@ -1,5 +1,3 @@
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -76,11 +74,6 @@ export function FiltersForm({ filters, onChange }: { filters: Filters; onChange:
           sx={{ width: 140 }}
         />
       </Stack>
-      <FormControlLabel
-        disabled
-        control={<Checkbox size="small" />}
-        label="Только с музыкой — после распознавания музыки в Tidy Reel"
-      />
     </Stack>
   );
 }

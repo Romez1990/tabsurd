@@ -57,6 +57,8 @@ export interface EnqueueOptions {
   start: boolean;
   pauseNew?: boolean;
   musicOnly?: boolean;
+  /** Downloads videos without music into `New/No music` instead of deleting them (downloader.md, section 8). */
+  keepNoMusic?: boolean;
 }
 
 export type { GroupAction, ItemAction };
@@ -124,7 +126,7 @@ export async function siteCookies(url: string): Promise<Cookie[]> {
 /** Channel before queueing: video count and how many pass the filters; the service keeps the channel list for 10 minutes (tidy-reel/docs/downloader.md, section 6.0). */
 export async function checkChannel(
   url: string,
-  filters: Filters = { from_end: false, music_only: false },
+  filters: Filters = { from_end: false, music_only: false, keep_no_music: false },
 ): Promise<ChannelCheck> {
   return unwrap(
     await (await client()).POST('/api/downloads/channel/check', {
@@ -147,6 +149,7 @@ export async function enqueueVideo(
     preset_edits: presetEdits,
     cookies: await siteCookies(url),
     music_only: options.musicOnly ?? false,
+    keep_no_music: options.keepNoMusic ?? false,
     keep_original: options.keepOriginal,
     start: options.start,
   };

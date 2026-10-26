@@ -84,7 +84,7 @@ function NewDownload({
   /** The model the folder of the video lies in, to remember the folder for it. */
   const [folderModel, setFolderModel] = useState<string | null>(null);
   const [edits, setEdits] = useState<PresetFields>({});
-  const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false });
+  const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false, keep_no_music: false });
   const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [start, setStart] = useState(true);
@@ -146,7 +146,13 @@ function NewDownload({
     setBusy(true);
     try {
       const plan = startPlan(start, queueState);
-      const options = { keepOriginal, start: plan.start, pauseNew: plan.pauseNew };
+      const options = {
+        keepOriginal,
+        start: plan.start,
+        pauseNew: plan.pauseNew,
+        musicOnly: filters.music_only,
+        keepNoMusic: filters.music_only && filters.keep_no_music,
+      };
       if (kind === 'video') {
         if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
         await enqueueVideo(url, folder, (check as Check).video.title, presetEdits, options);
@@ -261,6 +267,36 @@ function NewDownload({
         )}
         {channel && <FiltersForm filters={filters} onChange={setFilters} />}
         {check && <PresetSection url={url} edits={edits} onChange={setEdits} />}
+        {check && (
+          <Stack spacing={0.5}>
+            {/* Music filter (tidy-reel/docs/downloader.md, section 8): without music a video is not downloaded
+                again; "keep separately" downloads it into `New/No music` of the model. */}
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={filters.music_only}
+                  onChange={(_, on) =>
+                    setFilters({ ...filters, music_only: on, keep_no_music: on ? filters.keep_no_music : false })
+                  }
+                />
+              }
+              label="Только с музыкой"
+            />
+            <FormControlLabel
+              sx={{ pl: 3 }}
+              disabled={!filters.music_only}
+              control={
+                <Checkbox
+                  size="small"
+                  checked={filters.music_only && filters.keep_no_music}
+                  onChange={(_, on) => setFilters({ ...filters, keep_no_music: on })}
+                />
+              }
+              label="Сохранять видео без музыки отдельно"
+            />
+          </Stack>
+        )}
         {check && !(channel && mode === 'subscribe') && (
           <FormControlLabel
             control={<Checkbox size="small" checked={keepOriginal} onChange={(_, v) => setKeepOriginal(v)} />}
