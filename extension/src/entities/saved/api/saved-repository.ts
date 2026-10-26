@@ -1,3 +1,4 @@
+import { liveQuery } from 'dexie';
 import { browser } from '@/shared/browser';
 import { db } from '@/shared/db';
 import { findMatches, type SavedMatch } from '../model/match-url';
@@ -49,6 +50,12 @@ export async function importSaved(items: readonly SavedItem[]): Promise<{ added:
 /** Saved windows and groups that have a tab with this address. */
 export async function findSavedByUrl(url: string): Promise<SavedMatch[]> {
   return findMatches(await listSaved(), url);
+}
+
+/** Saved records, newest first, as they change in the database; returns the unsubscribe function. */
+export function watchSaved(onItems: (items: SavedItem[]) => void): () => void {
+  const subscription = liveQuery(listSaved).subscribe({ next: onItems, error: () => {} });
+  return () => subscription.unsubscribe();
 }
 
 /** The records that are not in the trash, the newest first; their tabs in the trash are still there (`isLiveTab`). */

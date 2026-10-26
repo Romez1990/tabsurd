@@ -12,6 +12,7 @@ export {
   savedItemPageUrl,
   trashSavedItem,
   trashSavedTabAt,
+  watchSaved,
 } from './api/saved-repository';
 export { moveSavedTab } from './model/edit-tabs';
 export type { SavedMatch } from './model/match-url';

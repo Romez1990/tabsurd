@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { liveQuery } from 'dexie';
+import { useEffect } from 'react';
 import { db } from '@/shared/db';
+import { useVisibleState } from '@/shared/ui';
 
 /** State of the background check of saved items (docs/extension/pages/saved.md, section 1). */
 export interface CheckState {
@@ -25,14 +27,22 @@ export async function getCheckState(): Promise<CheckState> {
   return ((await db.meta.get(STATE_KEY))?.value as CheckState | undefined) ?? IDLE;
 }
 
-/** State for the settings page; the check runs in another extension page, so it is re-read every second. */
+/** The check state as it changes in the database, from any part of the extension; returns the unsubscribe function. */
+export function watchCheckState(onState: (state: CheckState) => void): () => void {
+  const subscription = liveQuery(() => getCheckState()).subscribe({ next: onState, error: () => {} });
+  return () => subscription.unsubscribe();
+}
+
+/**
+ * State for the settings page; the check runs in another extension page, so the database is the only shared place:
+ * a `liveQuery` on its record wakes this subscription on every write, no polling. While the tab is hidden, the
+ * last state is only remembered (the shared helper), one render on open.
+ */
 export function useCheckState(): CheckState | undefined {
-  const [state, setState] = useState<CheckState>();
+  const [state, setState] = useVisibleState<CheckState | undefined>(undefined);
   useEffect(() => {
-    const read = () => void getCheckState().then(setState);
-    read();
-    const timer = setInterval(read, 1000);
-    return () => clearInterval(timer);
-  }, []);
+    const subscription = liveQuery(() => getCheckState()).subscribe({ next: setState, error: () => {} });
+    return () => subscription.unsubscribe();
+  }, [setState]);
   return state;
 }
