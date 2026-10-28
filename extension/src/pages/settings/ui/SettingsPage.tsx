@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
@@ -92,6 +94,15 @@ export function SettingsPage() {
       {settings.localServiceKey && (
         <Section title="Очереди" hint="Скачивание и сжатие в Tidy Reel. Настройки хранятся в локальном сервисе.">
           <QueueSettingsForm guard={guard} />
+        </Section>
+      )}
+
+      {settings.localServiceKey && (
+        <Section
+          title="Интерес"
+          hint="Коэффициенты оценки интереса видео, каналов и групп. Оценки не хранятся: после сохранения следующий список уже построен по новым коэффициентам. Подбирать веса стоит через месяц учёта просмотров."
+        >
+          <InterestForm guard={guard} />
         </Section>
       )}
 
@@ -273,9 +284,16 @@ function QueueSettingsForm({ guard }: { guard: ReturnType<typeof useSavingGuard>
       .then(setValue)
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
+  // The form of interest saves the same settings: what it changed meanwhile is read again, not overwritten.
   const save = (next: QueueSettings) =>
     void guard
-      .track('queueSettings', () => saveQueueSettings(next))
+      .track('queueSettings', async () =>
+        saveQueueSettings({
+          ...(await getQueueSettings()),
+          notify_every_minutes: next.notify_every_minutes,
+          strict_order: next.strict_order,
+        }),
+      )
       .then(setValue)
       .catch((e: unknown) => setError(errorText(e)));
   if (!value) return <Typography color={error ? 'error' : 'text.secondary'}>{error || '…'}</Typography>;
@@ -297,6 +315,85 @@ function QueueSettingsForm({ guard }: { guard: ReturnType<typeof useSavingGuard>
         control={<Checkbox checked={value.strict_order} onChange={(_, on) => save({ ...value, strict_order: on })} />}
         label="Строгий порядок: ошибка или нужные куки у видео ставят на паузу всю очередь"
       />
+      {error && <Typography color="error">{error}</Typography>}
+    </Stack>
+  );
+}
+
+type Interest = QueueSettings['interest'];
+
+/** The coefficients of interest with their meaning (tidy-reel/docs/Prime Time/watch_stats.md, sections 5.1–5.3). */
+const INTEREST_FIELDS: { name: keyof Interest; label: string; hint: string }[] = [
+  { name: 'replay', label: 'Пересмотр', hint: 'Баллов за минуту, просмотренную снова после короткой перемотки назад' },
+  { name: 'short_seek', label: 'Короткая перемотка назад', hint: 'Баллов за каждую' },
+  { name: 'loop', label: 'Зацикливание', hint: 'Баллов за каждый повтор видео по кругу' },
+  { name: 'played', label: 'Проигранное время', hint: 'Баллов за минуту, пока рост не замедлился' },
+  {
+    name: 'slowdown_minutes',
+    label: 'Замедление, минут',
+    hint: 'Примерно после стольких минут баллы растут медленнее',
+  },
+  { name: 'share', label: 'Доля просмотра', hint: 'Умножается на долю видео, до которой дошёл просмотр' },
+  { name: 'days', label: 'Разные дни', hint: 'Умножается на логарифм числа дней, в которые видео открывали' },
+  { name: 'opens', label: 'Открытия', hint: 'Умножается на логарифм числа открытий' },
+  { name: 'k', label: 'k', hint: 'Сколько меньшая составляющая добавляет к большей' },
+  { name: 'a', label: 'a', hint: 'Вес симпатии к видео' },
+  { name: 'b', label: 'b', hint: 'Вес симпатии к каналу' },
+];
+
+/**
+ * «Интерес» (docs/extension/pages/settings.md, section 7): the coefficients of the interest score. Scores are not
+ * stored, so the next list is built by the new ones; nothing is recounted.
+ */
+function InterestForm({ guard }: { guard: ReturnType<typeof useSavingGuard> }) {
+  const [value, setValue] = useState<QueueSettings | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    void getQueueSettings()
+      .then(setValue)
+      .catch((e: unknown) => setError(errorText(e)));
+  }, []);
+  const save = (interest: Interest) =>
+    void guard
+      .track('interest', async () => saveQueueSettings({ ...(await getQueueSettings()), interest }))
+      .then(setValue)
+      .catch((e: unknown) => setError(errorText(e)));
+  if (!value) return <Typography color={error ? 'error' : 'text.secondary'}>{error || '…'}</Typography>;
+  const defaults = value.defaults.interest;
+  return (
+    <Stack spacing={1.5}>
+      {INTEREST_FIELDS.map(({ name, label, hint }) => (
+        <Stack key={name} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+          <TextField
+            key={value.interest[name]}
+            type="number"
+            size="small"
+            label={label}
+            helperText={`${hint}. По умолчанию ${defaults[name]}`}
+            defaultValue={value.interest[name]}
+            onBlur={(e) => {
+              const number = Number(e.target.value);
+              if (Number.isFinite(number) && number >= 0 && number !== value.interest[name])
+                save({ ...value.interest, [name]: number });
+            }}
+            slotProps={{ htmlInput: { min: 0, step: 0.1 } }}
+            sx={{ width: 460 }}
+          />
+          <Button
+            size="small"
+            disabled={value.interest[name] === defaults[name]}
+            onClick={() => save({ ...value.interest, [name]: defaults[name] })}
+            sx={{ mt: 0.5 }}
+          >
+            Вернуть по умолчанию
+          </Button>
+        </Stack>
+      ))}
+      <Box>
+        <Button variant="outlined" size="small" onClick={() => save(defaults)}>
+          Вернуть всё
+        </Button>
+      </Box>
       {error && <Typography color="error">{error}</Typography>}
     </Stack>
   );

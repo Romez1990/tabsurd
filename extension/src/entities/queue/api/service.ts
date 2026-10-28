@@ -6,7 +6,8 @@ import { connectedClient, type LocalServiceSchemas, serviceErrorText } from '@/s
  * come over the WebSocket (`attention-store.ts`).
  */
 
-export type QueueSettings = LocalServiceSchemas['SettingsModel'];
+/** With `defaults`: the initial values of every field, for «Вернуть по умолчанию» (local_service.md, section 7.6). */
+export type QueueSettings = LocalServiceSchemas['SettingsResponse'];
 
 /** "Mute": the sound notification for the current cases no longer plays. */
 export async function muteAttention(): Promise<void> {
