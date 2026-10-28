@@ -59,6 +59,7 @@ import {
   useRowSelection,
   useUndo,
 } from '@/shared/ui';
+import { duplicateLine } from '../model/duplicate';
 import { COMPRESSED, videoView } from '../model/video-view';
 
 type Run = (action: () => Promise<void>) => void;
@@ -371,16 +372,36 @@ function VideoItem({
 /** Buttons of a duplicate or part message (tidy-reel/docs/downloader.md, section 5.1). */
 function MessageActions({ message, download, run }: { message: QueueMessage; download: DownloadItem; run: Run }) {
   const archive = (action: 'open' | 'show' | 'play') => run(() => messageAction(message.id, action));
-  if (message.code === 'duplicate_found')
+  if (message.code === 'duplicate_found') {
+    // The better copy by quality is highlighted, nothing is applied by itself (downloads.md, section 1).
+    const better = message.data?.better;
     return (
       <>
-        <Button size="small" variant="contained" onClick={() => run(() => decideDuplicate(download.id, 'old'))}>
+        {message.data && (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            noWrap
+            title={duplicateLine(message.data)}
+            sx={{ minWidth: 0 }}
+          >
+            {duplicateLine(message.data)}
+          </Typography>
+        )}
+        <Button
+          size="small"
+          variant={better === 'new' ? 'outlined' : 'contained'}
+          color={better === 'old' ? 'success' : 'primary'}
+          onClick={() => run(() => decideDuplicate(download.id, 'old'))}
+        >
           Оставить старое
         </Button>
         <Tooltip title={COMPRESSED.has(download.state) ? '' : 'Доступно, когда новое сожмётся'}>
           <span>
             <Button
               size="small"
+              variant={better === 'new' ? 'contained' : 'text'}
+              color={better === 'new' ? 'success' : 'primary'}
               disabled={!COMPRESSED.has(download.state)}
               onClick={() => run(() => decideDuplicate(download.id, 'new'))}
             >
@@ -403,17 +424,7 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
         </Button>
       </>
     );
-  if (message.code === 'duplicate_deleted')
-    return (
-      <>
-        <Button size="small" onClick={() => archive('open')}>
-          Открыть
-        </Button>
-        <Button size="small" onClick={() => archive('show')}>
-          Показать в папке
-        </Button>
-      </>
-    );
+  }
   if (message.code === 'part_of' || message.code === 'shared_piece')
     return (
       <>
