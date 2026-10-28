@@ -4,6 +4,7 @@ import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -267,6 +268,8 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
             {handle}
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap>
+                {/* The videos of a redownload replace archive files (docs/extension/pages/downloads.md, section 3). */}
+                {group.kind === 'redownload' && <Chip size="small" label="Перекачка" sx={{ mr: 1 }} />}
                 {group.title}
                 {group.continued && ' (продолжение)'}
               </Typography>

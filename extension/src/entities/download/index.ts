@@ -36,15 +36,19 @@ export {
   nextItem,
   pauseQueue,
   pickFolder,
+  type RedownloadFile,
   readMessage,
+  redownloadFiles,
   requestCookieAccess,
   type Subscription,
   searchModels,
   sendSiteCookies,
   showKnownDownload,
+  startRedownload,
   subscribe,
   unsubscribe,
   updateSubscription,
 } from './api/downloads';
 export { lastModelFolder, recentFolders, rememberFolder } from './model/last-folders';
 export { type FormMode, type PageKind, pageKind } from './model/pages';
+export { qualityText } from './model/quality';

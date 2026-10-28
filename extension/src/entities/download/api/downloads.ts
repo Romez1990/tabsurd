@@ -355,3 +355,22 @@ export async function unsubscribe(id: number): Promise<void> {
 export async function checkSubscriptionsNow(id?: number): Promise<void> {
   done(await (await client()).POST('/api/subscriptions/check', { body: { id: id ?? null } }));
 }
+
+/** One file of a redownload request (tidy-reel/docs/downloader.md, section 10). */
+export type RedownloadFile = S['RedownloadFileModel'];
+
+/** The files of the request the Explorer item «Redownload» made, with their reuploads. */
+export async function redownloadFiles(requestId: number): Promise<RedownloadFile[]> {
+  return unwrap(
+    await (await client()).GET('/api/redownload/requests/{request_id}', {
+      params: { path: { request_id: requestId } },
+    }),
+  ).files;
+}
+
+/** Puts the request into the queue as one group on pause; the cookies of every site go along. */
+export async function startRedownload(requestId: number, items: { path: string; url: string }[]): Promise<void> {
+  const cookies: Record<string, Cookie[]> = {};
+  for (const { url } of items) cookies[url] = await siteCookies(url);
+  done(await (await client()).POST('/api/redownload', { body: { request_id: requestId, items, cookies } }));
+}
