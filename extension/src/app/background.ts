@@ -27,6 +27,7 @@ import {
   startTracking,
 } from '@/features/track-windows';
 import { cleanTrash, ensureTrashAlarm, TRASH_ALARM } from '@/features/trash-cleanup';
+import { checkDigests, DIGEST_ALARM, ensureDigestAlarm, onDigestNotificationClick } from '@/features/watch-digest';
 import { onWatchMessage, scheduleSend, syncWatchRegistration } from '@/features/watch-tracking';
 import {
   onServerAlarm,
@@ -71,6 +72,7 @@ export function startBackground(): void {
     if (alarm.name === HISTORY_ALARM) void onHistoryAlarm().then(autoClose);
     if (alarm.name === TRASH_ALARM) void cleanTrash().catch((e: unknown) => console.error(e));
     if (alarm.name === SERVER_ALARM) void onServerAlarm(alarm.name).catch((e: unknown) => console.error(e));
+    if (alarm.name === DIGEST_ALARM) void checkDigests().catch((e: unknown) => console.error(e));
   });
   browser.notifications.onButtonClicked.addListener((id) => {
     if (onServerNotificationButton(id)) return;
@@ -79,7 +81,7 @@ export function startBackground(): void {
     if (id.startsWith(SUBSCRIPTION_NOTIFICATION_PREFIX)) void onSubscriptionButton(id);
   });
   browser.notifications.onClicked.addListener((id) => {
-    if (onServerNotificationClick(id)) return;
+    if (onServerNotificationClick(id) || onDigestNotificationClick(id)) return;
     const section =
       id === LOSS_NOTIFICATION
         ? 'recovery'
@@ -116,6 +118,10 @@ export function startBackground(): void {
 
   void ensureHistoryAlarm();
   void ensureTrashAlarm();
+  // A digest that became ready while Chrome was closed is told now (docs/extension/pages/videos.md, section 1).
+  void ensureDigestAlarm()
+    .then(() => checkDigests())
+    .catch((e: unknown) => console.error(e));
   // The servers' status tracker starts before the connection: the banner on sites follows its transitions
   // (docs/extension/technologies.md, section 2.6.1).
   startServerStatus((server, status) => {
