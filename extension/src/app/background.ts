@@ -27,6 +27,7 @@ import {
   startTracking,
 } from '@/features/track-windows';
 import { cleanTrash, ensureTrashAlarm, TRASH_ALARM } from '@/features/trash-cleanup';
+import { onWatchMessage, scheduleSend, syncWatchRegistration } from '@/features/watch-tracking';
 import {
   onServerAlarm,
   onServerNotificationButton,
@@ -93,6 +94,16 @@ export function startBackground(): void {
   });
 
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => onCheckMessage(message, sendResponse));
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) =>
+    onWatchMessage(message, sender, sendResponse),
+  );
+  // Watch tracking follows its setting, the connection and the site access (docs/extension/technologies.md, 2.7).
+  const syncWatch = () => void syncWatchRegistration().catch((e: unknown) => console.error(e));
+  browser.storage.onChanged.addListener((_changes, area) => {
+    if (area === 'local') syncWatch();
+  });
+  browser.permissions.onAdded.addListener(syncWatch);
+  browser.permissions.onRemoved.addListener(syncWatch);
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) =>
     onDownloadFormMessage(message, sendResponse),
   );
@@ -109,9 +120,12 @@ export function startBackground(): void {
   // (docs/extension/technologies.md, section 2.6.1).
   startServerStatus((server, status) => {
     if (server === 'local') void onLocalServerStatus(status).catch((e: unknown) => console.error(e));
+    // The observations that waited for Tidy Reel go now.
+    if (server === 'local' && status === 'online') scheduleSend();
   });
   startServiceEvents(scheduleBannerRefresh);
   void resumeBackgroundCheck();
+  syncWatch();
   void startTracking();
 }
 

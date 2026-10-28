@@ -23,6 +23,8 @@ class TabsurdDb extends Dexie {
   saved!: EntityTable<{ id: string; savedAt: number; [field: string]: unknown }, 'id'>;
   /** Page checks by address: when last loaded and what was received. */
   pageChecks!: EntityTable<{ url: string; at: number; [field: string]: unknown }, 'url'>;
+  /** Observations of players on sites until the local service took them (docs/extension/technologies.md, section 2.5). */
+  observations!: EntityTable<StoredRecord & { playerId: string; seq: number }, 'id'>;
 
   constructor() {
     super('tabsurd');
@@ -30,6 +32,7 @@ class TabsurdDb extends Dexie {
     this.version(2).stores({ snapshots: '++id, takenAt', closedTabs: '++id, closedAt' });
     this.version(3).stores({ saved: 'id, savedAt' });
     this.version(4).stores({ pageChecks: 'url' });
+    this.version(5).stores({ observations: '++id, playerId' });
   }
 }
 
