@@ -16,6 +16,7 @@ import { SavedPage } from '@/pages/saved';
 import { SearchPage } from '@/pages/search';
 import { SettingsPage } from '@/pages/settings';
 import { TrashPage } from '@/pages/trash';
+import { VideosPage } from '@/pages/videos';
 import { WindowsPage } from '@/pages/windows';
 import { HeaderSlot, usePageHotkeys } from '@/shared/ui';
 
@@ -23,6 +24,7 @@ import { HeaderSlot, usePageHotkeys } from '@/shared/ui';
 const sections: Record<string, { title: string; page: ComponentType; hidden?: boolean }> = {
   search: { title: 'Поиск', page: SearchPage },
   saved: { title: 'Сохранённые', page: SavedPage },
+  videos: { title: 'Видео', page: VideosPage },
   duplicates: { title: 'Дубликаты', page: DuplicatesPage },
   downloads: { title: 'Скачивание', page: DownloadsPage },
   recompress: { title: 'Сжатие', page: RecompressPage },

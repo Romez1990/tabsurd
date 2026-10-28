@@ -24,7 +24,8 @@ export function WatchMapBar({
   onPick: (seconds: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<WatchMap | null>(null);
+  // undefined — not loaded yet; null — the video has no map (a short one).
+  const [map, setMap] = useState<WatchMap | null | undefined>(undefined);
   const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
     const el = box.current;
@@ -48,6 +49,7 @@ export function WatchMapBar({
     return Math.round(Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)) * length);
   };
   const bars = map ? mapBars(map) : [];
+  if (map === null) return null;
   return (
     <Tooltip title={hover === null ? 'Карта просмотра' : formatPosition(hover)} placement="top" followCursor>
       <Box
