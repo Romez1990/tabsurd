@@ -1,4 +1,5 @@
 import { knownDownload, knownSubscription, type PageKind, pageKind } from '@/entities/download';
+import { type KnownWatch, knownWatch } from '@/entities/watch';
 import { browser } from '@/shared/browser';
 import { displayPath } from '@/shared/lib';
 
@@ -15,6 +16,8 @@ export interface BannerState {
   queued: string | null;
   /** A channel: the id of the subscription. */
   subscriptionId: number | null;
+  /** A video: what the viewing statistics know of it (site_page.md, section 2); null — never opened. */
+  watch: KnownWatch | null;
 }
 
 const STATES_KEY = 'tabsurd.downloadBannerStates';
@@ -44,7 +47,7 @@ export async function refreshBannerState(url: string): Promise<void> {
   const state: BannerState =
     kind === 'video'
       ? await videoState(url)
-      : { kind, downloaded: null, queued: null, subscriptionId: await knownSubscription(url) };
+      : { kind, downloaded: null, queued: null, subscriptionId: await knownSubscription(url), watch: null };
   const states = await readStates();
   // Insertion order is the age: the address is put to the end again.
   delete states[url];
@@ -55,8 +58,8 @@ export async function refreshBannerState(url: string): Promise<void> {
 }
 
 async function videoState(url: string): Promise<BannerState> {
-  const { downloaded, queued } = await knownDownload(url);
-  return { kind: 'video', downloaded, queued, subscriptionId: null };
+  const [{ downloaded, queued }, watch] = await Promise.all([knownDownload(url), knownWatch(url)]);
+  return { kind: 'video', downloaded, queued, subscriptionId: null, watch: watch.video_id === null ? null : watch };
 }
 
 /** The stored state of the page, or null before the first answer of the service. */

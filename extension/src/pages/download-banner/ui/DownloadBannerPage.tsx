@@ -1,4 +1,5 @@
 import CloseIcon from '@mui/icons-material/Close';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import Button from '@mui/material/Button';
 import { purple } from '@mui/material/colors';
 import IconButton from '@mui/material/IconButton';
@@ -10,11 +11,23 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
 import { type FormMode, showKnownDownload } from '@/entities/download';
 import {
+  formatInterest,
+  type KnownWatch,
+  likeChannel,
+  likeVideo,
+  openedText,
+  openInVlc,
+  profileText,
+  SympathyControl,
+  vlcText,
+} from '@/entities/watch';
+import {
   type BannerState,
   type DownloadFrameMessage,
   downloadedLabel,
   queuedLabel,
   readBannerState,
+  refreshBannerState,
   requestDownloadForm,
   watchBannerState,
 } from '@/features/download-banner';
@@ -81,7 +94,75 @@ export function DownloadBannerPage() {
           <CloseIcon fontSize="small" />
         </IconButton>
       </Stack>
+      {!channel && state?.watch && (
+        <WatchInfo
+          watch={state.watch}
+          downloaded={Boolean(state.downloaded)}
+          onError={setHint}
+          onChanged={() => void refreshBannerState(url).catch((e: unknown) => setHint(errorText(e)))}
+        />
+      )}
     </Paper>
+  );
+}
+
+/**
+ * What the viewing statistics know of the video (docs/extension/pages/site_page.md, sections 2 and 3): how often it
+ * was opened and watched, the interest and the profile; for a downloaded one also VLC and «Play»; the sympathies.
+ */
+function WatchInfo({
+  watch,
+  downloaded,
+  onError,
+  onChanged,
+}: {
+  watch: KnownWatch;
+  downloaded: boolean;
+  onError: (text: string) => void;
+  onChanged: () => void;
+}) {
+  const profile = profileText(watch.profile);
+  const facts = [
+    openedText(watch.opens, watch.played_seconds),
+    watch.interest === null ? null : `интерес ${formatInterest(watch.interest)}`,
+    profile,
+    downloaded ? vlcText(watch.vlc_opens, watch.vlc_played_seconds) : null,
+  ].filter(Boolean);
+  const run = (action: () => Promise<void>) =>
+    void action()
+      .then(onChanged)
+      .catch((e: unknown) => onError(errorText(e)));
+  return (
+    <Stack spacing={0.5} sx={{ pt: 1 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+          {facts.join(' · ')}
+        </Typography>
+        {downloaded && watch.video_id !== null && (
+          <Button
+            size="small"
+            startIcon={<PlayArrowIcon />}
+            onClick={() => run(() => openInVlc(watch.video_id as number, null))}
+          >
+            Play
+          </Button>
+        )}
+      </Stack>
+      {watch.video_id !== null && (
+        <SympathyControl
+          label="Симпатия к видео"
+          value={watch.sympathy}
+          onChange={(sympathy) => run(() => likeVideo(watch.video_id as number, sympathy))}
+        />
+      )}
+      {watch.channel_id !== null && (
+        <SympathyControl
+          label="Симпатия к каналу"
+          value={watch.channel_sympathy}
+          onChange={(sympathy) => run(() => likeChannel(watch.channel_id as number, sympathy))}
+        />
+      )}
+    </Stack>
   );
 }
 
