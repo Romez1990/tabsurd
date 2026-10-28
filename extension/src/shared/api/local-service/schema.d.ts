@@ -1453,6 +1453,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watch/prime-time/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prime Time Status
+         * @description The pulse of Prime Time, every 5 s and at each change; only with the local key (section 7.8).
+         */
+        post: operations["prime_time_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/watch/player/seek": {
         parameters: {
             query?: never;
@@ -2564,6 +2584,15 @@ export interface components {
             id: number;
             /** Is Default */
             is_default: boolean;
+        };
+        /** PrimeTimePulse */
+        PrimeTimePulse: {
+            /**
+             * State
+             * @description watching - VLC answers; idle - no vlc.exe; vlc_unreachable - vlc.exe runs, its web interface does not answer
+             * @enum {string}
+             */
+            state: "watching" | "idle" | "vlc_unreachable";
         };
         /** QueuePauseRequest */
         QueuePauseRequest: {
@@ -3780,6 +3809,15 @@ export interface components {
              */
             ping: true;
         };
+        /** PrimeTimeMessage */
+        PrimeTimeMessage: {
+            /**
+             * Prime Time
+             * @description online - VLC is watched or not running; vlc_unreachable - vlc.exe runs, its web interface is silent; offline - no pulse since the start of the service; lost - the pulses stopped
+             * @enum {string}
+             */
+            prime_time: "online" | "vlc_unreachable" | "offline" | "lost";
+        };
         /**
          * QualityModel
          * @description The quality of one video in a duplicate comparison: the short side and FPS (ffprobe).
@@ -4011,6 +4049,11 @@ export interface components {
              * @default false
              */
             now_playing: boolean;
+            /**
+             * Prime Time
+             * @default false
+             */
+            prime_time: boolean;
         };
         /** TrashMessage */
         TrashMessage: {
@@ -8422,6 +8465,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    prime_time_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrimeTimePulse"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong local key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

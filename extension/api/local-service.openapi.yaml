@@ -3075,6 +3075,31 @@ paths:
           description: Not the connected extension
       security:
       - HTTPBearer: []
+  /api/watch/prime-time/status:
+    post:
+      tags:
+      - watch
+      summary: Prime Time Status
+      description: The pulse of Prime Time, every 5 s and at each change; only with the local key (section
+        7.8).
+      operationId: prime_time_status
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrimeTimePulse'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong local key
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/watch/player/seek:
     post:
       tags:
@@ -4745,6 +4770,21 @@ components:
       - id
       - is_default
       title: PresetResponse
+    PrimeTimePulse:
+      properties:
+        state:
+          type: string
+          enum:
+          - watching
+          - idle
+          - vlc_unreachable
+          title: State
+          description: watching - VLC answers; idle - no vlc.exe; vlc_unreachable - vlc.exe runs, its
+            web interface does not answer
+      type: object
+      required:
+      - state
+      title: PrimeTimePulse
     QueuePauseRequest:
       properties:
         paused:
@@ -6699,6 +6739,23 @@ components:
       - ping
       title: PingMessage
       type: object
+    PrimeTimeMessage:
+      properties:
+        prime_time:
+          description: online - VLC is watched or not running; vlc_unreachable - vlc.exe runs, its web
+            interface is silent; offline - no pulse since the start of the service; lost - the pulses
+            stopped
+          enum:
+          - online
+          - vlc_unreachable
+          - offline
+          - lost
+          title: Prime Time
+          type: string
+      required:
+      - prime_time
+      title: PrimeTimeMessage
+      type: object
     QualityModel:
       description: 'The quality of one video in a duplicate comparison: the short side and FPS (ffprobe).'
       properties:
@@ -7024,6 +7081,10 @@ components:
         now_playing:
           default: false
           title: Now Playing
+          type: boolean
+        prime_time:
+          default: false
+          title: Prime Time
           type: boolean
       title: Topics
       type: object
