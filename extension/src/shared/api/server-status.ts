@@ -30,10 +30,10 @@ interface StoredStatus {
   /** The server was `online` in this run of Chrome: a later silence is `lost`, not `offline`. */
   wasOnline: boolean;
 }
-type StoredStatuses = Record<ServerKind, StoredStatus>;
-
-const STATUS_KEY = 'serverStatus';
-const CASES_KEY = 'serverCases';
+const SERVERS: readonly ServerKind[] = ['local', 'sync'];
+// A key per server: the checks of the two servers run at the same time and must not overwrite each other.
+const statusKey = (server: ServerKind) => `serverStatus:${server}`;
+const caseKey = (server: ServerKind) => `serverCase:${server}`;
 /** The last `notify_every_minutes` the service told about; while it did not, one minute. */
 const NOTIFY_MINUTES_KEY = 'notifyEveryMinutes';
 const DEFAULT_NOTIFY_MINUTES = 1;
@@ -81,46 +81,51 @@ export function nextSyncStatus(configured: boolean, healthy: boolean, wasOnline:
 
 // -- storage ---------------------------------------------------------------------------------------
 
-async function readStatuses(): Promise<StoredStatuses> {
-  const stored = (await browser.storage.session.get(STATUS_KEY))[STATUS_KEY] as Partial<StoredStatuses> | undefined;
-  return {
-    local: stored?.local ?? { status: 'not_connected', wasOnline: false },
-    sync: stored?.sync ?? { status: 'not_connected', wasOnline: false },
-  };
+async function readStatus(server: ServerKind): Promise<StoredStatus> {
+  const key = statusKey(server);
+  const stored = (await browser.storage.session.get(key))[key] as StoredStatus | undefined;
+  return stored ?? { status: 'not_connected', wasOnline: false };
 }
 
 /** The stored status of a server, for parts without a hook (the background script). */
 export async function getServerStatus(server: ServerKind): Promise<ServerStatus> {
-  return (await readStatuses())[server].status;
+  return (await readStatus(server)).status;
 }
 
-async function writeStatus(server: ServerKind, status: ServerStatus): Promise<void> {
-  const statuses = await readStatuses();
-  const previous = statuses[server];
+// Writes of one server go one after another: two checks of the same server must not interleave either.
+const writes: Record<ServerKind, Promise<void>> = { local: Promise.resolve(), sync: Promise.resolve() };
+
+function writeStatus(server: ServerKind, status: ServerStatus): Promise<void> {
+  const write = writes[server].then(() => applyStatus(server, status));
+  writes[server] = write.catch(() => undefined);
+  return write;
+}
+
+async function applyStatus(server: ServerKind, status: ServerStatus): Promise<void> {
+  const previous = await readStatus(server);
   if (previous.status === status) return;
   const next: StoredStatus = {
     status,
     wasOnline: status === 'not_connected' ? false : previous.wasOnline || status === 'online',
   };
-  statuses[server] = next;
-  await browser.storage.session.set({ [STATUS_KEY]: statuses });
+  await browser.storage.session.set({ [statusKey(server)]: next });
   await updateLostCase(server, status);
   for (const listener of listeners) listener(server, status);
 }
 
 // -- the lost alarm --------------------------------------------------------------------------------
 
-async function readCases(): Promise<ServerCase[]> {
-  return ((await browser.storage.session.get(CASES_KEY))[CASES_KEY] as ServerCase[] | undefined) ?? [];
+async function readCase(server: ServerKind): Promise<ServerCase | undefined> {
+  const key = caseKey(server);
+  return (await browser.storage.session.get(key))[key] as ServerCase | undefined;
 }
 
 async function updateLostCase(server: ServerKind, status: ServerStatus): Promise<void> {
-  const cases = await readCases();
-  const index = cases.findIndex((c) => c.server === server);
+  const current = await readCase(server);
   if (status === 'lost') {
-    if (index >= 0) return; // The same case keeps sounding until muted or the server is back.
-    const opened = { server, since: Date.now(), muted: false };
-    await browser.storage.session.set({ [CASES_KEY]: [...cases, opened] });
+    if (current) return; // The same case keeps sounding until muted or the server is back.
+    const opened: ServerCase = { server, since: Date.now(), muted: false };
+    await browser.storage.session.set({ [caseKey(server)]: opened });
     await browser.alarms.create(lostAlarm(server), {
       delayInMinutes: await notifyEveryMinutes(),
       periodInMinutes: await notifyEveryMinutes(),
@@ -128,9 +133,8 @@ async function updateLostCase(server: ServerKind, status: ServerStatus): Promise
     await notifyLost(server);
     return;
   }
-  if (index < 0) return;
-  cases.splice(index, 1);
-  await browser.storage.session.set({ [CASES_KEY]: cases });
+  if (!current) return;
+  await browser.storage.session.remove(caseKey(server));
   await browser.alarms.clear(lostAlarm(server));
 }
 
@@ -146,12 +150,9 @@ async function notifyLost(server: ServerKind): Promise<void> {
 
 /** «Заглушить» a fallen server: the banner stays, the sound stops. A new case sounds again. */
 export async function muteServerCase(server: ServerKind): Promise<void> {
-  const cases = await readCases();
-  const current = cases.find((c) => c.server === server);
+  const current = await readCase(server);
   if (!current || current.muted) return;
-  await browser.storage.session.set({
-    [CASES_KEY]: cases.map((c) => (c.server === server ? { ...c, muted: true } : c)),
-  });
+  await browser.storage.session.set({ [caseKey(server)]: { ...current, muted: true } });
   await browser.alarms.clear(lostAlarm(server));
 }
 
@@ -238,7 +239,7 @@ async function applyLocal(): Promise<void> {
   } else if (localSocket === 'down') {
     connectionCheck = 'unreachable';
   }
-  const { local } = await readStatuses();
+  const local = await readStatus('local');
   const status = nextLocalStatus(localSocket, Boolean(localServiceKey), local.wasOnline, connectionCheck);
   await writeStatus('local', status);
   if (status === 'online') void rememberNotifyMinutes(localServicePort, localServiceKey);
@@ -270,8 +271,8 @@ async function rememberNotifyMinutes(port: number, key: string): Promise<void> {
     if (minutes === stored) return;
     await browser.storage.local.set({ [NOTIFY_MINUTES_KEY]: minutes });
     // An open lost case keeps sounding by the new period.
-    for (const server of ['local', 'sync'] as const) {
-      if ((await readCases()).some((c) => c.server === server))
+    for (const server of SERVERS) {
+      if (await readCase(server))
         await browser.alarms.create(lostAlarm(server), { delayInMinutes: minutes, periodInMinutes: minutes });
     }
   } catch {
@@ -290,7 +291,7 @@ async function checkSync(): Promise<void> {
   } catch {
     healthy = false;
   }
-  const { sync } = await readStatuses();
+  const sync = await readStatus('sync');
   await writeStatus('sync', nextSyncStatus(true, healthy, sync.wasOnline));
 }
 
@@ -338,8 +339,7 @@ export async function onServerAlarm(name: string): Promise<void> {
   if (server !== 'local' && server !== 'sync') return;
   const status = await getServerStatus(server);
   if (status !== 'lost') return;
-  const current = await readCases();
-  if (current.find((c) => c.server === server)?.muted) return;
+  if ((await readCase(server))?.muted) return;
   await notifyLost(server);
 }
 
@@ -349,27 +349,40 @@ export async function onServerAlarm(name: string): Promise<void> {
 export function useServerStatus(server: ServerKind): ServerStatus | undefined {
   const [status, setStatus] = useVisibleState<ServerStatus | undefined>(undefined);
   useEffect(() => {
-    const read = (stored: unknown) =>
-      ((stored as StoredStatuses | undefined)?.[server] ?? { status: 'not_connected' as const }).status;
-    void browser.storage.session.get(STATUS_KEY).then((all) => setStatus(read(all[STATUS_KEY])));
+    const key = statusKey(server);
+    const read = (stored: unknown) => (stored as StoredStatus | undefined)?.status ?? 'not_connected';
+    void browser.storage.session.get(key).then((all) => setStatus(read(all[key])));
     const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-      if (area === 'session' && STATUS_KEY in changes) setStatus(read(changes[STATUS_KEY]?.newValue));
+      if (area === 'session' && key in changes) setStatus(read(changes[key]?.newValue));
     };
     browser.storage.onChanged.addListener(listener);
-    requestServerCheck(server);
+    checkOnPageOpen();
     return () => browser.storage.onChanged.removeListener(listener);
   }, [server, setStatus]);
   return status;
+}
+
+let pageChecked = false;
+
+/** An opened page or popup checks both servers at once (section 2.6.1), once however many hooks it has. */
+function checkOnPageOpen(): void {
+  if (pageChecked) return;
+  pageChecked = true;
+  for (const server of SERVERS) requestServerCheck(server);
 }
 
 /** The fallen servers for the "Needs your decision" banner (docs/extension/queues.md, section 4). */
 export function useServerCases(): ServerCase[] {
   const [cases, setCases] = useVisibleState<ServerCase[]>([]);
   useEffect(() => {
-    void browser.storage.session.get(CASES_KEY).then((all) => setCases((all[CASES_KEY] as ServerCase[]) ?? []));
-    const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-      if (area === 'session' && CASES_KEY in changes)
-        setCases((changes[CASES_KEY]?.newValue as ServerCase[] | undefined) ?? []);
+    const keys = SERVERS.map(caseKey);
+    const reload = () =>
+      void browser.storage.session
+        .get(keys)
+        .then((all) => setCases(keys.flatMap((k) => (all[k] ? [all[k] as ServerCase] : []))));
+    reload();
+    const listener = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'session' && keys.some((k) => k in changes)) reload();
     };
     browser.storage.onChanged.addListener(listener);
     return () => browser.storage.onChanged.removeListener(listener);
