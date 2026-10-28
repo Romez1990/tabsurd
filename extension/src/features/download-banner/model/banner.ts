@@ -1,6 +1,7 @@
 import { type FormMode, type PageKind, pageKind } from '@/entities/download';
 import { connectedClient, getServerStatus, type ServerStatus, ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
+import { getSettings } from '@/shared/config';
 import { refreshBannerState } from './banner-state';
 
 /**
@@ -83,7 +84,7 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
   // No banner at all while the service is down (docs/extension/technologies.md, section 2.6.1).
   if ((await getServerStatus('local')) !== 'online') return;
   const kind = pageKind(url);
-  if (!kind) return;
+  if (!kind || !(await getSettings()).sitesDownloadBanner) return;
   // An address change and load completion often come back to back: the banner is injected once.
   const key = `${tabId} ${url}`;
   if (recent.has(key)) return;

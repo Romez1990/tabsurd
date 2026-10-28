@@ -1,5 +1,6 @@
 import { findSavedByUrl, type SavedMatch, savedItemPageUrl } from '@/entities/saved';
 import { browser, hasSiteAccess } from '@/shared/browser';
+import { getSettings } from '@/shared/config';
 
 /**
  * The "Already saved" banner on a site (docs/extension/pages/saved.md, section 1). Its script is not listed
@@ -37,7 +38,7 @@ export async function showBannerIfSaved(
   if (recent.has(key)) return;
   recent.add(key);
   setTimeout(() => recent.delete(key), 2000);
-  if (!(await hasSiteAccess())) return;
+  if (!(await getSettings()).sitesSavedBanner || !(await hasSiteAccess())) return;
   const matches = await findSavedByUrl(url);
   if (matches.length === 0) return;
   try {

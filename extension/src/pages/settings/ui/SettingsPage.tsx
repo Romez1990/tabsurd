@@ -14,7 +14,7 @@ import { ShortcutsLink } from '@/features/global-hotkeys';
 import { RecompressPresets } from '@/features/recompress-presets';
 import { captureWindows } from '@/features/track-windows';
 import { useServerStatus } from '@/shared/api';
-import { type Settings, updateSettings, useSettings } from '@/shared/config';
+import { type Settings, type SiteSetting, updateSettings, useSettings } from '@/shared/config';
 import { formatBytes, getDbUsageBytes } from '@/shared/db';
 import { errorText } from '@/shared/lib';
 import { KeepLockButton, useSavingGuard } from '@/shared/ui';
@@ -96,6 +96,13 @@ export function SettingsPage() {
       )}
 
       <Section
+        title="На сайтах"
+        hint="Что расширение встраивает в сайты. Хранится только на этом компьютере: на слабом можно выключить всё."
+      >
+        <SitesSettings settings={settings} guard={guard} />
+      </Section>
+
+      <Section
         title="Горячие клавиши"
         hint="Клавиши браузера работают на любой вкладке. Клавиши страниц расширения подсказывает клавиша «?»."
       >
@@ -146,6 +153,59 @@ function Section({ title, hint, children }: { title: string; hint: string; child
  * Windows that are not closed: currently open ones with checkboxes, checked ones are remembered by the permanent
  * window id (docs/extension/specification.md, section 3.1). Checked windows that are closed now are listed too.
  */
+/** «На сайтах» (docs/extension/pages/settings.md, section 6): what is injected into sites, on this computer. */
+function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnType<typeof useSavingGuard> }) {
+  const connected = Boolean(settings.localServiceKey);
+  const toggle = (setting: SiteSetting, on: boolean) =>
+    void guard.track(setting, () => updateSettings({ [setting]: on }));
+  const allOff = !settings.sitesSavedBanner && !settings.sitesDownloadBanner && !settings.sitesWatchTracking;
+  return (
+    <Stack>
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={settings.sitesSavedBanner}
+            onChange={(e) => toggle('sitesSavedBanner', e.target.checked)}
+          />
+        }
+        label="Плашка «Уже сохранено»"
+      />
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={settings.sitesDownloadBanner}
+            onChange={(e) => toggle('sitesDownloadBanner', e.target.checked)}
+          />
+        }
+        label="Плашка «Скачать»"
+      />
+      <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mt: -0.5 }}>
+        Вместе с ней на сайтах пропадает и «Нужно ваше решение».
+      </Typography>
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={settings.sitesWatchTracking}
+            disabled={!connected}
+            onChange={(e) => toggle('sitesWatchTracking', e.target.checked)}
+          />
+        }
+        label="Учёт просмотров"
+      />
+      {!connected && (
+        <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mt: -0.5 }}>
+          Доступен, когда профиль подключён к Tidy Reel.
+        </Typography>
+      )}
+      {allOff && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          Всё выключено — расширение ничего не встраивает в сайты.
+        </Typography>
+      )}
+    </Stack>
+  );
+}
+
 function KeepWindows({ settings, guard }: { settings: Settings; guard: ReturnType<typeof useSavingGuard> }) {
   const { windows, uids, reload } = useWindows();
   // The background script assigns window ids with a delay, so when settings open not every window has one yet: assign the missing ones now.

@@ -32,6 +32,10 @@ export interface LocalSettings {
   localServicePort: number;
   /** Access key to the local service; empty means the profile is not connected. */
   localServiceKey: string;
+  /** What the extension puts into sites on this computer (docs/extension/pages/settings.md, section 6). */
+  sitesSavedBanner: boolean;
+  sitesDownloadBanner: boolean;
+  sitesWatchTracking: boolean;
 }
 
 export interface Settings extends SyncSettings, LocalSettings {}
@@ -45,7 +49,15 @@ const SYNC_DEFAULTS: SyncSettings = {
   cardSize: CARD_SIZE_DEFAULT,
   listScroll: false,
 };
-const LOCAL_DEFAULTS: LocalSettings = { profileName: '', profileId: '', localServicePort: 47810, localServiceKey: '' };
+const LOCAL_DEFAULTS: LocalSettings = {
+  profileName: '',
+  profileId: '',
+  localServicePort: 47810,
+  localServiceKey: '',
+  sitesSavedBanner: true,
+  sitesDownloadBanner: true,
+  sitesWatchTracking: true,
+};
 const SYNC_KEY = 'settings';
 const LOCAL_KEY = 'localSettings';
 
@@ -66,6 +78,9 @@ export async function updateSettings(change: Partial<Settings>): Promise<void> {
     profileId: next.profileId,
     localServicePort: next.localServicePort,
     localServiceKey: next.localServiceKey,
+    sitesSavedBanner: next.sitesSavedBanner,
+    sitesDownloadBanner: next.sitesDownloadBanner,
+    sitesWatchTracking: next.sitesWatchTracking,
   };
   await Promise.all([
     browser.storage.sync.set({ [SYNC_KEY]: sync }),
@@ -93,4 +108,22 @@ export function useSettings(): Settings | undefined {
     return () => browser.storage.onChanged.removeListener(load);
   }, []);
   return settings;
+}
+
+export type SiteSetting = 'sitesSavedBanner' | 'sitesDownloadBanner' | 'sitesWatchTracking';
+
+/**
+ * For scripts on sites: `onOff` runs once, when the setting is switched off on this computer. What is already
+ * injected cannot be unloaded, so it removes itself (docs/extension/pages/site_page.md, section 0). Returns the unsubscribe.
+ */
+export function whenSiteSettingOff(setting: SiteSetting, onOff: () => void): () => void {
+  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+    if (area !== 'local' || !(LOCAL_KEY in changes)) return;
+    const next = changes[LOCAL_KEY]?.newValue as Partial<LocalSettings> | undefined;
+    if (next?.[setting] !== false) return;
+    browser.storage.onChanged.removeListener(listener);
+    onOff();
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
 }

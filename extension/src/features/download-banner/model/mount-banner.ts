@@ -1,4 +1,5 @@
 import { browser } from '@/shared/browser';
+import { whenSiteSettingOff } from '@/shared/config';
 import {
   DOWNLOAD_BANNER_PAGE,
   DOWNLOAD_INFO_GLOBAL,
@@ -45,4 +46,9 @@ export function mountDownloadBanner(): void {
   };
   window.addEventListener('message', onMessage);
   document.documentElement.append(frame);
+  // Switched off in the settings: the banner and «Нужно ваше решение» leave at once (site_page.md, section 0).
+  whenSiteSettingOff('sitesDownloadBanner', () => {
+    frame.remove();
+    window.removeEventListener('message', onMessage);
+  });
 }

@@ -1,5 +1,6 @@
 import type { SavedMatch } from '@/entities/saved';
 import { browser } from '@/shared/browser';
+import { whenSiteSettingOff } from '@/shared/config';
 import { BANNER_PAGE, type BannerFrameMessage, MATCHES_GLOBAL } from './banner';
 
 const FRAME_ID = 'tabsurd-saved-banner';
@@ -41,4 +42,9 @@ export function mountSavedBanner(): void {
   };
   window.addEventListener('message', onMessage);
   document.documentElement.append(frame);
+  // Switched off in the settings: the banner leaves at once, without reloading (site_page.md, section 0).
+  whenSiteSettingOff('sitesSavedBanner', () => {
+    frame.remove();
+    window.removeEventListener('message', onMessage);
+  });
 }
