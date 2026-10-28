@@ -4,7 +4,7 @@ import { useServerStatus } from '../server-status';
 import { connectToService, type ServiceConnection, type ServiceMessage, type ServiceTopics } from './realtime';
 
 /** Topics that send a snapshot whole; the queues send windows (`useQueueWindow`). */
-type TopicName = 'subscriptions' | 'trash';
+type TopicName = 'subscriptions' | 'trash' | 'now_playing';
 type Snapshot<T extends TopicName> = Extract<ServiceMessage, Record<T, unknown>>[T];
 
 /**

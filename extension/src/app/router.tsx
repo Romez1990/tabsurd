@@ -20,6 +20,7 @@ import { TrashPage } from '@/pages/trash';
 import { VideosPage } from '@/pages/videos';
 import { WindowsPage } from '@/pages/windows';
 import { HeaderSlot, usePageHotkeys } from '@/shared/ui';
+import { Player } from '@/widgets/player';
 
 /** Sections of the extension main page, by the address after `#`. */
 const sections: Record<string, { title: string; page: ComponentType; hidden?: boolean }> = {
@@ -81,6 +82,8 @@ export function AppRouter() {
         </HeaderSlot.Provider>
       </Container>
       {help}
+      {/* The player of what plays now, on every page (docs/extension/pages/player.md, section 1). */}
+      <Player />
     </>
   );
 }

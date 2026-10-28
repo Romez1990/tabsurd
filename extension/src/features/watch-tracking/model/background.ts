@@ -2,6 +2,7 @@ import { type Observation, queueObservation, sendQueuedObservations } from '@/en
 import { ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
+import { BROWSER_PLAYING_KEY } from './browser-playing';
 import { OBSERVATION_MESSAGE, SEEK_DONE_MESSAGE, SEEK_TAKE_MESSAGE, SEEK_WAIT_MS } from './watch-page';
 
 /**
@@ -62,6 +63,8 @@ async function collect(observation: Observation): Promise<void> {
   // The profile was disconnected while the page was open: the observation has no one to go to.
   if (!(await getSettings()).localServiceKey) return;
   await queueObservation(observation);
+  // The player of the extension pages shows the last video played in a tab (docs/extension/pages/player.md, 1).
+  await browser.storage.session.set({ [BROWSER_PLAYING_KEY]: observation });
   scheduleSend();
 }
 

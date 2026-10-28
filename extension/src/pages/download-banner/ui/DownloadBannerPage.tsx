@@ -16,7 +16,7 @@ import {
   likeChannel,
   likeVideo,
   openedText,
-  openInVlc,
+  playFile,
   profileText,
   SympathyControl,
   vlcText,
@@ -97,7 +97,7 @@ export function DownloadBannerPage() {
       {!channel && state?.watch && (
         <WatchInfo
           watch={state.watch}
-          downloaded={Boolean(state.downloaded)}
+          fileId={state.fileId}
           onError={setHint}
           onChanged={() => void refreshBannerState(url).catch((e: unknown) => setHint(errorText(e)))}
         />
@@ -112,12 +112,12 @@ export function DownloadBannerPage() {
  */
 function WatchInfo({
   watch,
-  downloaded,
+  fileId,
   onError,
   onChanged,
 }: {
   watch: KnownWatch;
-  downloaded: boolean;
+  fileId: number | null;
   onError: (text: string) => void;
   onChanged: () => void;
 }) {
@@ -126,7 +126,7 @@ function WatchInfo({
     openedText(watch.opens, watch.played_seconds),
     watch.interest === null ? null : `интерес ${formatInterest(watch.interest)}`,
     profile,
-    downloaded ? vlcText(watch.vlc_opens, watch.vlc_played_seconds) : null,
+    fileId !== null ? vlcText(watch.vlc_opens, watch.vlc_played_seconds) : null,
   ].filter(Boolean);
   const run = (action: () => Promise<void>) =>
     void action()
@@ -138,12 +138,8 @@ function WatchInfo({
         <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
           {facts.join(' · ')}
         </Typography>
-        {downloaded && watch.video_id !== null && (
-          <Button
-            size="small"
-            startIcon={<PlayArrowIcon />}
-            onClick={() => run(() => openInVlc(watch.video_id as number, null))}
-          >
+        {fileId !== null && (
+          <Button size="small" startIcon={<PlayArrowIcon />} onClick={() => run(() => playFile(fileId))}>
             Play
           </Button>
         )}

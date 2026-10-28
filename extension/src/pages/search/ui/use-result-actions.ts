@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { archiveAction, openFound } from '../model/actions';
+import { openFound, showArchive } from '../model/actions';
 import type { Found } from '../model/collect';
 
 /**
@@ -15,7 +15,7 @@ export function useResultActions(found: Found, onMessage: (text: string) => void
     onAuxClick: (event: MouseEvent) => event.button === 1 && found.source !== 'open' && open(true),
     /** Select the video, or the shortcut of it, in Explorer. */
     show(shortcut?: string) {
-      if (found.source === 'archive') void archiveAction(found.fileId, 'show', shortcut).then((m) => m && onMessage(m));
+      if (found.source === 'archive') void showArchive(found.fileId, shortcut).then((m) => m && onMessage(m));
     },
   };
 }

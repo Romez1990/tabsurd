@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react';
+import type { Observation } from '@/entities/observation';
+import { knownWatch, type NowPlaying } from '@/entities/watch';
+import { useBrowserPlaying } from '@/features/watch-tracking';
+import { useServiceTopic } from '@/shared/api';
+
+/**
+ * What plays now (docs/extension/pages/player.md, section 1): VLC by the `now_playing` topic, controlled by the
+ * player; otherwise the last video played in a tab of the browser, shown only.
+ */
+export interface Playing {
+  source: 'vlc' | 'browser';
+  /** The video in the viewing statistics; null while it is not known there yet. */
+  videoId: number | null;
+  title: string;
+  preview: string | null;
+  position: number;
+  length: number;
+  /** VLC only: the play queue of the list it was started from. */
+  queue: NowPlaying['queue'];
+  loop: boolean;
+  /** The browser only: the page of the video. */
+  url: string | null;
+}
+
+/** VLC beats the browser: what plays in VLC is what the user watches now. */
+export function playingOf(vlc: NowPlaying | null, tab: Observation | null, tabVideoId: number | null): Playing | null {
+  if (vlc?.video && vlc.state !== 'stopped')
+    return {
+      source: 'vlc',
+      videoId: vlc.video.id,
+      title: vlc.video.title,
+      preview: vlc.video.preview,
+      position: vlc.position,
+      length: vlc.length,
+      queue: vlc.queue,
+      loop: vlc.loop,
+      url: null,
+    };
+  if (!tab) return null;
+  return {
+    source: 'browser',
+    videoId: tabVideoId,
+    title: tab.title || tab.url,
+    preview: tab.thumbnail_url ?? null,
+    position: tab.position,
+    length: tab.length ?? 0,
+    queue: null,
+    loop: false,
+    url: tab.url,
+  };
+}
+
+/** The live state of the player for every extension page. */
+export function usePlaying(): Playing | null {
+  const { snapshot } = useServiceTopic('now_playing', true);
+  const tab = useBrowserPlaying();
+  const [tabVideo, setTabVideo] = useState<{ url: string; id: number | null } | null>(null);
+  const url = tab?.url ?? null;
+  useEffect(() => {
+    if (!url) return;
+    // The page becomes a video of the statistics with its first observation; it is asked once per address.
+    void knownWatch(url)
+      .then((known) => setTabVideo({ url, id: known.video_id }))
+      .catch(() => setTabVideo({ url, id: null }));
+  }, [url]);
+  return playingOf(snapshot, tab, tabVideo?.url === url ? (tabVideo?.id ?? null) : null);
+}

@@ -10,7 +10,7 @@ import {
   formatInterest,
   formatWatched,
   likeVideo,
-  openInVlc,
+  playFile,
   profileText,
   type QueueStart,
   SympathyControl,
@@ -41,14 +41,14 @@ export function VideoRow({
   onMessage: (text: string) => void;
   onChanged: () => void;
 }) {
-  const downloaded = video.content_id !== null;
+  const fileId = video.file_id;
   const report = (e: unknown) => onMessage(errorText(e));
   const open = (background: boolean) => {
-    if (downloaded) void openInVlc(video.id, null, queue).catch(report);
+    if (fileId !== null) void playFile(fileId, null, queue).catch(report);
     else if (video.url) void browser.tabs.create({ url: video.url, active: !background });
   };
   const pick = (seconds: number) => {
-    if (downloaded) void openInVlc(video.id, seconds, queue).catch(report);
+    if (fileId !== null) void playFile(fileId, seconds, queue).catch(report);
     else if (video.url) void openPageAt(video.url, seconds).catch(report);
   };
   const profile = profileText(video.score.profile);

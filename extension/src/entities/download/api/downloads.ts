@@ -64,7 +64,7 @@ export interface EnqueueOptions {
 export type { GroupAction, ItemAction };
 
 /** The actions of every queue (pause, cancel, retry, skip, show, move) and the ones of a downloaded video only. */
-export type DownloadAction = ItemAction | 'open' | 'original-open' | 'original-done';
+export type DownloadAction = ItemAction | 'play' | 'original-play' | 'original-done';
 
 /** Access to site cookies: requested on a button click. */
 export function requestCookieAccess(url: string): Promise<boolean> {
@@ -226,13 +226,16 @@ export async function readMessage(id: number): Promise<void> {
   );
 }
 
-/** Archive video from a duplicate message: open, show in folder, VLC from the timestamp. */
-export async function messageAction(id: number, action: 'open' | 'show' | 'play'): Promise<void> {
+/** Archive video from a duplicate message: play it, from the second of a part if given, or show it in the folder. */
+export async function messageAction(
+  id: number,
+  action: 'play' | 'show',
+  startSeconds: number | null = null,
+): Promise<void> {
   const c = await client();
   const path = { params: { path: { message_id: id } } };
-  if (action === 'open') return done(await c.POST('/api/downloads/messages/{message_id}/open', path));
   if (action === 'show') return done(await c.POST('/api/downloads/messages/{message_id}/show', path));
-  done(await c.POST('/api/downloads/messages/{message_id}/play', path));
+  done(await c.POST('/api/downloads/messages/{message_id}/play', { ...path, body: { start_seconds: startSeconds } }));
 }
 
 /** Decision on "Duplicate found" (tidy-reel/docs/downloader.md, section 5.1). */
@@ -263,10 +266,10 @@ export function moveItem(id: number, after: QueueAfter): Promise<void> {
 }
 
 export async function downloadAction(id: number, action: DownloadAction): Promise<void> {
-  if (action === 'open' || action === 'original-open' || action === 'original-done') {
+  if (action === 'play' || action === 'original-play' || action === 'original-done') {
     const route = {
-      open: '/api/downloads/items/{download_id}/open',
-      'original-open': '/api/downloads/items/{download_id}/original/open',
+      play: '/api/downloads/items/{download_id}/play',
+      'original-play': '/api/downloads/items/{download_id}/original/play',
       'original-done': '/api/downloads/items/{download_id}/original/done',
     } as const;
     return done(await (await client()).POST(route[action], { params: { path: { download_id: id } } }));

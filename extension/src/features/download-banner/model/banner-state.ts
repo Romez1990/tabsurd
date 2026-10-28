@@ -12,6 +12,8 @@ export interface BannerState {
   kind: PageKind;
   /** A video: where the downloaded file is now. */
   downloaded: string | null;
+  /** A video: the number of the downloaded file, for «Play». */
+  fileId: number | null;
   /** A video: the folder it is queued to, not downloaded yet. */
   queued: string | null;
   /** A channel: the id of the subscription. */
@@ -47,7 +49,14 @@ export async function refreshBannerState(url: string): Promise<void> {
   const state: BannerState =
     kind === 'video'
       ? await videoState(url)
-      : { kind, downloaded: null, queued: null, subscriptionId: await knownSubscription(url), watch: null };
+      : {
+          kind,
+          downloaded: null,
+          fileId: null,
+          queued: null,
+          subscriptionId: await knownSubscription(url),
+          watch: null,
+        };
   const states = await readStates();
   // Insertion order is the age: the address is put to the end again.
   delete states[url];
@@ -58,8 +67,18 @@ export async function refreshBannerState(url: string): Promise<void> {
 }
 
 async function videoState(url: string): Promise<BannerState> {
-  const [{ downloaded, queued }, watch] = await Promise.all([knownDownload(url), knownWatch(url)]);
-  return { kind: 'video', downloaded, queued, subscriptionId: null, watch: watch.video_id === null ? null : watch };
+  const [{ downloaded, file_id: fileId = null, queued }, watch] = await Promise.all([
+    knownDownload(url),
+    knownWatch(url),
+  ]);
+  return {
+    kind: 'video',
+    downloaded,
+    fileId,
+    queued,
+    subscriptionId: null,
+    watch: watch.video_id === null ? null : watch,
+  };
 }
 
 /** The stored state of the page, or null before the first answer of the service. */

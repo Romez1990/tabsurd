@@ -44,7 +44,7 @@ export function fileView(file: JobFile, origin: string, progress: number | null)
   const percent = progress == null ? '' : ` ${Math.round(progress * 100)}%`;
   return {
     id: file.id,
-    title: fileName(file.path),
+    title: file.title,
     subtitle: displayPath(file.path),
     isError: false,
     thumbnailUrl: file.thumbnail_url && `${origin}${file.thumbnail_url}`,

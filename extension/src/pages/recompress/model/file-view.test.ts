@@ -5,7 +5,8 @@ import { fileName, fileView } from './file-view';
 function file(overrides: Partial<JobFile> = {}): JobFile {
   return {
     id: 7,
-    path: 'D:/Videos/Model/clip.mkv',
+    path: 'D:/Videos/Model/2_3, 12_48 clip.mkv',
+    title: 'clip',
     state: 'queued',
     outcome: null,
     size_before: null,
@@ -33,6 +34,10 @@ describe('fileView', () => {
     const failed = fileView(file({ state: 'error' }), '', null);
     expect([failed.canRetry, failed.canSkip]).toEqual([true, true]);
     expect(fileView(file({ state: 'cancelled' }), '', null).canRetry).toBe(true);
+  });
+
+  it('names the file by its title without moment marks', () => {
+    expect(fileView(file(), '', null).title).toBe('clip');
   });
 
   it('shows the file in the folder and has no page of the video', () => {

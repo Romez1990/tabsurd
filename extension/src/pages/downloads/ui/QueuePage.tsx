@@ -346,7 +346,7 @@ function VideoItem({
   const act = (action: DownloadAction) => run(() => downloadAction(download.id, action));
   return (
     <QueueItem
-      item={videoView(download, () => act('open'))}
+      item={videoView(download, () => act('play'))}
       view={view}
       target={target}
       selected={selected}
@@ -358,7 +358,7 @@ function VideoItem({
       decisions={
         download.state === 'original_waiting' ? (
           <>
-            <Button size="small" onClick={() => act('original-open')}>
+            <Button size="small" onClick={() => act('original-play')}>
               Открыть оригинал
             </Button>
             <Button size="small" variant="contained" onClick={() => act('original-done')}>
@@ -374,7 +374,7 @@ function VideoItem({
 
 /** Buttons of a duplicate or part message (tidy-reel/docs/downloader.md, section 5.1). */
 function MessageActions({ message, download, run }: { message: QueueMessage; download: DownloadItem; run: Run }) {
-  const archive = (action: 'open' | 'show' | 'play') => run(() => messageAction(message.id, action));
+  const archive = (action: 'play' | 'show') => run(() => messageAction(message.id, action));
   if (message.code === 'duplicate_found') {
     // The better copy by quality is highlighted, nothing is applied by itself (downloads.md, section 1).
     const better = message.data?.better;
@@ -415,13 +415,13 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
         <Button size="small" onClick={() => run(() => decideDuplicate(download.id, 'both'))}>
           Оставить оба
         </Button>
-        <Button size="small" onClick={() => archive('open')}>
+        <Button size="small" onClick={() => archive('play')}>
           Открыть старое
         </Button>
         <Button
           size="small"
           disabled={!download.file_path}
-          onClick={() => run(() => downloadAction(download.id, 'open'))}
+          onClick={() => run(() => downloadAction(download.id, 'play'))}
         >
           Открыть новое
         </Button>
@@ -437,7 +437,7 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
         <Button size="small" onClick={() => archive('show')}>
           Показать в папке
         </Button>
-        <Button size="small" onClick={() => archive('open')}>
+        <Button size="small" onClick={() => archive('play')}>
           Открыть
         </Button>
       </>

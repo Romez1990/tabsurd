@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { playingOf } from './playing';
+
+const vlc = {
+  video: { id: 3, content_id: 9, title: 'Training', preview: '/p' },
+  state: 'playing',
+  position: 12,
+  length: 300,
+  loop: false,
+  queue: null,
+};
+const tab = {
+  player_id: 'p',
+  seq: 1,
+  at: '2026-10-29T12:00:00Z',
+  state: 'playing' as const,
+  position: 40,
+  length: 120,
+  url: 'https://y/x',
+  title: 'Clip',
+  thumbnail_url: 'https://i/x.jpg',
+};
+
+describe('playingOf', () => {
+  it('prefers VLC to a tab of the browser', () => {
+    expect(playingOf(vlc, tab, 5)).toMatchObject({ source: 'vlc', videoId: 3, title: 'Training', position: 12 });
+  });
+
+  it('shows the tab when VLC is stopped, with the video known by its address', () => {
+    expect(playingOf({ ...vlc, state: 'stopped' }, tab, 5)).toMatchObject({
+      source: 'browser',
+      videoId: 5,
+      preview: 'https://i/x.jpg',
+      url: 'https://y/x',
+    });
+    expect(playingOf(null, null, null)).toBeNull();
+  });
+});

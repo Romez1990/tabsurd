@@ -75,10 +75,10 @@ export async function watchMap(videoId: number): Promise<WatchMap | null> {
   return unwrap(result);
 }
 
-/** Opens the file in VLC from a second; with `queue` the play queue starts (vlc_tracking.md, section 3). */
-export async function openInVlc(videoId: number, startSeconds: number | null, queue?: QueueStart): Promise<void> {
-  const result = await (await client()).POST('/api/watch/videos/{video_id}/open-in-vlc', {
-    params: { path: { video_id: videoId } },
+/** Plays an archive file from a second; with `queue` the play queue starts (vlc_tracking.md, section 3). */
+export async function playFile(fileId: number, startSeconds: number | null = null, queue?: QueueStart): Promise<void> {
+  const result = await (await client()).POST('/api/files/{file_id}/play', {
+    params: { path: { file_id: fileId } },
     body: { start_seconds: startSeconds, queue: queue ?? null },
   });
   if (result.response.status === 404) throw new FileMovedError();
