@@ -3,12 +3,15 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { SAVING_GRACE_MS, type SavingState, savingBusy, savingReducer } from './saving-guard';
+import { SAVING_GRACE_MS, SAVING_IDLE, type SavingState, savingBusy, savingReducer } from './saving-guard';
 
 /** What a page does with the guard: wrap every save, draw `indicator` at the top of the page. */
 export interface SavingGuard {
-  /** Runs the save, marks it started and settles it when it settles; the error passes through. */
-  track: <T>(save: () => Promise<T>) => Promise<T>;
+  /**
+   * Runs the save of `key` (a field or a setting), marks it started and settles it when it settles; the
+   * error passes through. A new save of the same key replaces its failed one.
+   */
+  track: <T>(key: string, save: () => Promise<T>) => Promise<T>;
   /** The spinner, or «Не сохранено» with «Повторить»; null when idle. Render it at the top of the page. */
   indicator: React.ReactNode;
 }
@@ -18,9 +21,9 @@ export interface SavingGuard {
  * `track`, and the guard keeps the spinner, the failed mark and the `beforeunload` warning.
  */
 export function useSavingGuard(): SavingGuard {
-  const [state, dispatch] = useReducer(savingReducer, { phase: 'idle', pending: 0 } as SavingState);
-  // The producer of the last failed save, kept for «Повторить».
-  const failedSave = useRef<(() => Promise<unknown>) | null>(null);
+  const [state, dispatch] = useReducer(savingReducer, SAVING_IDLE as SavingState);
+  // The last save of every key, so that «Повторить» repeats each failed one with its own value.
+  const lastSaves = useRef(new Map<string, () => Promise<unknown>>());
 
   useEffect(() => {
     if (state.phase !== 'saved') return;
@@ -35,26 +38,28 @@ export function useSavingGuard(): SavingGuard {
     return () => window.removeEventListener('beforeunload', warn);
   }, [state]);
 
-  const track = useCallback(<T,>(run: () => Promise<T>): Promise<T> => {
+  const track = useCallback(<T,>(key: string, run: () => Promise<T>): Promise<T> => {
     dispatch({ type: 'start' });
-    const save = run();
-    failedSave.current = () => run();
-    return save.then(
+    lastSaves.current.set(key, run);
+    return run().then(
       (value) => {
-        dispatch({ type: 'settle', failed: false });
+        dispatch({ type: 'settle', key, failed: false });
         return value;
       },
       (error: unknown) => {
-        dispatch({ type: 'settle', failed: true });
+        dispatch({ type: 'settle', key, failed: true });
         throw error;
       },
     );
   }, []);
 
   const retry = useCallback(() => {
-    const run = failedSave.current;
-    if (run) void track(run).catch(() => {});
-  }, [track]);
+    for (const key of state.failed) {
+      const run = lastSaves.current.get(key);
+      // A failed retry brings the mark back; the page told the user its error on the first try.
+      if (run) void track(key, run).catch(() => undefined);
+    }
+  }, [state.failed, track]);
 
   return { track, indicator: <SavingIndicator state={state} onRetry={retry} /> };
 }

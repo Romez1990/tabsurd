@@ -146,13 +146,13 @@ function WindowCard({
     const windowNames = { ...settings.windowNames };
     if (value.trim()) windowNames[uid] = value.trim();
     else delete windowNames[uid];
-    await guard.track(() => updateSettings({ windowNames }));
+    await guard.track('windowNames', () => updateSettings({ windowNames }));
   }
 
   async function toggleKeep() {
     if (!uid || !settings) return;
     const keepWindowUids = kept ? settings.keepWindowUids.filter((u) => u !== uid) : [...settings.keepWindowUids, uid];
-    await guard.track(() => updateSettings({ keepWindowUids }));
+    await guard.track('keepWindowUids', () => updateSettings({ keepWindowUids }));
   }
 
   return (

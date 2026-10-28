@@ -41,7 +41,7 @@ export function SettingsPage() {
           defaultValue={settings.autoCloseDays}
           onBlur={(e) => {
             const days = Math.max(0, Math.round(Number(e.target.value) || 0));
-            void guard.track(() => updateSettings({ autoCloseDays: days }));
+            void guard.track('autoCloseDays', () => updateSettings({ autoCloseDays: days }));
           }}
           slotProps={{ htmlInput: { min: 0 } }}
           sx={{ width: 220 }}
@@ -68,7 +68,7 @@ export function SettingsPage() {
           label="Название профиля"
           placeholder="Основной"
           defaultValue={settings.profileName}
-          onBlur={(e) => void guard.track(() => updateSettings({ profileName: e.target.value.trim() }))}
+          onBlur={(e) => void guard.track('profileName', () => updateSettings({ profileName: e.target.value.trim() }))}
           error={!settings.profileName}
           helperText={settings.profileName ? undefined : 'Заполните название: его видно в Tidy Reel'}
           sx={{ width: 320 }}
@@ -118,7 +118,9 @@ export function SettingsPage() {
             label="Адрес сервера"
             placeholder="https://…"
             defaultValue={settings.syncServerUrl}
-            onBlur={(e) => void guard.track(() => updateSettings({ syncServerUrl: e.target.value.trim() }))}
+            onBlur={(e) =>
+              void guard.track('syncServerUrl', () => updateSettings({ syncServerUrl: e.target.value.trim() }))
+            }
             fullWidth
           />
           {settings.syncServerUrl && <SyncServerState />}
@@ -154,7 +156,7 @@ function KeepWindows({ settings, guard }: { settings: Settings; guard: ReturnTyp
   }, [reload]);
   const keep = new Set(settings.keepWindowUids);
   const toggle = (uid: string, on: boolean) =>
-    void guard.track(() =>
+    void guard.track('keepWindowUids', () =>
       updateSettings({
         keepWindowUids: on ? [...settings.keepWindowUids, uid] : settings.keepWindowUids.filter((u) => u !== uid),
       }),
@@ -215,7 +217,7 @@ function QueueSettingsForm({ guard }: { guard: ReturnType<typeof useSavingGuard>
   }, []);
   const save = (next: QueueSettings) =>
     void guard
-      .track(() => saveQueueSettings(next))
+      .track('queueSettings', () => saveQueueSettings(next))
       .then(setValue)
       .catch((e: unknown) => setError(errorText(e)));
   if (!value) return <Typography color={error ? 'error' : 'text.secondary'}>{error || '…'}</Typography>;
