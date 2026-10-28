@@ -7,6 +7,7 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { type ComponentType, useEffect, useState } from 'react';
 import { AttentionBanner } from '@/features/queue-attention';
+import { ServerLamps } from '@/features/server-lamps';
 import { DownloadsPage } from '@/pages/downloads';
 import { DuplicatesPage } from '@/pages/duplicates';
 import { RecompressPage } from '@/pages/recompress';
@@ -63,8 +64,9 @@ export function AppRouter() {
                 <Tab key={name} value={name} label={s.title} component="a" href={`#${name}`} />
               ))}
           </Tabs>
-          {/* The page puts its saving mark here (docs/extension/technologies.md, section 2.6.3). */}
+          {/* The saving mark of the page, then the server lamps (docs/extension/technologies.md, sections 2.6.3, 2.6.4). */}
           <Box ref={setHeaderSlot} sx={{ ml: 'auto' }} />
+          <ServerLamps onOpenSettings={() => (location.hash = 'settings')} />
         </Toolbar>
       </AppBar>
       <Container maxWidth="lg" sx={{ py: 3 }}>
