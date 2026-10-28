@@ -14,16 +14,19 @@ export type TrashEntry =
       queue: 'downloads' | 'recompress';
       id: number;
     }
-  | { kind: 'subscription'; key: string; title: string; place: string; deletedAt: number; id: number };
+  | { kind: 'subscription'; key: string; title: string; place: string; deletedAt: number; id: number }
+  | { kind: 'moment'; key: string; title: string; place: string; deletedAt: number; id: number };
 
 type TrashedGroup = LocalServiceSchemas['TrashedGroupModel'];
 type TrashedSubscription = LocalServiceSchemas['TrashedSubscriptionModel'];
+type TrashedMoment = LocalServiceSchemas['TrashedMomentModel'];
 
 /** All entries, the most recently deleted first. The tabs of a record in the trash come back with it, so they are not listed. */
 export function trashEntries(
   saved: readonly SavedItem[],
   groups: readonly TrashedGroup[],
   subscriptions: readonly TrashedSubscription[],
+  moments: readonly TrashedMoment[] = [],
 ): TrashEntry[] {
   const entries: TrashEntry[] = [
     ...saved.flatMap(savedEntries),
@@ -46,6 +49,16 @@ export function trashEntries(
         place: 'Подписки',
         deletedAt: Date.parse(s.deleted_at),
         id: s.id,
+      }),
+    ),
+    ...moments.map(
+      (m): TrashEntry => ({
+        kind: 'moment',
+        key: `moment:${m.id}`,
+        title: `Момент ${m.label} — ${m.title}`,
+        place: 'Лучшие моменты',
+        deletedAt: Date.parse(m.deleted_at),
+        id: m.id,
       }),
     ),
   ];

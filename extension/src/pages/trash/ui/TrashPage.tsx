@@ -14,7 +14,7 @@ import {
   type SavedItem,
   TRASH_DAYS,
 } from '@/entities/saved';
-import { restoreTrashedGroup, restoreTrashedSubscription, useServiceTopic } from '@/shared/api';
+import { restoreTrashedGroup, restoreTrashedMoment, restoreTrashedSubscription, useServiceTopic } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { errorText, formatDateTime, type Hotkey, hotkeyTitle } from '@/shared/lib';
 import {
@@ -37,7 +37,7 @@ export function TrashPage() {
   const reload = useCallback(() => void listTrashedSaved().then(setSaved), []);
   useEffect(reload, [reload]);
   const entries = useMemo(
-    () => trashEntries(saved, snapshot?.groups ?? [], snapshot?.subscriptions ?? []),
+    () => trashEntries(saved, snapshot?.groups ?? [], snapshot?.subscriptions ?? [], snapshot?.moments ?? []),
     [saved, snapshot],
   );
   const { visible, footer, turnPage } = usePaging(entries, {});
@@ -117,6 +117,8 @@ async function restoreEntry(entry: TrashEntry): Promise<void> {
   if (entry.kind === 'saved') return restoreSavedItem(entry.id);
   if (entry.kind === 'group') return restoreTrashedGroup(entry.queue, entry.id);
   if (entry.kind === 'subscription') return restoreTrashedSubscription(entry.id);
+  // A moment whose file is gone stays in the trash with «Файл не найден» (docs/extension/pages/trash.md).
+  if (entry.kind === 'moment') return restoreTrashedMoment(entry.id);
   const item = await getSaved(entry.id);
   if (item) await addSaved(restoreSavedTab(item, entry.index));
 }

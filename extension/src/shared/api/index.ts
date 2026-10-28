@@ -29,6 +29,7 @@ export {
 } from './local-service/realtime';
 export {
   restoreTrashedGroup,
+  restoreTrashedMoment,
   restoreTrashedSubscription,
 } from './local-service/trash';
 export { useQueueWindow, type WindowParams } from './local-service/use-queue-window';

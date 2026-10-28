@@ -35,3 +35,12 @@ describe('trashEntries', () => {
     expect(trashEntries([record('r', 10, 5)], [], []).map((e) => e.kind)).toEqual(['saved']);
   });
 });
+
+describe('best moments in the trash', () => {
+  it('are a line "Момент 12:48 — <title>" from the best moments', () => {
+    const moment = { id: 7, seconds: 768, label: '12:48', title: 'Training', deleted_at: '2026-10-20T10:00:00Z' };
+    expect(trashEntries([], [], [], [moment])).toEqual([
+      expect.objectContaining({ kind: 'moment', title: 'Момент 12:48 — Training', place: 'Лучшие моменты', id: 7 }),
+    ]);
+  });
+});
