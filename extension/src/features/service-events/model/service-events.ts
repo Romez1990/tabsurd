@@ -6,13 +6,15 @@ import {
   onLocalSocket,
   type ServiceConnection,
   type ServiceMessage,
+  savePrimeTimeStatus,
   setLocalRecheck,
 } from '@/shared/api';
 import { browser } from '@/shared/browser';
 
 /**
  * The background script's connection with Tidy Reel (docs/extension/queues.md, section 6): the
- * "attention" topic goes into session storage for the banners and the popup, the service asks for the
+ * "attention" topic goes into session storage for the banners and the popup, the "prime_time" topic for
+ * the lamp of the header (docs/extension/technologies.md, section 2.6.4), the service asks for the
  * cookies of a site itself, the subscription events become notifications
  * (tidy-reel/docs/downloader.md, section 7). The connection is also the check of the local server
  * status (docs/extension/technologies.md, section 2.6.1): while the service is down it retries every
@@ -38,7 +40,10 @@ export function startServiceEvents(onQueueChange: () => void): void {
       onOnline: (online) => {
         onLocalSocket(online ? 'online' : 'down');
         // Without a connection there is nothing to show: no banner, no numbers.
-        if (!online) void saveAttention(null);
+        if (!online) {
+          void saveAttention(null);
+          void savePrimeTimeStatus(null);
+        }
       },
       onRejected: () => onLocalSocket('rejected'),
     },
@@ -50,11 +55,13 @@ export function startServiceEvents(onQueueChange: () => void): void {
     attention: true,
     downloads: { filter: ['active'], offset: 0, limit: 50 },
     subscriptions: true,
+    prime_time: true,
   });
 }
 
 async function onServiceMessage(message: ServiceMessage): Promise<void> {
   if ('attention' in message) await saveAttention(message.attention);
+  else if ('prime_time' in message) await savePrimeTimeStatus(message.prime_time);
   else if ('need_cookies' in message)
     await sendSiteCookies(message.need_cookies).catch((error: unknown) =>
       console.error('cookies for Tidy Reel failed', error),

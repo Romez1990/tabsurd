@@ -24,6 +24,7 @@ export type ServiceMessage =
   | S['NeedCookiesMessage']
   | S['SubscriptionFoundMessage']
   | S['SubscriptionDownloadedMessage']
+  | S['PrimeTimeMessage']
   | S['PingMessage']
   | S['ErrorMessage'];
 

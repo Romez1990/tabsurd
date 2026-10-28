@@ -1,4 +1,4 @@
-import type { ServerKind, ServerStatus } from '@/shared/api';
+import type { PrimeTimeStatus, ServerKind, ServerStatus } from '@/shared/api';
 
 /** How a lamp of the header burns (docs/extension/technologies.md, section 2.6.4). */
 export type LampColor = 'green' | 'yellow' | 'red' | 'gray';
@@ -44,9 +44,27 @@ export function serverLamp(server: ServerKind, status: ServerStatus | undefined)
   return { color, isBlinking: color === 'red', text: TEXTS[server][status ?? 'unknown'] };
 }
 
-/** Prime Time until Tidy Reel tells its state (tidy-reel/docs/plan.md, stage 8.1). */
-export const PRIME_TIME_UNKNOWN: Lamp = {
-  color: 'gray',
-  isBlinking: false,
-  text: 'Prime Time: состояние пока неизвестно',
+const PRIME_TIME_COLORS: Record<PrimeTimeStatus, LampColor> = {
+  online: 'green',
+  offline: 'yellow',
+  vlc_unreachable: 'red',
+  lost: 'red',
 };
+
+const PRIME_TIME_TEXTS: Record<PrimeTimeStatus | 'unknown', string> = {
+  online: 'Prime Time: работает',
+  offline: 'Prime Time: не запущен',
+  vlc_unreachable: 'Prime Time: VLC запущен, но не отвечает',
+  lost: 'Prime Time: перестал работать',
+  unknown: 'Prime Time: нет связи с Tidy Reel',
+};
+
+/**
+ * The lamp of Prime Time: its state comes from Tidy Reel, so while Tidy Reel is not `online` nothing
+ * is known about it and the lamp is gray.
+ */
+export function primeTimeLamp(local: ServerStatus | undefined, status: PrimeTimeStatus | null): Lamp {
+  const known = local === 'online' ? status : null;
+  const color = known ? PRIME_TIME_COLORS[known] : 'gray';
+  return { color, isBlinking: color === 'red', text: PRIME_TIME_TEXTS[known ?? 'unknown'] };
+}

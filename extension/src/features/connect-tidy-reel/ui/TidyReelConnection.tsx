@@ -4,11 +4,19 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
-import { useServerStatus } from '@/shared/api';
+import { type PrimeTimeStatus, usePrimeTimeStatus, useServerStatus } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { type ConnectionStatus, checkConnection, connectTidyReel, disconnectTidyReel } from '../model/connection';
 
 type Message = { severity: 'success' | 'info' | 'warning' | 'error'; text: string };
+
+/** The state of Prime Time told by Tidy Reel (docs/extension/pages/settings.md, section 1). */
+const PRIME_TIME_TEXTS: Record<PrimeTimeStatus, string> = {
+  online: 'Prime Time работает',
+  vlc_unreachable: 'Prime Time: VLC запущен, но не отвечает — проверьте веб-интерфейс VLC',
+  offline: 'Prime Time не запущен',
+  lost: 'Prime Time перестал работать',
+};
 
 const MENU_HINT = 'Отключить его можно в его настройках или командой «Отключить профиль Tabsurd» в меню Tidy Reel.';
 
@@ -21,6 +29,7 @@ const MENU_HINT = 'Отключить его можно в его настрой
 export function TidyReelConnection({ disabled = false }: { disabled?: boolean }) {
   const settings = useSettings();
   const live = useServerStatus('local');
+  const primeTime = usePrimeTimeStatus();
   const [port, setPort] = useState('');
   const [status, setStatus] = useState<ConnectionStatus>();
   const [message, setMessage] = useState<Message>();
@@ -96,6 +105,11 @@ export function TidyReelConnection({ disabled = false }: { disabled?: boolean })
             Подключён как «{status.name}» с {sinceText(status.since)}
           </Typography>
           {live === 'online' && <Typography color="text.secondary">Подключён, Tidy Reel работает</Typography>}
+          {live === 'online' && primeTime && (
+            <Typography color={primeTime === 'online' ? 'text.secondary' : 'error'}>
+              {PRIME_TIME_TEXTS[primeTime]}
+            </Typography>
+          )}
         </Stack>
       )}
       {down && (

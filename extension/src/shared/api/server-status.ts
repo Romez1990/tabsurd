@@ -371,6 +371,35 @@ function checkOnPageOpen(): void {
   for (const server of SERVERS) requestServerCheck(server);
 }
 
+// -- Prime Time ------------------------------------------------------------------------------------
+
+/**
+ * The state of Prime Time as Tidy Reel tells it in the `prime_time` topic (section 2.6.4). Prime Time
+ * does not talk to the extension itself: without a link with Tidy Reel nothing is known, `null`.
+ */
+export type PrimeTimeStatus = 'online' | 'vlc_unreachable' | 'offline' | 'lost';
+const PRIME_TIME_KEY = 'primeTimeStatus';
+
+/** The background script keeps the last state of the topic; `null` when the socket is down. */
+export async function savePrimeTimeStatus(status: PrimeTimeStatus | null): Promise<void> {
+  await browser.storage.session.set({ [PRIME_TIME_KEY]: status });
+}
+
+/** The live state of Prime Time; `null` — nothing is known. */
+export function usePrimeTimeStatus(): PrimeTimeStatus | null {
+  const [status, setStatus] = useVisibleState<PrimeTimeStatus | null>(null);
+  useEffect(() => {
+    const read = (stored: unknown) => (stored as PrimeTimeStatus | null | undefined) ?? null;
+    void browser.storage.session.get(PRIME_TIME_KEY).then((all) => setStatus(read(all[PRIME_TIME_KEY])));
+    const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area === 'session' && PRIME_TIME_KEY in changes) setStatus(read(changes[PRIME_TIME_KEY]?.newValue));
+    };
+    browser.storage.onChanged.addListener(listener);
+    return () => browser.storage.onChanged.removeListener(listener);
+  }, [setStatus]);
+  return status;
+}
+
 /** The fallen servers for the "Needs your decision" banner (docs/extension/queues.md, section 4). */
 export function useServerCases(): ServerCase[] {
   const [cases, setCases] = useVisibleState<ServerCase[]>([]);
