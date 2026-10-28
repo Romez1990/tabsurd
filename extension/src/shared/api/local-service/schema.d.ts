@@ -1533,10 +1533,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watch/known": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Known Watch
+         * @description What is known of the video of a page: for the banner on the site and the player of a tab (section 7.8).
+         */
+        post: operations["known_watch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/reports/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report Videos
+         * @description The videos of «Нескачанные», «Растёт интерес» or «Забытые любимые», in the order of the tab.
+         */
+        get: operations["get_report_videos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/reports/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report Groups
+         * @description The models, channels, tags or categories of «Растёт интерес» or «Забытые любимые».
+         */
+        get: operations["get_report_groups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/reports/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calendar
+         * @description The played seconds of every day of the year that has any; days begin at 6:00.
+         */
+        get: operations["get_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/reports/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Hours
+         * @description The played seconds of each of the 24 clock hours of the period.
+         */
+        get: operations["get_hours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/reports/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get About Me
+         * @description «Статистика обо мне» of the period.
+         */
+        get: operations["get_about_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/reports/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Digest
+         * @description The digest of a week or a month.
+         */
+        get: operations["get_digest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutMeModel */
+        AboutMeModel: {
+            /** Weeks */
+            weeks: components["schemas"]["WeekModel"][];
+            /** Sites */
+            sites: components["schemas"]["SiteSecondsModel"][];
+            /** Models */
+            models: components["schemas"]["GroupReportModel"][];
+            /** Channels */
+            channels: components["schemas"]["GroupReportModel"][];
+            /**
+             * Sources
+             * @description Played seconds by source
+             */
+            sources: {
+                [key: string]: number;
+            };
+        };
         /** AddMomentRequest */
         AddMomentRequest: {
             /**
@@ -1725,6 +1883,41 @@ export interface components {
             sites: {
                 [key: string]: components["schemas"]["Cookie"][];
             };
+        };
+        /** DaySecondsModel */
+        DaySecondsModel: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Seconds */
+            seconds: number;
+        };
+        /** DigestModel */
+        DigestModel: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Videos */
+            videos: components["schemas"]["VideoReportModel"][];
+            /** Models */
+            models: components["schemas"]["GroupReportModel"][];
+            /** Channels */
+            channels: components["schemas"]["GroupReportModel"][];
+            /** Sites */
+            sites: components["schemas"]["SiteSecondsModel"][];
+            /** Seconds */
+            seconds: number;
+            /** Busiest Day */
+            busiest_day: string | null;
         };
         /**
          * Direction
@@ -1996,7 +2189,27 @@ export interface components {
              * @description The signed address of the thumbnail without the host: an <img src> opens it without the key (local_service.md, section 7.2.1)
              */
             thumbnail_url: string;
+            /**
+             * Video Id
+             * @description The video in the viewing database: its watch map and VLC with a queue; never watched — None
+             */
+            video_id?: number | null;
+            /**
+             * Interest
+             * @description The interest with sympathy for all time
+             */
+            interest?: number | null;
+            /**
+             * Length Seconds
+             * @description The length as the viewing sessions saw it
+             */
+            length_seconds?: number | null;
         };
+        /**
+         * GroupInsight
+         * @enum {string}
+         */
+        GroupInsight: "rising" | "forgotten";
         /**
          * GroupKind
          * @enum {string}
@@ -2190,6 +2403,46 @@ export interface components {
              * @default false
              */
             no_music: boolean;
+        };
+        /**
+         * KnownWatchModel
+         * @description What the database of viewing knows of the video of a page (watch_stats.md, section 5.5).
+         */
+        KnownWatchModel: {
+            /**
+             * Video Id
+             * @description None — the video was never opened
+             */
+            video_id: number | null;
+            /** Channel Id */
+            channel_id: number | null;
+            /** Opens */
+            opens: number;
+            /** Played Seconds */
+            played_seconds: number;
+            /** Interest */
+            interest: number | null;
+            /** Profile */
+            profile: string | null;
+            /** Sympathy */
+            sympathy: number | null;
+            /** Channel Sympathy */
+            channel_sympathy: number | null;
+            /**
+             * Vlc Opens
+             * @description Openings of the downloaded file in VLC
+             */
+            vlc_opens: number;
+            /** Vlc Played Seconds */
+            vlc_played_seconds: number;
+        };
+        /** KnownWatchRequest */
+        KnownWatchRequest: {
+            /**
+             * Url
+             * @description Address of the page
+             */
+            url: string;
         };
         /** LikeRequest */
         LikeRequest: {
@@ -2454,6 +2707,11 @@ export interface components {
             /** Paused */
             paused: boolean;
         };
+        /**
+         * Period
+         * @enum {string}
+         */
+        Period: "week" | "month";
         /** PickRequest */
         PickRequest: {
             /**
@@ -2594,6 +2852,11 @@ export interface components {
              */
             state: "watching" | "idle" | "vlc_unreachable";
         };
+        /**
+         * Profile
+         * @enum {string}
+         */
+        Profile: "watches_long" | "opens_often" | "both";
         /** QueuePauseRequest */
         QueuePauseRequest: {
             /**
@@ -2744,6 +3007,52 @@ export interface components {
             approximate: boolean;
         };
         /**
+         * ReportThresholdsModel
+         * @description Thresholds of the reports of the viewing pages (watch_stats.md, section 5.5).
+         */
+        ReportThresholdsModel: {
+            /**
+             * Opened Min Opens
+             * @description «Часто открывал, но не посмотрел»: openings at least
+             */
+            opened_min_opens: number;
+            /**
+             * Opened Max Share
+             * @description ... and less than this share of the length played in all
+             */
+            opened_max_share: number;
+            /**
+             * Rising Days
+             * @description «Растёт интерес»: the last days whose interest is compared
+             */
+            rising_days: number;
+            /**
+             * Rising History Days
+             * @description ... with the mean of the same span over these days before
+             */
+            rising_history_days: number;
+            /**
+             * Rising Ratio
+             * @description ... how many times it must grow
+             */
+            rising_ratio: number;
+            /**
+             * Rising Min Interest
+             * @description ... the least interest of the last days
+             */
+            rising_min_interest: number;
+            /**
+             * Forgotten Top Share
+             * @description «Забытые любимые»: this top share by interest for all time
+             */
+            forgotten_top_share: number;
+            /**
+             * Forgotten Days
+             * @description ... not opened for this many days
+             */
+            forgotten_days: number;
+        };
+        /**
          * ReuploadModel
          * @description One reupload of the video (downloader.md, section 5.3).
          */
@@ -2891,6 +3200,14 @@ export interface components {
             /** Loops */
             loops: number;
         };
+        /**
+         * SettingsDefaults
+         * @description The initial values, for the «Вернуть по умолчанию» buttons of the extension (section 7.6).
+         */
+        SettingsDefaults: {
+            interest: components["schemas"]["InterestModel"];
+            reports: components["schemas"]["ReportThresholdsModel"];
+        };
         /** SettingsModel */
         SettingsModel: {
             /**
@@ -2905,6 +3222,26 @@ export interface components {
             strict_order: boolean;
             /** @description Coefficients of the interest score of the viewing statistics */
             interest: components["schemas"]["InterestModel"];
+            /** @description Thresholds of the reports of the viewing pages */
+            reports: components["schemas"]["ReportThresholdsModel"];
+        };
+        /** SettingsResponse */
+        SettingsResponse: {
+            /**
+             * Notify Every Minutes
+             * @description How often the notification rings
+             */
+            notify_every_minutes: number;
+            /**
+             * Strict Order
+             * @description The queues go strictly in order: an error or missing cookies pause the whole queue
+             */
+            strict_order: boolean;
+            /** @description Coefficients of the interest score of the viewing statistics */
+            interest: components["schemas"]["InterestModel"];
+            /** @description Thresholds of the reports of the viewing pages */
+            reports: components["schemas"]["ReportThresholdsModel"];
+            defaults: components["schemas"]["SettingsDefaults"];
         };
         /**
          * SimilarVideoModel
@@ -2931,11 +3268,21 @@ export interface components {
              */
             title: string;
         };
+        /** SiteSecondsModel */
+        SiteSecondsModel: {
+            /**
+             * Site
+             * @description None — files of the collection played in VLC
+             */
+            site: string | null;
+            /** Seconds */
+            seconds: number;
+        };
         /**
          * Sort
          * @enum {string}
          */
-        Sort: "relevance" | "date" | "views" | "likes" | "popularity";
+        Sort: "relevance" | "date" | "views" | "interest" | "likes" | "popularity";
         /**
          * Source
          * @enum {string}
@@ -3194,6 +3541,11 @@ export interface components {
             /** Duration */
             duration: number | null;
         };
+        /**
+         * VideoInsight
+         * @enum {string}
+         */
+        VideoInsight: "opened_not_watched" | "watched_not_downloaded" | "rising" | "forgotten";
         /** VideoReportModel */
         VideoReportModel: {
             /** Id */
@@ -3278,6 +3630,27 @@ export interface components {
              * @description Per place: how many of them were after a short seek back
              */
             replays: number[];
+        };
+        /** WeekModel */
+        WeekModel: {
+            /**
+             * Start
+             * Format: date
+             * @description The Monday of the week; days begin at 6:00
+             */
+            start: string;
+            /**
+             * Opened
+             * @description Different videos opened
+             */
+            opened: number;
+            /**
+             * Watched
+             * @description Different videos watched
+             */
+            watched: number;
+            /** Seconds */
+            seconds: number;
         };
         _Date: string | null;
         /** CheckRequest */
@@ -7683,7 +8056,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsModel"];
+                    "application/json": components["schemas"]["SettingsResponse"];
                 };
             };
             /** @description Wrong key */
@@ -7721,7 +8094,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SettingsModel"];
+                    "application/json": components["schemas"]["SettingsResponse"];
                 };
             };
             /** @description Wrong key */
@@ -8060,6 +8433,12 @@ export interface operations {
                 /** @description With group_key: only the videos of the group */
                 group_kind?: components["schemas"]["GroupKind"] | null;
                 group_key?: string | null;
+                /** @description Only the videos of this site */
+                site?: string | null;
+                /** @description True — with a file, False — without */
+                downloaded?: boolean | null;
+                /** @description Only the videos of this profile */
+                profile?: components["schemas"]["Profile"] | null;
                 sort?: components["schemas"]["VideoSort"];
                 descending?: boolean;
                 limit?: number;
@@ -8646,6 +9025,391 @@ export interface operations {
             };
             /** @description No such video */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    known_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnownWatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownWatchModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_videos: {
+        parameters: {
+            query: {
+                /** @description The tab of the viewing pages (watch_stats.md, 5.5) */
+                report: components["schemas"]["VideoInsight"];
+                limit?: number;
+                offset?: number;
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoReportModel"][];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_groups: {
+        parameters: {
+            query: {
+                /** @description «Растёт интерес» or «Забытые любимые» */
+                report: components["schemas"]["GroupInsight"];
+                /** @description What to group by */
+                group: components["schemas"]["GroupKind"];
+                limit?: number;
+                offset?: number;
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupReportModel"][];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar: {
+        parameters: {
+            query: {
+                year: number;
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaySecondsModel"][];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_hours: {
+        parameters: {
+            query?: {
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number[];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_about_me: {
+        parameters: {
+            query?: {
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AboutMeModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_digest: {
+        parameters: {
+            query: {
+                period: components["schemas"]["Period"];
+                /** @description The start of the week (Wednesday 6:00) or the month (1st, 6:00) */
+                start: string;
+                /** @description Sessions started at or after this moment */
+                since?: string | null;
+                /** @description Sessions started before this moment */
+                until?: string | null;
+                /** @description Only these sources */
+                source?: components["schemas"]["Source"][] | null;
+                /** @description Only these places of VLC files */
+                origin?: components["schemas"]["Origin"][] | null;
+                /** @description View or review; views by default */
+                kind?: components["schemas"]["Kind"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

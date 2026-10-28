@@ -2352,7 +2352,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SettingsModel'
+                $ref: '#/components/schemas/SettingsResponse'
         '401':
           description: Wrong key
         '403':
@@ -2376,7 +2376,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SettingsModel'
+                $ref: '#/components/schemas/SettingsResponse'
         '401':
           description: Wrong key
         '403':
@@ -2620,6 +2620,36 @@ paths:
           - type: string
           - type: 'null'
           title: Group Key
+      - name: site
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Only the videos of this site
+          title: Site
+        description: Only the videos of this site
+      - name: downloaded
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: True — with a file, False — without
+          title: Downloaded
+        description: True — with a file, False — without
+      - name: profile
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/Profile'
+          - type: 'null'
+          description: Only the videos of this profile
+          title: Profile
+        description: Only the videos of this profile
       - name: sort
         in: query
         required: false
@@ -3195,8 +3225,679 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/known:
+    post:
+      tags:
+      - watch
+      summary: Known Watch
+      description: 'What is known of the video of a page: for the banner on the site and the player of
+        a tab (section 7.8).'
+      operationId: known_watch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnownWatchRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownWatchModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/watch/reports/videos:
+    get:
+      tags:
+      - watch
+      summary: Get Report Videos
+      description: The videos of «Нескачанные», «Растёт интерес» or «Забытые любимые», in the order of
+        the tab.
+      operationId: get_report_videos
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: report
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/VideoInsight'
+          description: The tab of the viewing pages (watch_stats.md, 5.5)
+        description: The tab of the viewing pages (watch_stats.md, 5.5)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VideoReportModel'
+                title: Response Get Report Videos
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/reports/groups:
+    get:
+      tags:
+      - watch
+      summary: Get Report Groups
+      description: The models, channels, tags or categories of «Растёт интерес» or «Забытые любимые».
+      operationId: get_report_groups
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: report
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/GroupInsight'
+          description: «Растёт интерес» or «Забытые любимые»
+        description: «Растёт интерес» or «Забытые любимые»
+      - name: group
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/GroupKind'
+          description: What to group by
+        description: What to group by
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroupReportModel'
+                title: Response Get Report Groups
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/reports/calendar:
+    get:
+      tags:
+      - watch
+      summary: Get Calendar
+      description: The played seconds of every day of the year that has any; days begin at 6:00.
+      operationId: get_calendar
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: year
+        in: query
+        required: true
+        schema:
+          type: integer
+          maximum: 9999
+          minimum: 2000
+          title: Year
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DaySecondsModel'
+                title: Response Get Calendar
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/reports/hours:
+    get:
+      tags:
+      - watch
+      summary: Get Hours
+      description: The played seconds of each of the 24 clock hours of the period.
+      operationId: get_hours
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: number
+                title: Response Get Hours
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/reports/me:
+    get:
+      tags:
+      - watch
+      summary: Get About Me
+      description: «Статистика обо мне» of the period.
+      operationId: get_about_me
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AboutMeModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/reports/digest:
+    get:
+      tags:
+      - watch
+      summary: Get Digest
+      description: The digest of a week or a month.
+      operationId: get_digest
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: period
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Period'
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+          description: The start of the week (Wednesday 6:00) or the month (1st, 6:00)
+          title: Start
+        description: The start of the week (Wednesday 6:00) or the month (1st, 6:00)
+      - name: since
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started at or after this moment
+          title: Since
+        description: Sessions started at or after this moment
+      - name: until
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Sessions started before this moment
+          title: Until
+        description: Sessions started before this moment
+      - name: source
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Source'
+          - type: 'null'
+          description: Only these sources
+          title: Source
+        description: Only these sources
+      - name: origin
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Origin'
+          - type: 'null'
+          description: Only these places of VLC files
+          title: Origin
+        description: Only these places of VLC files
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/Kind'
+          - type: 'null'
+          description: View or review; views by default
+          title: Kind
+        description: View or review; views by default
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DigestModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
+    AboutMeModel:
+      properties:
+        weeks:
+          items:
+            $ref: '#/components/schemas/WeekModel'
+          type: array
+          title: Weeks
+        sites:
+          items:
+            $ref: '#/components/schemas/SiteSecondsModel'
+          type: array
+          title: Sites
+        models:
+          items:
+            $ref: '#/components/schemas/GroupReportModel'
+          type: array
+          title: Models
+        channels:
+          items:
+            $ref: '#/components/schemas/GroupReportModel'
+          type: array
+          title: Channels
+        sources:
+          additionalProperties:
+            type: number
+          propertyNames:
+            $ref: '#/components/schemas/Source'
+          type: object
+          title: Sources
+          description: Played seconds by source
+      type: object
+      required:
+      - weeks
+      - sites
+      - models
+      - channels
+      - sources
+      title: AboutMeModel
     AddMomentRequest:
       properties:
         seconds:
@@ -3478,6 +4179,70 @@ components:
       required:
       - sites
       title: CookiesRequest
+    DaySecondsModel:
+      properties:
+        day:
+          type: string
+          format: date
+          title: Day
+        seconds:
+          type: number
+          title: Seconds
+      type: object
+      required:
+      - day
+      - seconds
+      title: DaySecondsModel
+    DigestModel:
+      properties:
+        start:
+          type: string
+          format: date-time
+          title: Start
+        end:
+          type: string
+          format: date-time
+          title: End
+        videos:
+          items:
+            $ref: '#/components/schemas/VideoReportModel'
+          type: array
+          title: Videos
+        models:
+          items:
+            $ref: '#/components/schemas/GroupReportModel'
+          type: array
+          title: Models
+        channels:
+          items:
+            $ref: '#/components/schemas/GroupReportModel'
+          type: array
+          title: Channels
+        sites:
+          items:
+            $ref: '#/components/schemas/SiteSecondsModel'
+          type: array
+          title: Sites
+        seconds:
+          type: number
+          title: Seconds
+        busiest_day:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Busiest Day
+      type: object
+      required:
+      - start
+      - end
+      - videos
+      - models
+      - channels
+      - sites
+      - seconds
+      - busiest_day
+      title: DigestModel
     Direction:
       type: string
       enum:
@@ -3845,6 +4610,25 @@ components:
           title: Thumbnail Url
           description: 'The signed address of the thumbnail without the host: an <img src> opens it without
             the key (local_service.md, section 7.2.1)'
+        video_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Video Id
+          description: 'The video in the viewing database: its watch map and VLC with a queue; never watched
+            — None'
+        interest:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Interest
+          description: The interest with sympathy for all time
+        length_seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Length Seconds
+          description: The length as the viewing sessions saw it
       type: object
       required:
       - id
@@ -3856,6 +4640,12 @@ components:
       - shortcuts
       - thumbnail_url
       title: FoundVideo
+    GroupInsight:
+      type: string
+      enum:
+      - rising
+      - forgotten
+      title: GroupInsight
     GroupKind:
       type: string
       enum:
@@ -4175,6 +4965,78 @@ components:
       - downloaded
       - queued
       title: KnownResponse
+    KnownWatchModel:
+      properties:
+        video_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Video Id
+          description: None — the video was never opened
+        channel_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Channel Id
+        opens:
+          type: integer
+          title: Opens
+        played_seconds:
+          type: number
+          title: Played Seconds
+        interest:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Interest
+        profile:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Profile
+        sympathy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Sympathy
+        channel_sympathy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Channel Sympathy
+        vlc_opens:
+          type: integer
+          title: Vlc Opens
+          description: Openings of the downloaded file in VLC
+        vlc_played_seconds:
+          type: number
+          title: Vlc Played Seconds
+      type: object
+      required:
+      - video_id
+      - channel_id
+      - opens
+      - played_seconds
+      - interest
+      - profile
+      - sympathy
+      - channel_sympathy
+      - vlc_opens
+      - vlc_played_seconds
+      title: KnownWatchModel
+      description: What the database of viewing knows of the video of a page (watch_stats.md, section
+        5.5).
+    KnownWatchRequest:
+      properties:
+        url:
+          type: string
+          minLength: 1
+          title: Url
+          description: Address of the page
+      type: object
+      required:
+      - url
+      title: KnownWatchRequest
     LikeRequest:
       properties:
         sympathy:
@@ -4586,6 +5448,12 @@ components:
       required:
       - paused
       title: PauseRequest
+    Period:
+      type: string
+      enum:
+      - week
+      - month
+      title: Period
     PickRequest:
       properties:
         title:
@@ -4785,6 +5653,13 @@ components:
       required:
       - state
       title: PrimeTimePulse
+    Profile:
+      type: string
+      enum:
+      - watches_long
+      - opens_often
+      - both
+      title: Profile
     QueuePauseRequest:
       properties:
         paused:
@@ -4977,6 +5852,60 @@ components:
       - count
       title: RemainingModel
       description: What is left of a group, a job or a whole queue (recompress.md, section 2.12.1).
+    ReportThresholdsModel:
+      properties:
+        opened_min_opens:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Opened Min Opens
+          description: '«Часто открывал, но не посмотрел»: openings at least'
+        opened_max_share:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Opened Max Share
+          description: '... and less than this share of the length played in all'
+        rising_days:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Rising Days
+          description: '«Растёт интерес»: the last days whose interest is compared'
+        rising_history_days:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Rising History Days
+          description: '... with the mean of the same span over these days before'
+        rising_ratio:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Rising Ratio
+          description: '... how many times it must grow'
+        rising_min_interest:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Rising Min Interest
+          description: '... the least interest of the last days'
+        forgotten_top_share:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Forgotten Top Share
+          description: '«Забытые любимые»: this top share by interest for all time'
+        forgotten_days:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Forgotten Days
+          description: '... not opened for this many days'
+      type: object
+      required:
+      - opened_min_opens
+      - opened_max_share
+      - rising_days
+      - rising_history_days
+      - rising_ratio
+      - rising_min_interest
+      - forgotten_top_share
+      - forgotten_days
+      title: ReportThresholdsModel
+      description: Thresholds of the reports of the viewing pages (watch_stats.md, section 5.5).
     ReuploadModel:
       properties:
         site:
@@ -5227,6 +6156,19 @@ components:
       - seeks_forward
       - loops
       title: SessionModel
+    SettingsDefaults:
+      properties:
+        interest:
+          $ref: '#/components/schemas/InterestModel'
+        reports:
+          $ref: '#/components/schemas/ReportThresholdsModel'
+      type: object
+      required:
+      - interest
+      - reports
+      title: SettingsDefaults
+      description: The initial values, for the «Вернуть по умолчанию» buttons of the extension (section
+        7.6).
     SettingsModel:
       properties:
         notify_every_minutes:
@@ -5242,12 +6184,44 @@ components:
         interest:
           $ref: '#/components/schemas/InterestModel'
           description: Coefficients of the interest score of the viewing statistics
+        reports:
+          $ref: '#/components/schemas/ReportThresholdsModel'
+          description: Thresholds of the reports of the viewing pages
       type: object
       required:
       - notify_every_minutes
       - strict_order
       - interest
+      - reports
       title: SettingsModel
+    SettingsResponse:
+      properties:
+        notify_every_minutes:
+          type: integer
+          maximum: 1440.0
+          minimum: 1.0
+          title: Notify Every Minutes
+          description: How often the notification rings
+        strict_order:
+          type: boolean
+          title: Strict Order
+          description: 'The queues go strictly in order: an error or missing cookies pause the whole queue'
+        interest:
+          $ref: '#/components/schemas/InterestModel'
+          description: Coefficients of the interest score of the viewing statistics
+        reports:
+          $ref: '#/components/schemas/ReportThresholdsModel'
+          description: Thresholds of the reports of the viewing pages
+        defaults:
+          $ref: '#/components/schemas/SettingsDefaults'
+      type: object
+      required:
+      - notify_every_minutes
+      - strict_order
+      - interest
+      - reports
+      - defaults
+      title: SettingsResponse
     SimilarVideoModel:
       properties:
         kind:
@@ -5282,12 +6256,29 @@ components:
       title: SimilarVideoModel
       description: 'One video of a known pair: a copy, a part of this video or a shared piece (player.md,
         3.5).'
+    SiteSecondsModel:
+      properties:
+        site:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Site
+          description: None — files of the collection played in VLC
+        seconds:
+          type: number
+          title: Seconds
+      type: object
+      required:
+      - site
+      - seconds
+      title: SiteSecondsModel
     Sort:
       type: string
       enum:
       - relevance
       - date
       - views
+      - interest
       - likes
       - popularity
       title: Sort
@@ -5733,6 +6724,14 @@ components:
       - published_at
       - duration
       title: VideoInfoModel
+    VideoInsight:
+      type: string
+      enum:
+      - opened_not_watched
+      - watched_not_downloaded
+      - rising
+      - forgotten
+      title: VideoInsight
     VideoReportModel:
       properties:
         id:
@@ -5899,6 +6898,31 @@ components:
       - views
       - replays
       title: WatchMapModel
+    WeekModel:
+      properties:
+        start:
+          type: string
+          format: date
+          title: Start
+          description: The Monday of the week; days begin at 6:00
+        opened:
+          type: integer
+          title: Opened
+          description: Different videos opened
+        watched:
+          type: integer
+          title: Watched
+          description: Different videos watched
+        seconds:
+          type: number
+          title: Seconds
+      type: object
+      required:
+      - start
+      - opened
+      - watched
+      - seconds
+      title: WeekModel
     _Date:
       anyOf:
       - type: string
