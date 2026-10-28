@@ -3,16 +3,17 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { InHeader } from './header-slot';
 import { SAVING_GRACE_MS, SAVING_IDLE, type SavingState, savingBusy, savingReducer } from './saving-guard';
 
-/** What a page does with the guard: wrap every save, draw `indicator` at the top of the page. */
+/** What a page does with the guard: wrap every save, render `indicator` anywhere in the page. */
 export interface SavingGuard {
   /**
    * Runs the save of `key` (a field or a setting), marks it started and settles it when it settles; the
    * error passes through. A new save of the same key replaces its failed one.
    */
   track: <T>(key: string, save: () => Promise<T>) => Promise<T>;
-  /** The spinner, or «Не сохранено» with «Повторить»; null when idle. Render it at the top of the page. */
+  /** The spinner, or «Не сохранено» with «Повторить»; it shows in the common header, wherever it is rendered. */
   indicator: React.ReactNode;
 }
 
@@ -61,7 +62,14 @@ export function useSavingGuard(): SavingGuard {
     }
   }, [state.failed, track]);
 
-  return { track, indicator: <SavingIndicator state={state} onRetry={retry} /> };
+  return {
+    track,
+    indicator: (
+      <InHeader>
+        <SavingIndicator state={state} onRetry={retry} />
+      </InHeader>
+    ),
+  };
 }
 
 function SavingIndicator({ state, onRetry }: { state: SavingState; onRetry: () => void }) {

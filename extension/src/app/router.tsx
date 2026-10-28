@@ -1,4 +1,5 @@
 import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -15,7 +16,7 @@ import { SearchPage } from '@/pages/search';
 import { SettingsPage } from '@/pages/settings';
 import { TrashPage } from '@/pages/trash';
 import { WindowsPage } from '@/pages/windows';
-import { usePageHotkeys } from '@/shared/ui';
+import { HeaderSlot, usePageHotkeys } from '@/shared/ui';
 
 /** Sections of the extension main page, by the address after `#`. */
 const sections: Record<string, { title: string; page: ComponentType; hidden?: boolean }> = {
@@ -41,6 +42,7 @@ export function AppRouter() {
   const Page = sections[section]?.page ?? WindowsPage;
   // The common keys `/`, `Esc` and `?` work on every page; a page with keys of its own handles them first.
   const { help } = usePageHotkeys([]);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
 
   return (
     <>
@@ -61,12 +63,16 @@ export function AppRouter() {
                 <Tab key={name} value={name} label={s.title} component="a" href={`#${name}`} />
               ))}
           </Tabs>
+          {/* The page puts its saving mark here (docs/extension/technologies.md, section 2.6.3). */}
+          <Box ref={setHeaderSlot} sx={{ ml: 'auto' }} />
         </Toolbar>
       </AppBar>
       <Container maxWidth="lg" sx={{ py: 3 }}>
         {/* "Needs your decision" sits on top of every page (docs/extension/queues.md, section 4). */}
         <AttentionBanner onOpen={(name) => (location.hash = name)} />
-        <Page />
+        <HeaderSlot.Provider value={headerSlot}>
+          <Page />
+        </HeaderSlot.Provider>
       </Container>
       {help}
     </>

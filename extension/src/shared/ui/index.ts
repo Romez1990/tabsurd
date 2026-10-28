@@ -2,6 +2,7 @@ export { Favicon, faviconUrl } from './Favicon';
 export { groupColor } from './group-colors';
 export { HotkeyHint } from './HotkeyHint';
 export { HotkeysHelp } from './HotkeysHelp';
+export { HeaderSlot } from './header-slot';
 export { KeepLockButton } from './KeepLockButton';
 export { LIST_ITEM_ATTRIBUTE, ListPanel } from './ListPanel';
 export { usePaging } from './Paging';

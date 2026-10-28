@@ -69,6 +69,7 @@ export function WindowsPage() {
 
   return (
     <Stack spacing={2}>
+      {guard.indicator}
       <Typography color="text.secondary">
         Порядок — как в списке окон на панели задач Windows. Перетащите окна в нужный порядок и нажмите «Применить»:
         окна, порядок которых изменился, пересоздадутся.

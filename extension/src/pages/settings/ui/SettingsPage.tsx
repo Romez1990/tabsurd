@@ -27,9 +27,7 @@ export function SettingsPage() {
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 760 }}>
-      <Stack direction="row" sx={{ justifyContent: 'flex-end', minHeight: 24 }}>
-        {guard.indicator}
-      </Stack>
+      {guard.indicator}
       <Section
         title="Автозакрытие"
         hint="Окно или группа закрываются, если на их вкладки не переходили столько дней работы Chrome. Перед закрытием они сохраняются в «Сохранённые». 0 — не закрывать."
