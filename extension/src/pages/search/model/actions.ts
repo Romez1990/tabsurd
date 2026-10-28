@@ -1,7 +1,9 @@
 import { savedItemPageUrl } from '@/entities/saved';
+import { openInVlc } from '@/entities/watch';
 import { localServiceClient, ServerUnreachableError } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
+import { errorText } from '@/shared/lib';
 import type { Found } from './collect';
 
 /** `shortcut` (with "show"): the path of one of the video's shortcuts to select instead of the video. */
@@ -30,6 +32,12 @@ export async function archiveAction(
 /** What a click or Enter does on a result: plays the archive video, or goes to the tab, the saved page or the address. */
 export async function openFound(found: Found, background: boolean, onMessage: (text: string) => void): Promise<void> {
   if (found.source === 'archive') {
+    // A watched video opens in VLC with the play queue of this search; one never watched is not in the viewing
+    // statistics yet, it opens alone (docs/extension/pages/search.md, section 3).
+    if (found.videoId !== null) {
+      await openInVlc(found.videoId, null, found.queue).catch((e: unknown) => onMessage(errorText(e)));
+      return;
+    }
     const message = await archiveAction(found.fileId, 'open');
     if (message) onMessage(message);
     return;

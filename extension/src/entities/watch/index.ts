@@ -42,4 +42,6 @@ export {
   profileText,
   vlcText,
 } from './model/format';
+export { type MapBar, mapBars } from './model/map-bars';
 export { SympathyControl } from './ui/SympathyControl';
+export { MAP_MIN_SECONDS, WatchMapBar } from './ui/WatchMapBar';

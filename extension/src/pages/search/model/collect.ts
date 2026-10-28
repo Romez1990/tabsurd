@@ -1,6 +1,7 @@
 import { listClosedTabs } from '@/entities/closed-tab';
 import { isLiveTab, listSaved } from '@/entities/saved';
 import { listHistory } from '@/entities/snapshot';
+import type { QueueStart } from '@/entities/watch';
 import { type LocalServiceSchemas, localServiceClient, serviceOrigin } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
@@ -56,13 +57,20 @@ export type Found =
       viewCount: number | null;
       likeCount: number | null;
       popularity: number | null;
+      /** The interest with sympathy for all time; null for a video never watched (search.md, section 3). */
+      interest: number | null;
+      /** The video in the viewing statistics: its watch map and VLC with the play queue. */
+      videoId: number | null;
+      lengthSeconds: number | null;
+      /** Where VLC goes on from this video: the same search, from its place (vlc_tracking.md, section 3). */
+      queue: QueueStart;
       /** The full address of the cover for `<img src>`, signed by the service. */
       thumbnailUrl: string;
       /** The page the video was downloaded from; none for a video not downloaded by the downloader. */
       pageUrl: string | null;
     };
 
-export type Sort = 'relevance' | 'date' | 'views' | 'likes' | 'popularity';
+export type Sort = 'relevance' | 'date' | 'interest' | 'views' | 'likes' | 'popularity';
 export type Direction = 'desc' | 'asc';
 
 /** Sorts by the numbers of a downloaded video; only the archive has them. */
@@ -88,6 +96,7 @@ export async function search(
   sources: readonly Source[],
   sort: Sort,
   direction: Direction,
+  text = '',
 ): Promise<SearchOutcome> {
   const collectors: Partial<Record<Source, (q: Condition) => Promise<Found[]>>> = {
     open: openTabs,
@@ -101,7 +110,7 @@ export async function search(
   const results = local.flat();
   if (sources.includes('archive')) {
     try {
-      const archived = await archive(query, sort, direction);
+      const archived = await archive(query, sort, direction, queuePage(text, sort));
       results.push(...archived.found);
       archiveTotal = archived.total;
     } catch (error) {
@@ -115,6 +124,7 @@ export async function search(
 /** The number a sort looks at; null for a row that has none (a tab, a video without numbers). */
 function numberOf(found: Found, sort: Sort): number | null {
   if (found.source !== 'archive') return null;
+  if (sort === 'interest') return found.interest;
   return sort === 'views' ? found.viewCount : sort === 'likes' ? found.likeCount : found.popularity;
 }
 
@@ -122,7 +132,7 @@ function numberOf(found: Found, sort: Sort): number | null {
 export function comparator(sort: Sort, direction: Direction): (a: Found, b: Found) => number {
   const sign = direction === 'asc' ? -1 : 1;
   const byRelevance = (a: Found, b: Found) => b.rank - a.rank || b.date - a.date;
-  if (NUMBER_SORTS.includes(sort)) {
+  if (sort === 'interest' || NUMBER_SORTS.includes(sort)) {
     return (a, b) => {
       const x = numberOf(a, sort);
       const y = numberOf(b, sort);
@@ -211,21 +221,28 @@ async function snapshotTabs(query: Condition): Promise<Found[]> {
   return [...byUrl.values()];
 }
 
-async function archive(query: Condition, sort: Sort, direction: Direction): Promise<{ found: Found[]; total: number }> {
+async function archive(
+  query: Condition,
+  sort: Sort,
+  direction: Direction,
+  page: string,
+): Promise<{ found: Found[]; total: number }> {
   const { localServicePort, localServiceKey } = await getSettings();
   const client = localServiceClient(localServicePort, localServiceKey);
   const origin = serviceOrigin(localServicePort);
+  // The play queue asks the service the same search with a moved offset (vlc_tracking.md, section 3).
+  const request = {
+    op: 'search' as const,
+    query: query as LocalServiceSchemas['SearchRequest']['query'],
+    sort,
+    direction,
+    page_size: ARCHIVE_PAGE,
+  };
   const found: Found[] = [];
   let total = 0;
-  for (let page = 0; page * ARCHIVE_PAGE < ARCHIVE_LIMIT; page++) {
+  for (let number = 0; number * ARCHIVE_PAGE < ARCHIVE_LIMIT; number++) {
     const { data, error } = await client.POST('/api/files/search', {
-      body: {
-        query: query as LocalServiceSchemas['SearchRequest']['query'],
-        sort,
-        direction,
-        page,
-        page_size: ARCHIVE_PAGE,
-      },
+      body: { query: request.query, sort, direction, page: number, page_size: ARCHIVE_PAGE },
     });
     if (!data) throw new Error(`Архив не ответил: ${JSON.stringify(error)}`);
     total = data.total;
@@ -234,7 +251,8 @@ async function archive(query: Condition, sort: Sort, direction: Direction): Prom
       found.push({
         source: 'archive',
         key: `archive:${video.id}`,
-        title: name,
+        // The name without the moment labels (tidy-reel/docs/hot_moments.md, section 1).
+        title: video.title,
         path: video.path,
         date: Math.floor(video.modified_at_ns / 1e6),
         rank: relevance(query, { name }),
@@ -243,6 +261,10 @@ async function archive(query: Condition, sort: Sort, direction: Direction): Prom
         viewCount: video.view_count ?? null,
         likeCount: video.like_count ?? null,
         popularity: video.popularity ?? null,
+        interest: video.interest ?? null,
+        videoId: video.video_id ?? null,
+        lengthSeconds: video.length_seconds ?? null,
+        queue: { page, request, offset: found.length },
         thumbnailUrl: `${origin}${video.thumbnail_url}`,
         pageUrl: video.page_url ?? null,
       });
@@ -250,6 +272,21 @@ async function archive(query: Condition, sort: Sort, direction: Direction): Prom
     if (found.length >= total) break;
   }
   return { found, total };
+}
+
+const SORT_NAMES: Record<Sort, string> = {
+  relevance: 'по совпадению',
+  date: 'по дате',
+  interest: 'по интересу',
+  views: 'по просмотрам',
+  likes: 'по лайкам',
+  popularity: 'по популярности',
+};
+
+/** Where the play queue is from, as the player shows it: "Поиск: «Training», по интересу". */
+export function queuePage(text: string, sort: Sort): string {
+  const query = text.trim();
+  return query ? `Поиск: «${query}», ${SORT_NAMES[sort]}` : `Поиск: всё, ${SORT_NAMES[sort]}`;
 }
 
 /** File name from an archive path. */

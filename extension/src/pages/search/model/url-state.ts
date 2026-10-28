@@ -22,7 +22,7 @@ export const EMPTY_STATE: SearchState = {
   page: 1,
 };
 
-const SORTS: readonly Sort[] = ['relevance', 'date', ...NUMBER_SORTS];
+const SORTS: readonly Sort[] = ['relevance', 'date', 'interest', ...NUMBER_SORTS];
 
 export function readState(search: string): SearchState {
   const params = new URLSearchParams(search);

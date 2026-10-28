@@ -103,7 +103,7 @@ export function SearchPage() {
     setDisabled(mentionedSources(condition).filter((s) => !active.includes(s)));
     setBusy(true);
     try {
-      const outcome = await search(condition, active, state.sort, state.direction);
+      const outcome = await search(condition, active, state.sort, state.direction, state.query);
       if (turn !== generation.current) return;
       setResults(outcome.results);
       setRan(state);
@@ -293,6 +293,7 @@ export function SearchPage() {
         >
           <ToggleButton value="relevance">По совпадению</ToggleButton>
           <ToggleButton value="date">По дате</ToggleButton>
+          <ToggleButton value="interest">По интересу</ToggleButton>
           {archiveOn &&
             NUMBER_SORTS.map((value) => (
               <ToggleButton key={value} value={value}>
