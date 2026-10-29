@@ -1213,7 +1213,8 @@ export interface paths {
         put?: never;
         /**
          * Restore Trashed Moment
-         * @description The label goes back into the name of the file the content has merged into (hot_moments.md, section 3)
+         * @description The label goes back into the names of the file the content has merged into and its censored versions
+         *     (hot_moments.md, sections 2.1 and 3)
          */
         post: operations["restore_trashed_moment"];
         delete?: never;
@@ -2001,6 +2002,16 @@ export interface components {
              */
             start: boolean;
         };
+        /** FamilyVersionModel */
+        FamilyVersionModel: {
+            /**
+             * Path
+             * @description From the archive root
+             */
+            path: string;
+            /** Moments */
+            moments: components["schemas"]["MomentModel"][];
+        };
         /** FileCheckModel */
         FileCheckModel: {
             /** Path */
@@ -2560,6 +2571,27 @@ export interface components {
              * @description After a removal: what "Undo" restores
              */
             trash_id?: number | null;
+            /**
+             * Warnings
+             * @description The censored versions that did not change
+             */
+            warnings: components["schemas"]["MomentsWarningModel"][];
+        };
+        /**
+         * MomentsWarningModel
+         * @description A censored version that did not change with the open file (hot_moments.md, section 2.1).
+         */
+        MomentsWarningModel: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "moments_differ" | "pair_name_taken";
+            /**
+             * Versions
+             * @description moments_differ — every version, the open file first; pair_name_taken — the pair
+             */
+            versions: components["schemas"]["FamilyVersionModel"][];
         };
         /** MoveRequest */
         MoveRequest: {
@@ -3064,6 +3096,11 @@ export interface components {
              * @description ... not opened for this many days
              */
             forgotten_days: number;
+        };
+        /** RestoreMomentResponse */
+        RestoreMomentResponse: {
+            /** Warnings */
+            warnings: components["schemas"]["MomentsWarningModel"][];
         };
         /**
          * ReuploadModel
@@ -8286,11 +8323,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RestoreMomentResponse"];
+                };
             };
             /** @description Wrong key */
             401: {

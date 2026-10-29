@@ -2457,8 +2457,10 @@ paths:
       tags:
       - trash
       summary: Restore Trashed Moment
-      description: The label goes back into the name of the file the content has merged into (hot_moments.md,
-        section 3)
+      description: 'The label goes back into the names of the file the content has merged into and its
+        censored versions
+
+        (hot_moments.md, sections 2.1 and 3)'
       operationId: restore_trashed_moment
       security:
       - HTTPBearer: []
@@ -2470,8 +2472,12 @@ paths:
           type: integer
           title: Trash Id
       responses:
-        '204':
+        '200':
           description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreMomentResponse'
         '401':
           description: Wrong key
         '403':
@@ -4380,6 +4386,22 @@ components:
       - url
       - folder
       title: EnqueueRequest
+    FamilyVersionModel:
+      properties:
+        path:
+          type: string
+          title: Path
+          description: From the archive root
+        moments:
+          items:
+            $ref: '#/components/schemas/MomentModel'
+          type: array
+          title: Moments
+      type: object
+      required:
+      - path
+      - moments
+      title: FamilyVersionModel
     FileCheckModel:
       properties:
         path:
@@ -5216,13 +5238,41 @@ components:
           - type: 'null'
           title: Trash Id
           description: 'After a removal: what "Undo" restores'
+        warnings:
+          items:
+            $ref: '#/components/schemas/MomentsWarningModel'
+          type: array
+          title: Warnings
+          description: The censored versions that did not change
       type: object
       required:
       - title
       - moments
+      - warnings
       title: MomentsResponse
       description: 'The video after the change: the title without labels and the moments (hot_moments.md,
         sections 1-2).'
+    MomentsWarningModel:
+      properties:
+        code:
+          type: string
+          enum:
+          - moments_differ
+          - pair_name_taken
+          title: Code
+        versions:
+          items:
+            $ref: '#/components/schemas/FamilyVersionModel'
+          type: array
+          title: Versions
+          description: moments_differ — every version, the open file first; pair_name_taken — the pair
+      type: object
+      required:
+      - code
+      - versions
+      title: MomentsWarningModel
+      description: A censored version that did not change with the open file (hot_moments.md, section
+        2.1).
     MoveRequest:
       properties:
         after:
@@ -5934,6 +5984,17 @@ components:
       - forgotten_days
       title: ReportThresholdsModel
       description: Thresholds of the reports of the viewing pages (watch_stats.md, section 5.5).
+    RestoreMomentResponse:
+      properties:
+        warnings:
+          items:
+            $ref: '#/components/schemas/MomentsWarningModel'
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - warnings
+      title: RestoreMomentResponse
     ReuploadModel:
       properties:
         site:
