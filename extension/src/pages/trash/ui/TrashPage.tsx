@@ -118,7 +118,10 @@ async function restoreEntry(entry: TrashEntry): Promise<void> {
   if (entry.kind === 'group') return restoreTrashedGroup(entry.queue, entry.id);
   if (entry.kind === 'subscription') return restoreTrashedSubscription(entry.id);
   // A moment whose file is gone stays in the trash with «Файл не найден» (docs/extension/pages/trash.md).
-  if (entry.kind === 'moment') return restoreTrashedMoment(entry.id);
+  if (entry.kind === 'moment') {
+    await restoreTrashedMoment(entry.id);
+    return;
+  }
   const item = await getSaved(entry.id);
   if (item) await addSaved(restoreSavedTab(item, entry.index));
 }

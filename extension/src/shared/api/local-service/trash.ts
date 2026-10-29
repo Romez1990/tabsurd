@@ -1,3 +1,4 @@
+import type { LocalServiceSchemas } from './client';
 import { connectedClient, serviceErrorText } from './connected';
 import type { QueueName } from './queue-actions';
 
@@ -26,12 +27,16 @@ function done(result: { error?: unknown; response: Response }): void {
   if (!result.response.ok) throw new Error(serviceErrorText(result.response.status, result.error));
 }
 
-/** A deleted best moment: the label goes back into the file name; no file — «Файл не найден» (trash.md). */
-export async function restoreTrashedMoment(id: number): Promise<void> {
+/**
+ * A deleted best moment: the label goes back into the file name; no file — «Файл не найден» (trash.md). The answer is
+ * the censored versions that did not change with it (tidy-reel/docs/hot_moments.md, section 2.1).
+ */
+export async function restoreTrashedMoment(id: number): Promise<LocalServiceSchemas['MomentsWarningModel'][]> {
   const c = await client();
   const result = await c.POST('/api/trash/moments/{trash_id}/restore', { params: { path: { trash_id: id } } });
   // Both are 404: the entry left the trash, or the file of the moment is gone and the entry stays.
   if (result.response.status === 404)
     throw new Error(serviceErrorText(404, result.error) === 'not in the trash' ? 'Уже не в корзине' : 'Файл не найден');
   done(result);
+  return result.data?.warnings ?? [];
 }

@@ -12,6 +12,8 @@ export type VideoDetail = S['VideoDetailModel'];
 export type NowPlaying = S['NowPlayingSnapshot'];
 export type Moment = S['MomentModel'];
 export type MomentsChange = S['MomentsResponse'];
+/** A censored version that did not change with the open file (tidy-reel/docs/hot_moments.md, section 2.1). */
+export type MomentsWarning = S['MomentsWarningModel'];
 export type FrameInfo = S['ThumbnailFrameInfo'];
 
 export async function videoCard(videoId: number): Promise<VideoCard> {

@@ -21,6 +21,7 @@ import {
   likeVideo,
   loopPlayer,
   type Moment,
+  type MomentsWarning,
   makeMainReupload,
   playFile,
   removeMoment,
@@ -56,6 +57,7 @@ export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: (
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  const [warnings, setWarnings] = useState<MomentsWarning[]>([]);
   const [dialog, setDialog] = useState<'frame' | 'merge' | null>(null);
   const { videoId } = playing;
   const reload = useCallback(() => {
@@ -131,10 +133,13 @@ export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: (
                   void removeMoment(fileId, moment.seconds)
                     .then((change) => {
                       reload();
+                      setWarnings(change.warnings);
                       const trashId = change.trash_id;
                       setNotice({
                         text: `Момент ${moment.label} в корзине`,
-                        ...(trashId == null ? {} : { undo: () => run(() => restoreTrashedMoment(trashId)) }),
+                        ...(trashId == null
+                          ? {}
+                          : { undo: () => run(() => restoreTrashedMoment(trashId).then(setWarnings)) }),
                       });
                     })
                     .catch((e: unknown) => setError(errorText(e)));
@@ -149,6 +154,7 @@ export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: (
                     void addMoment(fileId, playing.position)
                       .then((change) => {
                         reload();
+                        setWarnings(change.warnings);
                         // Closer than 2 s to a recorded one: nothing is added, the one there is lit.
                         if (change.existing != null) setHovered(change.existing);
                       })
@@ -159,6 +165,7 @@ export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: (
                 </Button>
               </Box>
             )}
+            <MomentWarnings warnings={warnings} onClose={() => setWarnings([])} />
           </Section>
         )}
 
@@ -436,5 +443,30 @@ function QueueSection({
         </Button>
       )}
     </Stack>
+  );
+}
+
+/** Why the censored versions did not change with this file (docs/extension/pages/player.md, section 3.2). */
+function MomentWarnings({ warnings, onClose }: { warnings: MomentsWarning[]; onClose: () => void }) {
+  if (warnings.length === 0) return null;
+  return (
+    <Alert severity="warning" onClose={onClose}>
+      {warnings.map((warning) => (
+        <Box key={`${warning.code}:${warning.versions[0]?.path}`}>
+          <Typography variant="body2">
+            {warning.code === 'moments_differ'
+              ? 'Метки в версиях не совпадают, изменён только этот файл'
+              : 'Не удалось переименовать версию: имя занято'}
+          </Typography>
+          {warning.versions.map((version) => (
+            <Typography key={version.path} variant="body2" color="text.secondary">
+              {displayPath(version.path)}
+              {warning.code === 'moments_differ' &&
+                ` — ${version.moments.map((moment) => moment.label).join(', ') || 'без меток'}`}
+            </Typography>
+          ))}
+        </Box>
+      ))}
+    </Alert>
   );
 }
