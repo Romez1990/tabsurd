@@ -3053,36 +3053,20 @@ paths:
           description: VLC does not answer
       security:
       - HTTPBearer: []
-  /api/watch/player/ending:
+  /api/watch/player/changed:
     post:
       tags:
       - watch
-      summary: Player Ending
-      description: 'The video plays out: the next one of the queue, else of the folder, goes to the playlist
-        of VLC.
-
-
-        Prime Time calls it a second before the end; nothing next, or VLC silent — nothing is added.'
-      operationId: player_ending
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-      security:
-      - HTTPBearer: []
-  /api/watch/player/foreign:
-    post:
-      tags:
-      - watch
-      summary: Player Foreign
+      summary: Player Changed
       description: 'The playlist item of VLC changed; Prime Time calls it. A file the service did not
         open or add drops
 
-        the queue and starts the chain of its folder.'
-      operationId: player_foreign
+        the queue and starts the chain of its folder; the last item of the playlist gets the next video
+        after it.
+
+
+        Nothing next, or VLC silent — nothing is added.'
+      operationId: player_changed
       responses:
         '204':
           description: Successful Response

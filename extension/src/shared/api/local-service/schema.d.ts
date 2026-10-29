@@ -1397,7 +1397,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/watch/player/ending": {
+    "/api/watch/player/changed": {
         parameters: {
             query?: never;
             header?: never;
@@ -1407,33 +1407,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Player Ending
-         * @description The video plays out: the next one of the queue, else of the folder, goes to the playlist of VLC.
-         *
-         *     Prime Time calls it a second before the end; nothing next, or VLC silent — nothing is added.
-         */
-        post: operations["player_ending"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/watch/player/foreign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Player Foreign
+         * Player Changed
          * @description The playlist item of VLC changed; Prime Time calls it. A file the service did not open or add drops
-         *     the queue and starts the chain of its folder.
+         *     the queue and starts the chain of its folder; the last item of the playlist gets the next video after it.
+         *
+         *     Nothing next, or VLC silent — nothing is added.
          */
-        post: operations["player_foreign"];
+        post: operations["player_changed"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8875,39 +8855,7 @@ export interface operations {
             };
         };
     };
-    player_ending: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    player_foreign: {
+    player_changed: {
         parameters: {
             query?: never;
             header?: never;
