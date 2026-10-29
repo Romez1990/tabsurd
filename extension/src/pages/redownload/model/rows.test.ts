@@ -6,7 +6,7 @@ function file(path: string, urls: [string, boolean][] = [], notInFiles = false):
   return {
     path,
     not_in_files: notInFiles,
-    reuploads: urls.map(([url, main]) => ({ site: 'Youtube', video_id: url, url, main })),
+    reuploads: urls.map(([url, main]) => ({ site: 'YouTube', video_id: url, url, main })),
   };
 }
 

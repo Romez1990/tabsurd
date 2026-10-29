@@ -327,7 +327,7 @@ function AllVideos({ filter, onMessage }: Props) {
 function SiteField({ value, onChange }: { value: string; onChange: (site: string) => void }) {
   return (
     <ToggleButtonGroup size="small" exclusive value={value} onChange={(_, next) => onChange(next ?? '')}>
-      {['Youtube', 'PornHub', 'TikTok', 'Redgifs', 'SpankBang'].map((site) => (
+      {['YouTube', 'PornHub', 'TikTok', 'Redgifs', 'SpankBang'].map((site) => (
         <ToggleButton key={site} value={site}>
           {site}
         </ToggleButton>
