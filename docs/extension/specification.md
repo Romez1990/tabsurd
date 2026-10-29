@@ -76,7 +76,7 @@
 | Скачивание, очередь, подписки | `pages/downloads.md` | с Tidy Reel |
 | Видео и статистика | `pages/videos.md` | с Tidy Reel |
 | Плеер (на всех страницах) | `pages/player.md` | с Tidy Reel |
-| Перекачка | `pages/downloads.md`, раздел 3 | с Tidy Reel |
+| Перескачивание (форма на странице «Очередь скачивания») | `pages/downloads.md`, раздел 3 | с Tidy Reel |
 
 ---
 
