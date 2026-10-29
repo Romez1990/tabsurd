@@ -19,7 +19,9 @@ import {
 } from '@/entities/watch';
 import { requestDownloadForm } from '@/features/download-banner';
 import { openPageAt } from '@/features/watch-tracking';
+import { serviceOrigin } from '@/shared/api';
 import { browser } from '@/shared/browser';
+import { useSettings } from '@/shared/config';
 import { displayPath, errorText, formatCount } from '@/shared/lib';
 import { Thumbnail } from '@/shared/ui';
 
@@ -42,6 +44,11 @@ export function VideoRow({
   onChanged: () => void;
 }) {
   const fileId = video.file_id;
+  const settings = useSettings();
+  // The preview of a file is a signed address of the service without the host; og:image is a full one.
+  const thumbnail = video.thumbnail_url?.startsWith('/')
+    ? settings && `${serviceOrigin(settings.localServicePort)}${video.thumbnail_url}`
+    : video.thumbnail_url;
   const report = (e: unknown) => onMessage(errorText(e));
   const open = (background: boolean) => {
     if (fileId !== null) void playFile(fileId, null, queue).catch(report);
@@ -67,7 +74,7 @@ export function VideoRow({
         onAuxClick={(e) => e.button === 1 && open(true)}
         sx={{ alignItems: 'center', cursor: 'pointer' }}
       >
-        <Thumbnail url={video.thumbnail_url} />
+        <Thumbnail url={thumbnail} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap title={video.title ?? ''}>
             {video.title || video.url || displayPath(video.path ?? '')}
