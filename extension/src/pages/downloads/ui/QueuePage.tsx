@@ -60,6 +60,7 @@ import {
   useRowSelection,
   useUndo,
 } from '@/shared/ui';
+import { RedownloadForm } from '@/widgets/redownload-form';
 import { duplicateLine } from '../model/duplicate';
 import { COMPRESSED, videoView } from '../model/video-view';
 
@@ -137,6 +138,7 @@ export function QueuePage() {
   const { hint, help } = usePageHotkeys(hotkeys);
 
   /** Counter click: the page with the next such video under the current filters, wrapping around; the filter does not change. */
+  const [redownload, setRedownload] = useState(false);
   const jump = (kind: CounterKind) =>
     run(async () => {
       const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters);
@@ -157,6 +159,17 @@ export function QueuePage() {
       {/* While the service is down the last snapshot stays, dimmed (docs/extension/queues.md, section 6). */}
       <ServiceDown online={online}>
         <Stack spacing={1}>
+          {/* Redownload of a folder: its form over the queue (docs/extension/pages/downloads.md, section 3). */}
+          <Box>
+            <Button
+              size="small"
+              variant={redownload ? 'contained' : 'outlined'}
+              onClick={() => setRedownload((on) => !on)}
+            >
+              Перескачать папку…
+            </Button>
+          </Box>
+          {redownload && <RedownloadForm onDone={() => setRedownload(false)} />}
           {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
           {queue && (
             <QueuePanel
@@ -269,7 +282,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap>
                 {/* The videos of a redownload replace archive files (docs/extension/pages/downloads.md, section 3). */}
-                {group.kind === 'redownload' && <Chip size="small" label="Перекачка" sx={{ mr: 1 }} />}
+                {group.kind === 'redownload' && <Chip size="small" label="Перескачивание" sx={{ mr: 1 }} />}
                 {group.title}
                 {group.continued && ' (продолжение)'}
               </Typography>

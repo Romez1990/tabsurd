@@ -12,7 +12,6 @@ import { DownloadsPage } from '@/pages/downloads';
 import { DuplicatesPage } from '@/pages/duplicates';
 import { RecompressPage } from '@/pages/recompress';
 import { RecoveryPage } from '@/pages/recovery';
-import { RedownloadPage } from '@/pages/redownload';
 import { SavedPage } from '@/pages/saved';
 import { SearchPage } from '@/pages/search';
 import { SettingsPage } from '@/pages/settings';
@@ -33,7 +32,6 @@ const sections: Record<string, { title: string; page: ComponentType; hidden?: bo
   windows: { title: 'Окна', page: WindowsPage },
   recovery: { title: 'Восстановление', page: RecoveryPage },
   trash: { title: 'Корзина', page: TrashPage },
-  redownload: { title: 'Перекачка', page: RedownloadPage, hidden: true },
   settings: { title: 'Настройки', page: SettingsPage },
 };
 const DEFAULT_SECTION = 'windows';

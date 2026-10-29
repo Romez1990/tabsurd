@@ -360,25 +360,32 @@ export async function checkSubscriptionsNow(id?: number): Promise<void> {
   done(await (await client()).POST('/api/subscriptions/check', { body: { id: id ?? null } }));
 }
 
-/** One file of a redownload request (tidy-reel/docs/downloader.md, section 10). */
+/** One checked file of the redownload (tidy-reel/docs/downloader.md, section 10). */
 export type RedownloadFile = S['RedownloadFileModel'];
+export type ModelChannel = S['ModelChannelModel'];
+export type ChannelsMatch = S['MatchModel'];
+export type MatchCandidate = S['CandidateModel'];
 
-/** The files of the request the Explorer item «Redownload» made, with their reuploads. */
-export async function redownloadFiles(requestId: number): Promise<RedownloadFile[]> {
-  return unwrap(
-    await (await client()).GET('/api/redownload/requests/{request_id}', {
-      params: { path: { request_id: requestId } },
-    }),
-  ).files;
+/** The files checked in the tree, with their reuploads and quality. */
+export async function redownloadFiles(paths: string[]): Promise<RedownloadFile[]> {
+  return unwrap(await (await client()).POST('/api/redownload/files', { body: { paths } })).files;
 }
 
-/** Puts the request into the queue as one group on pause with one preset; the cookies of every site go along. */
-export async function startRedownload(
-  requestId: number,
-  items: { path: string; url: string }[],
-  preset: RunPreset,
-): Promise<void> {
+/** The channels of the models of the files: the .url links in the model folders. */
+export async function redownloadChannels(paths: string[]): Promise<ModelChannel[]> {
+  return unwrap(await (await client()).POST('/api/redownload/channels', { body: { paths } })).channels;
+}
+
+/** The files without a link looked for on the checked channels by the title; the cookies of every channel go along. */
+export async function matchOnChannels(channels: string[], paths: string[]): Promise<ChannelsMatch> {
+  const cookies: Record<string, Cookie[]> = {};
+  for (const url of channels) cookies[url] = await siteCookies(url);
+  return unwrap(await (await client()).POST('/api/redownload/match', { body: { channels, paths, cookies } }));
+}
+
+/** Puts the files into the queue as one group on pause with one preset; the cookies of every site go along. */
+export async function startRedownload(items: { path: string; url: string }[], preset: RunPreset): Promise<void> {
   const cookies: Record<string, Cookie[]> = {};
   for (const { url } of items) cookies[url] = await siteCookies(url);
-  done(await (await client()).POST('/api/redownload', { body: { request_id: requestId, items, cookies, ...preset } }));
+  done(await (await client()).POST('/api/redownload', { body: { items, cookies, ...preset } }));
 }

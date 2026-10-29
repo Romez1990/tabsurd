@@ -26,7 +26,6 @@ export type ServiceMessage =
   | S['SubscriptionDownloadedMessage']
   | S['PrimeTimeMessage']
   | S['NowPlayingMessage']
-  | S['RedownloadRequestedMessage']
   | S['PingMessage']
   | S['ErrorMessage'];
 

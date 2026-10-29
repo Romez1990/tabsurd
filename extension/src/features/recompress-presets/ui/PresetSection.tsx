@@ -16,7 +16,7 @@ const NONE = '';
 
 /**
  * The compression preset of a run, folded into one line (docs/extension/queues.md, section 1): the same in the
- * download form, the subscription, «Перекачка» and a compression job. `bySite` — the empty choice is the preset of the
+ * download form, the subscription, «Перескачивание» and a compression job. `bySite` — the empty choice is the preset of the
  * site of each video (downloads); otherwise it is «По умолчанию» (compression). `url` names the site, if known.
  */
 export function PresetSection({

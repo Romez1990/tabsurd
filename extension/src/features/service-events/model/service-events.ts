@@ -68,11 +68,6 @@ async function onServiceMessage(message: ServiceMessage): Promise<void> {
     );
   else if ('subscription_found' in message) await notifyFound(message.subscription_found);
   else if ('subscription_downloaded' in message) await notifyDownloaded(message.subscription_downloaded);
-  // The Explorer item «Redownload» gave files: their page opens (docs/extension/pages/downloads.md, section 3).
-  else if ('redownload_requested' in message)
-    await browser.tabs.create({
-      url: `${browser.runtime.getURL('/app.html')}#redownload?request=${message.redownload_requested.id}`,
-    });
 }
 
 async function notifyFound(event: { subscription_id: number; title: string; count: number }): Promise<void> {
