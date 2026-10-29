@@ -25,9 +25,11 @@ export type FileCheck = S['FileCheckModel'];
 
 export type { GroupAction, ItemAction };
 
-/** What happens to each file of the folder, and per-file warnings, before the job is created. */
-export async function checkJob(folder: string, preset: RunPreset): Promise<JobCheck> {
-  return unwrap(await (await client()).POST('/api/recompress/check', { body: { folder, ...preset } }));
+/** What happens to each file of the folder, and per-file warnings, before the job is created; `files` — only those. */
+export async function checkJob(folder: string, preset: RunPreset, files?: string[]): Promise<JobCheck> {
+  return unwrap(
+    await (await client()).POST('/api/recompress/check', { body: { folder, ...preset, files: files ?? null } }),
+  );
 }
 
 function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
@@ -45,9 +47,12 @@ export async function createJob(
   folder: string,
   preset: RunPreset,
   confirmed: string[],
+  files: string[],
   { start, pauseNew }: { start: boolean; pauseNew: boolean },
 ): Promise<Job> {
-  const job = unwrap(await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, start } }));
+  const job = unwrap(
+    await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, files, start } }),
+  );
   // A working queue goes on; only the new job waits (docs/extension/queues.md, section 2).
   if (pauseNew) await queueGroupAction('recompress', job.id, 'pause');
   return job;

@@ -9,9 +9,7 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import LinearProgress from '@mui/material/LinearProgress';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -60,6 +58,7 @@ import {
   pauseQueue,
   readMessage,
 } from '@/entities/recompress';
+import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
 import { PresetSection, presetName, usePresets } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset, serviceOrigin, useQueueWindow } from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
@@ -164,6 +163,12 @@ export function RecompressPage() {
 }
 
 /** New job: folder, preset with edits in the common field order, file check, "Start the queue". */
+/** Files the database does not know cannot go into a job (docs/extension/queues.md, section 1.1). */
+const indexedOnly: ReasonOf = (file) => (file.in_files ? null : 'Файла нет в базе: нужна индексация');
+
+/** How long after the last edit of the preset the folder is checked again. */
+const CHECK_DELAY_MS = 600;
+
 function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
   const [folder, setFolder] = useState('');
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
@@ -171,10 +176,30 @@ function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [start, setStart] = useState(true);
   const [busy, setBusy] = useState(false);
-  // Any edit makes the previous check invalid.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the values are triggers, the effect does not read them.
-  useEffect(() => setCheck(null), [folder, preset]);
+  const files = useFolderTree(folder, indexedOnly);
+  const runOf = useRef(run);
+  runOf.current = run;
+  // The folder is checked when it is chosen and again when the preset changes (docs/extension/pages/recompress.md).
+  useEffect(() => {
+    setCheck(null);
+    if (!folder) return;
+    let current = true;
+    const timer = setTimeout(
+      () =>
+        runOf.current(async () => {
+          const found = await checkJob(folder, preset);
+          if (current) setCheck(found);
+        }),
+      CHECK_DELAY_MS,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [folder, preset]);
 
+  const byPath = new Map((check?.files ?? []).map((file) => [file.path, file]));
+  const chosen = [...files.checked].filter((path) => byPath.has(path));
   const busyRun = (action: () => Promise<void>) =>
     run(async () => {
       setBusy(true);
@@ -193,58 +218,71 @@ function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
       <AccordionDetails>
         <Stack spacing={2}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <TextField
-              size="small"
-              label="Папка архива"
-              value={folder}
-              onChange={(e) => setFolder(e.target.value)}
-              sx={{ flex: 1 }}
-            />
+            <Typography noWrap sx={{ flex: 1 }} color={folder ? 'text.primary' : 'text.secondary'}>
+              {folder ? displayPath(folder) : 'Папка не выбрана'}
+            </Typography>
             <Button
               size="small"
               onClick={() =>
-                run(async () => setFolder((await pickFolder('Папка для сжатия', folder || undefined)) ?? folder))
+                run(async () => {
+                  const picked = await pickFolder('Папка для сжатия', folder || undefined);
+                  if (picked) {
+                    setFolder(picked);
+                    setConfirmed(new Set());
+                  }
+                })
               }
             >
               Выбрать папку…
             </Button>
           </Stack>
+          {files.error && <Alert severity="error">{files.error}</Alert>}
+          {(files.loading || (folder && !check)) && <LinearProgress />}
+          {files.tree &&
+            (files.tree.files.length + files.tree.folders.length === 0 ? (
+              <Typography color="text.secondary">В папке нет видео</Typography>
+            ) : (
+              <FolderTree
+                tree={files.tree}
+                checked={files.checked}
+                onChange={files.setChecked}
+                reasonOf={indexedOnly}
+                extra={(file) => {
+                  const planned = byPath.get(file.path);
+                  return planned ? (
+                    <FileNotes
+                      file={planned}
+                      confirmed={confirmed.has(file.path)}
+                      onConfirm={(on) =>
+                        setConfirmed((s) => {
+                          const next = new Set(s);
+                          if (on) next.add(file.path);
+                          else next.delete(file.path);
+                          return next;
+                        })
+                      }
+                    />
+                  ) : null;
+                }}
+              />
+            ))}
           <PresetSection value={preset} onChange={setPreset} bySite={false} />
-          {busy && <LinearProgress />}
-          {check && (
-            <CheckList
-              check={check}
-              confirmed={confirmed}
-              onConfirm={(path, on) =>
-                setConfirmed((s) => {
-                  const next = new Set(s);
-                  if (on) next.add(path);
-                  else next.delete(path);
-                  return next;
-                })
-              }
-            />
-          )}
+          {check && <Summary files={chosen.map((path) => byPath.get(path) as FileCheck)} />}
           <CreateFooter start={start} onStart={setStart} state={state}>
             <Button
-              variant="outlined"
-              disabled={!folder || busy}
-              onClick={() =>
-                busyRun(async () => {
-                  setConfirmed(new Set());
-                  setCheck(await checkJob(folder, preset));
-                })
-              }
-            >
-              Проверить файлы
-            </Button>
-            <Button
               variant="contained"
-              disabled={!check || busy}
+              disabled={!check || busy || chosen.length === 0}
               onClick={() =>
                 busyRun(async () => {
-                  await createJob(folder, preset, [...confirmed], startPlan(start, state));
-                  setCheck(null);
+                  await createJob(
+                    folder,
+                    preset,
+                    [...confirmed].filter((path) => files.checked.has(path)),
+                    chosen,
+                    startPlan(start, state),
+                  );
+                  setFolder('');
+                  setConfirmed(new Set());
                 })
               }
             >
@@ -257,53 +295,44 @@ function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
   );
 }
 
-/** All decisions before the start (recompress.md, section 6.2): warnings in one list, confirmation per file. */
-function CheckList({
-  check,
+/** How many checked files go into the job, how long and how much they free (recompress.md, section 2.12.1). */
+function Summary({ files }: { files: FileCheck[] }) {
+  const seconds = files.reduce((sum, file) => sum + file.seconds, 0);
+  const frees = files.reduce((sum, file) => sum + file.frees, 0);
+  return (
+    <Typography variant="body2">
+      Файлов: {files.length} · {formatDuration(seconds)} · ≈ освободится {formatSize(frees)}
+    </Typography>
+  );
+}
+
+/** What the job does with the file and its warnings, with the confirmation (recompress.md, section 6.2). */
+function FileNotes({
+  file,
   confirmed,
   onConfirm,
 }: {
-  check: JobCheck;
-  confirmed: Set<string>;
-  onConfirm: (path: string, on: boolean) => void;
+  file: FileCheck;
+  confirmed: boolean;
+  onConfirm: (on: boolean) => void;
 }) {
-  const noted = check.files.filter((f: FileCheck) => f.notices.length > 0);
   return (
-    <Stack spacing={1}>
-      <Typography variant="body2">
-        Файлов: {check.files.length}
-        {check.not_indexed > 0 && `, не в базе: ${check.not_indexed} (нужна индексация)`} ·{' '}
-        {formatDuration(check.seconds)} · ≈ освободится {formatSize(check.frees)}
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0 }}>
+      <Typography variant="body2" color="text.secondary">
+        {ACTIONS[file.action] ?? file.action}
       </Typography>
-      {noted.map((file) => (
-        <Paper key={file.path} variant="outlined" sx={{ px: 1.5, py: 0.5 }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            {file.needs_confirmation && (
-              <Tooltip title="Без подтверждения файл не тронут">
-                <Checkbox
-                  size="small"
-                  checked={confirmed.has(file.path)}
-                  onChange={(_, on) => onConfirm(file.path, on)}
-                />
-              </Tooltip>
-            )}
-            <Typography variant="body2" noWrap title={displayPath(file.path)} sx={{ flex: 1, minWidth: 0 }}>
-              {fileName(file.path)} — {ACTIONS[file.action] ?? file.action}
-            </Typography>
-          </Stack>
-          {file.notices.map((n) => (
-            <Stack
-              key={n.text}
-              direction="row"
-              spacing={1}
-              sx={{ alignItems: 'center', pl: file.needs_confirmation ? 5 : 0 }}
-            >
-              <NoticeIcon kind={n.kind} />
-              <Typography variant="body2">{n.text}</Typography>
-            </Stack>
-          ))}
-        </Paper>
+      {file.notices.map((n) => (
+        <Tooltip key={n.text} title={n.text}>
+          <Box sx={{ display: 'flex' }}>
+            <NoticeIcon kind={n.kind} />
+          </Box>
+        </Tooltip>
       ))}
+      {file.needs_confirmation && (
+        <Tooltip title="Без подтверждения файл не тронут">
+          <Checkbox size="small" checked={confirmed} onChange={(_, on) => onConfirm(on)} />
+        </Tooltip>
+      )}
     </Stack>
   );
 }
