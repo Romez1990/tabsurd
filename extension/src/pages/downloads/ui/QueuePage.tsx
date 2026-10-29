@@ -374,21 +374,24 @@ function VideoItem({
 
 /** Buttons of a duplicate or part message (tidy-reel/docs/downloader.md, section 5.1). */
 function MessageActions({ message, download, run }: { message: QueueMessage; download: DownloadItem; run: Run }) {
-  const archive = (action: 'play' | 'show') => run(() => messageAction(message.id, action));
+  const archive = (action: 'play' | 'show', startSeconds: number | null = null) =>
+    run(() => messageAction(message.id, action, startSeconds));
+  const data = message.data;
   if (message.code === 'duplicate_found') {
     // The better copy by quality is highlighted, nothing is applied by itself (downloads.md, section 1).
-    const better = message.data?.better;
+    const duplicate = data && 'path' in data ? data : null;
+    const better = duplicate?.better;
     return (
       <>
-        {message.data && (
+        {duplicate && (
           <Typography
             variant="body2"
             color="text.secondary"
             noWrap
-            title={duplicateLine(message.data)}
+            title={duplicateLine(duplicate)}
             sx={{ minWidth: 0 }}
           >
-            {duplicateLine(message.data)}
+            {duplicateLine(duplicate)}
           </Typography>
         )}
         <Button
@@ -428,10 +431,12 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
       </>
     );
   }
-  if (message.code === 'part_of' || message.code === 'shared_piece')
+  if (message.code === 'part_of' || message.code === 'shared_piece') {
+    // The second of the match comes in the data, not parsed from the detail (tidy-reel/docs/codes.md, section 6).
+    const startSeconds = data && 'start_seconds' in data ? data.start_seconds : null;
     return (
       <>
-        <Button size="small" onClick={() => archive('play')}>
+        <Button size="small" disabled={startSeconds === null} onClick={() => archive('play', startSeconds)}>
           Воспроизвести с этого места
         </Button>
         <Button size="small" onClick={() => archive('show')}>
@@ -442,5 +447,6 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
         </Button>
       </>
     );
+  }
   return null;
 }
