@@ -236,12 +236,14 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/files/{file_id}/open:
+  /api/files/{file_id}/play:
     post:
       tags:
       - files
-      summary: Open Video
-      operationId: open_video
+      summary: Play Video
+      description: Open the video from a second; with `queue` the play queue starts (vlc_tracking.md,
+        sections 3 and 3.1).
+      operationId: play_video
       security:
       - HTTPBearer: []
       parameters:
@@ -251,6 +253,14 @@ paths:
         schema:
           type: integer
           title: File Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/PlayRequest'
+              - type: 'null'
+              title: Body
       responses:
         '204':
           description: Successful Response
@@ -260,6 +270,8 @@ paths:
           description: Not the connected extension
         '404':
           description: 'The file was moved: indexing is needed'
+        '503':
+          description: VLC is not found
         '422':
           description: Validation Error
           content:
@@ -817,6 +829,8 @@ paths:
           description: Wrong key
         '403':
           description: Not the connected extension
+        '404':
+          description: No such preset
         '422':
           description: Wrong folder or preset edit
       security:
@@ -876,6 +890,8 @@ paths:
           description: Wrong key
         '403':
           description: Not the connected extension
+        '404':
+          description: No such preset
         '422':
           description: Wrong folder, filter or preset edit
       security:
@@ -990,12 +1006,12 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/downloads/items/{download_id}/open:
+  /api/downloads/items/{download_id}/play:
     post:
       tags:
       - downloads
-      summary: Open Download
-      operationId: open_download
+      summary: Play Download
+      operationId: play_download
       security:
       - HTTPBearer: []
       parameters:
@@ -1022,12 +1038,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/items/{download_id}/original/open:
+  /api/downloads/items/{download_id}/original/play:
     post:
       tags:
       - downloads
-      summary: Open Original
-      operationId: open_original
+      summary: Play Original
+      operationId: play_original
       security:
       - HTTPBearer: []
       parameters:
@@ -1126,13 +1142,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/messages/{message_id}/open:
+  /api/downloads/messages/{message_id}/play:
     post:
       tags:
       - downloads
-      summary: Open Message Video
-      description: '"Open" the archive video of a duplicate message.'
-      operationId: open_message_video
+      summary: Play Message Video
+      description: Play the archive video of a duplicate message; from the second of a part or a shared
+        piece, if given.
+      operationId: play_message_video
       security:
       - HTTPBearer: []
       parameters:
@@ -1142,6 +1159,14 @@ paths:
         schema:
           type: integer
           title: Message Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/PlayMessageRequest'
+              - type: 'null'
+              title: Body
       responses:
         '204':
           description: Successful Response
@@ -1182,39 +1207,6 @@ paths:
           description: Not the connected extension
         '404':
           description: No such message with an archive video, or the video is gone
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/messages/{message_id}/play:
-    post:
-      tags:
-      - downloads
-      summary: Play Message Video
-      description: '"Play from here": VLC from the timecode of a part or a shared piece.'
-      operationId: play_message_video
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: message_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Message Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such message with an archive video, or the video is gone
-        '503':
-          description: VLC is not found
         '422':
           description: Validation Error
           content:
@@ -1620,6 +1612,8 @@ paths:
           description: Wrong key
         '403':
           description: Not the connected extension
+        '404':
+          description: No such preset
         '422':
           description: Validation Error
           content:
@@ -1651,6 +1645,8 @@ paths:
           description: Wrong key
         '403':
           description: Not the connected extension
+        '404':
+          description: No such preset
         '422':
           description: Validation Error
           content:
@@ -3011,43 +3007,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/watch/videos/{video_id}/open-in-vlc:
-    post:
-      tags:
-      - watch
-      summary: Open In Vlc
-      description: Open the file of the video in VLC from a second; with `queue` the play queue starts.
-      operationId: open_in_vlc
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: video_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Video Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OpenInPlayerRequest'
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such video or its file is not in the collection
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /api/watch/player/next:
     post:
       tags:
@@ -4068,6 +4027,13 @@ components:
             from_end: false
             music_only: false
             keep_no_music: false
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — the preset of the site of each video (recompress.md,
+            3)
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -4378,6 +4344,13 @@ components:
           - type: string
           - type: 'null'
           title: Title
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — the preset of the site of each video (recompress.md,
+            3)
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -4668,6 +4641,16 @@ components:
         paused:
           type: boolean
           title: Paused
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — the preset of the site of each video
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
         downloads:
           items:
             $ref: '#/components/schemas/DownloadModel'
@@ -4679,6 +4662,8 @@ components:
       - title
       - kind
       - paused
+      - preset_id
+      - preset_edits
       - downloads
       title: GroupModel
     GroupReportModel:
@@ -4710,6 +4695,18 @@ components:
           - type: string
           - type: 'null'
           title: Novelty
+        channel_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Channel Id
+          description: The channel of a channel group, for the sympathy; None — other groups
+        channel_sympathy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Channel Sympathy
+          description: The current sympathy to that channel; None — not set
       type: object
       required:
       - kind
@@ -4720,6 +4717,8 @@ components:
       - videos_watched
       - new_share
       - novelty
+      - channel_id
+      - channel_sympathy
       title: GroupReportModel
     HTTPValidationError:
       properties:
@@ -4810,10 +4809,13 @@ components:
         folder:
           type: string
           title: Folder
-        preset:
-          type: string
-          title: Preset
-        edits:
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: None — «По умолчанию»
+        preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
@@ -4872,8 +4874,8 @@ components:
       required:
       - id
       - folder
-      - preset
-      - edits
+      - preset_id
+      - preset_edits
       - mode
       - state
       - total
@@ -4895,10 +4897,13 @@ components:
           minLength: 3
           title: Folder
           description: Full path of the folder
-        preset:
-          type: string
-          title: Preset
-        edits:
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — «По умолчанию» (recompress.md, 3)
+        preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
@@ -4922,7 +4927,6 @@ components:
       type: object
       required:
       - folder
-      - preset
       title: JobRequest
     Kind:
       type: string
@@ -4949,6 +4953,12 @@ components:
           - type: 'null'
           title: Downloaded
           description: Where the file is now; none — not downloaded
+        file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: File Id
+          description: The number of that file, for «Открыть»
         queued:
           anyOf:
           - type: string
@@ -5400,21 +5410,6 @@ components:
       required:
       - accepted
       title: ObservationsResponse
-    OpenInPlayerRequest:
-      properties:
-        start_seconds:
-          anyOf:
-          - type: number
-            minimum: 0.0
-          - type: 'null'
-          title: Start Seconds
-        queue:
-          anyOf:
-          - $ref: '#/components/schemas/QueueStart'
-          - type: 'null'
-          description: 'Where the list is from: the play queue starts; without it the old one resets'
-      type: object
-      title: OpenInPlayerRequest
     OrNode:
       properties:
         op:
@@ -5471,6 +5466,32 @@ components:
       required:
       - title
       title: PickRequest
+    PlayMessageRequest:
+      properties:
+        start_seconds:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Start Seconds
+          description: 'The second to open from: the timecode of the match'
+      type: object
+      title: PlayMessageRequest
+    PlayRequest:
+      properties:
+        start_seconds:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Start Seconds
+        queue:
+          anyOf:
+          - $ref: '#/components/schemas/QueueStart'
+          - type: 'null'
+          description: 'Where the list is from: the play queue starts; without it the old one resets'
+      type: object
+      title: PlayRequest
     PlayerLoopRequest:
       properties:
         loop:
@@ -5805,6 +5826,13 @@ components:
           title: Cookies
           description: By the address of the video
           default: {}
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — the preset of the site of each video (recompress.md,
+            3)
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -6367,6 +6395,13 @@ components:
             from_end: false
             music_only: false
             keep_no_music: false
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — the preset of the site of each video (recompress.md,
+            3)
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -6417,6 +6452,12 @@ components:
           title: Title
         filters:
           $ref: '#/components/schemas/Filters'
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — the preset of the site of each video
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -6444,6 +6485,7 @@ components:
       - channel_url
       - title
       - filters
+      - preset_id
       - preset_edits
       - folder
       - paused
@@ -6524,6 +6566,13 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Filters'
           - type: 'null'
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — the preset of the site of each video (recompress.md,
+            3)
         preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
@@ -6540,6 +6589,7 @@ components:
           title: Paused
       type: object
       title: UpdateRequest
+      description: 'What changes; the preset is the pair preset_id and preset_edits: sent — both are replaced.'
     ValidationError:
       properties:
         loc:
@@ -6768,6 +6818,12 @@ components:
           - type: 'null'
           title: Path
           description: A present file of the video in the collection
+        file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: File Id
+          description: The number of that file, for «Открыть»; None — no file
         sympathy:
           anyOf:
           - type: number
@@ -6778,7 +6834,8 @@ components:
           - type: string
           - type: 'null'
           title: Thumbnail Url
-          description: The preview on the page of the video (og:image), if the extension sent it
+          description: The signed preview of the file in the archive (section 7.2.1); without a file —
+            the preview on the page of the video (og:image), if the extension sent it
         channel:
           anyOf:
           - $ref: '#/components/schemas/ChannelModel'
@@ -6789,6 +6846,12 @@ components:
           type: string
           format: date-time
           title: Last Viewed
+        downloaded_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Downloaded At
+          description: When the file was downloaded; None — not downloaded by the service
       type: object
       required:
       - id
@@ -6798,11 +6861,13 @@ components:
       - title
       - content_id
       - path
+      - file_id
       - sympathy
       - thumbnail_url
       - channel
       - score
       - last_viewed
+      - downloaded_at
       title: VideoReportModel
     VideoSort:
       type: string
@@ -6814,6 +6879,7 @@ components:
       - last_viewed
       - played
       - opens
+      - downloaded
       title: VideoSort
     WatchListing:
       properties:
@@ -6934,10 +7000,13 @@ components:
           minLength: 3
           title: Folder
           description: Full path of the folder
-        preset:
-          type: string
-          title: Preset
-        edits:
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — «По умолчанию» (recompress.md, 3)
+        preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
@@ -6950,7 +7019,6 @@ components:
       type: object
       required:
       - folder
-      - preset
       title: CheckRequest
     local_service__routes__recompress__CheckResponse:
       properties:
@@ -7453,6 +7521,10 @@ components:
         path:
           title: Path
           type: string
+        title:
+          description: The name of the file without the marks of the best moments (hot_moments.md, 1)
+          title: Title
+          type: string
         state:
           description: queued, paused, running, done, error or cancelled
           title: State
@@ -7520,6 +7592,7 @@ components:
       required:
       - id
       - path
+      - title
       - state
       - outcome
       - size_before
@@ -7537,10 +7610,13 @@ components:
         folder:
           title: Folder
           type: string
-        preset:
-          title: Preset
-          type: string
-        edits:
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: None — «По умолчанию»
+          title: Preset Id
+        preset_edits:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
@@ -7607,8 +7683,8 @@ components:
       required:
       - id
       - folder
-      - preset
-      - edits
+      - preset_id
+      - preset_edits
       - mode
       - state
       - total

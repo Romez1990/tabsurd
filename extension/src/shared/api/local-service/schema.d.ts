@@ -93,7 +93,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/files/{file_id}/open": {
+    "/api/files/{file_id}/play": {
         parameters: {
             query?: never;
             header?: never;
@@ -102,8 +102,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open Video */
-        post: operations["open_video"];
+        /**
+         * Play Video
+         * @description Open the video from a second; with `queue` the play queue starts (vlc_tracking.md, sections 3 and 3.1).
+         */
+        post: operations["play_video"];
         delete?: never;
         options?: never;
         head?: never;
@@ -473,7 +476,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/items/{download_id}/open": {
+    "/api/downloads/items/{download_id}/play": {
         parameters: {
             query?: never;
             header?: never;
@@ -482,15 +485,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open Download */
-        post: operations["open_download"];
+        /** Play Download */
+        post: operations["play_download"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/items/{download_id}/original/open": {
+    "/api/downloads/items/{download_id}/original/play": {
         parameters: {
             query?: never;
             header?: never;
@@ -499,8 +502,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open Original */
-        post: operations["open_original"];
+        /** Play Original */
+        post: operations["play_original"];
         delete?: never;
         options?: never;
         head?: never;
@@ -547,7 +550,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/messages/{message_id}/open": {
+    "/api/downloads/messages/{message_id}/play": {
         parameters: {
             query?: never;
             header?: never;
@@ -557,10 +560,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Open Message Video
-         * @description "Open" the archive video of a duplicate message.
+         * Play Message Video
+         * @description Play the archive video of a duplicate message; from the second of a part or a shared piece, if given.
          */
-        post: operations["open_message_video"];
+        post: operations["play_message_video"];
         delete?: never;
         options?: never;
         head?: never;
@@ -581,26 +584,6 @@ export interface paths {
          * @description "Show in folder" the archive video of a duplicate message.
          */
         post: operations["show_message_video"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/downloads/messages/{message_id}/play": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Play Message Video
-         * @description "Play from here": VLC from the timecode of a part or a shared piece.
-         */
-        post: operations["play_message_video"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1373,26 +1356,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/watch/videos/{video_id}/open-in-vlc": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Open In Vlc
-         * @description Open the file of the video in VLC from a second; with `queue` the play queue starts.
-         */
-        post: operations["open_in_vlc"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/watch/player/next": {
         parameters: {
             query?: never;
@@ -1803,6 +1766,11 @@ export interface components {
              *     }
              */
             filters: components["schemas"]["Filters"];
+            /**
+             * Preset Id
+             * @description The chosen preset; none — the preset of the site of each video (recompress.md, 3)
+             */
+            preset_id?: number | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Keep Original
@@ -2002,6 +1970,11 @@ export interface components {
             folder: string;
             /** Title */
             title?: string | null;
+            /**
+             * Preset Id
+             * @description The chosen preset; none — the preset of the site of each video (recompress.md, 3)
+             */
+            preset_id?: number | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Music Only
@@ -2225,6 +2198,12 @@ export interface components {
             kind: string;
             /** Paused */
             paused: boolean;
+            /**
+             * Preset Id
+             * @description The chosen preset; none — the preset of the site of each video
+             */
+            preset_id: number | null;
+            preset_edits: components["schemas"]["PresetFields"] | null;
             /** Downloads */
             downloads: components["schemas"]["DownloadModel"][];
         };
@@ -2245,6 +2224,16 @@ export interface components {
             new_share: number | null;
             /** Novelty */
             novelty: string | null;
+            /**
+             * Channel Id
+             * @description The channel of a channel group, for the sympathy; None — other groups
+             */
+            channel_id: number | null;
+            /**
+             * Channel Sympathy
+             * @description The current sympathy to that channel; None — not set
+             */
+            channel_sympathy: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2318,9 +2307,12 @@ export interface components {
             id: number;
             /** Folder */
             folder: string;
-            /** Preset */
-            preset: string;
-            edits: components["schemas"]["PresetFields"] | null;
+            /**
+             * Preset Id
+             * @description None — «По умолчанию»
+             */
+            preset_id: number | null;
+            preset_edits: components["schemas"]["PresetFields"] | null;
             /** Mode */
             mode: string | null;
             /** State */
@@ -2355,9 +2347,12 @@ export interface components {
              * @description Full path of the folder
              */
             folder: string;
-            /** Preset */
-            preset: string;
-            edits?: components["schemas"]["PresetFields"] | null;
+            /**
+             * Preset Id
+             * @description The chosen preset; none — «По умолчанию» (recompress.md, 3)
+             */
+            preset_id?: number | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Mode
              * @description Normalization mode
@@ -2392,6 +2387,11 @@ export interface components {
              * @description Where the file is now; none — not downloaded
              */
             downloaded: string | null;
+            /**
+             * File Id
+             * @description The number of that file, for «Открыть»
+             */
+            file_id?: number | null;
             /**
              * Queued
              * @description Not downloaded yet, but in the queue: its folder; none — not queued
@@ -2680,13 +2680,6 @@ export interface components {
                 [key: string]: number;
             };
         };
-        /** OpenInPlayerRequest */
-        OpenInPlayerRequest: {
-            /** Start Seconds */
-            start_seconds?: number | null;
-            /** @description Where the list is from: the play queue starts; without it the old one resets */
-            queue?: components["schemas"]["QueueStart"] | null;
-        };
         /** OrNode */
         OrNode: {
             /**
@@ -2724,6 +2717,21 @@ export interface components {
              * @description Open the dialog at this folder
              */
             initial?: string | null;
+        };
+        /** PlayMessageRequest */
+        PlayMessageRequest: {
+            /**
+             * Start Seconds
+             * @description The second to open from: the timecode of the match
+             */
+            start_seconds?: number | null;
+        };
+        /** PlayRequest */
+        PlayRequest: {
+            /** Start Seconds */
+            start_seconds?: number | null;
+            /** @description Where the list is from: the play queue starts; without it the old one resets */
+            queue?: components["schemas"]["QueueStart"] | null;
         };
         /** PlayerLoopRequest */
         PlayerLoopRequest: {
@@ -2967,6 +2975,11 @@ export interface components {
             cookies: {
                 [key: string]: components["schemas"]["Cookie"][];
             };
+            /**
+             * Preset Id
+             * @description The chosen preset; none — the preset of the site of each video (recompress.md, 3)
+             */
+            preset_id?: number | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
         };
         /**
@@ -3342,6 +3355,11 @@ export interface components {
              *     }
              */
             filters: components["schemas"]["Filters"];
+            /**
+             * Preset Id
+             * @description The chosen preset; none — the preset of the site of each video (recompress.md, 3)
+             */
+            preset_id?: number | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * Only New
@@ -3372,6 +3390,11 @@ export interface components {
             /** Title */
             title: string;
             filters: components["schemas"]["Filters"];
+            /**
+             * Preset Id
+             * @description The chosen preset; none — the preset of the site of each video
+             */
+            preset_id: number | null;
             preset_edits: components["schemas"]["PresetFields"] | null;
             /** Folder */
             folder: string;
@@ -3434,9 +3457,17 @@ export interface components {
              */
             index: number;
         };
-        /** UpdateRequest */
+        /**
+         * UpdateRequest
+         * @description What changes; the preset is the pair preset_id and preset_edits: sent — both are replaced.
+         */
         UpdateRequest: {
             filters?: components["schemas"]["Filters"] | null;
+            /**
+             * Preset Id
+             * @description The chosen preset; none — the preset of the site of each video (recompress.md, 3)
+             */
+            preset_id?: number | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /** Folder */
             folder?: string | null;
@@ -3565,11 +3596,16 @@ export interface components {
              * @description A present file of the video in the collection
              */
             path: string | null;
+            /**
+             * File Id
+             * @description The number of that file, for «Открыть»; None — no file
+             */
+            file_id: number | null;
             /** Sympathy */
             sympathy: number | null;
             /**
              * Thumbnail Url
-             * @description The preview on the page of the video (og:image), if the extension sent it
+             * @description The signed preview of the file in the archive (section 7.2.1); without a file — the preview on the page of the video (og:image), if the extension sent it
              */
             thumbnail_url: string | null;
             channel: components["schemas"]["ChannelModel"] | null;
@@ -3579,12 +3615,17 @@ export interface components {
              * Format: date-time
              */
             last_viewed: string;
+            /**
+             * Downloaded At
+             * @description When the file was downloaded; None — not downloaded by the service
+             */
+            downloaded_at: string | null;
         };
         /**
          * VideoSort
          * @enum {string}
          */
-        VideoSort: "engagement" | "attraction" | "auto" | "interest" | "last_viewed" | "played" | "opens";
+        VideoSort: "engagement" | "attraction" | "auto" | "interest" | "last_viewed" | "played" | "opens" | "downloaded";
         /**
          * WatchListing
          * @description The videos of the viewing statistics (section 7.8) whose listing the video came from.
@@ -3660,9 +3701,12 @@ export interface components {
              * @description Full path of the folder
              */
             folder: string;
-            /** Preset */
-            preset: string;
-            edits?: components["schemas"]["PresetFields"] | null;
+            /**
+             * Preset Id
+             * @description The chosen preset; none — «По умолчанию» (recompress.md, 3)
+             */
+            preset_id?: number | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
              * File
              * @description Full path of one file instead of the folder: «Сжать» from the player (7.8)
@@ -3998,6 +4042,11 @@ export interface components {
             /** Path */
             path: string;
             /**
+             * Title
+             * @description The name of the file without the marks of the best moments (hot_moments.md, 1)
+             */
+            title: string;
+            /**
              * State
              * @description queued, paused, running, done, error or cancelled
              */
@@ -4055,9 +4104,12 @@ export interface components {
             id: number;
             /** Folder */
             folder: string;
-            /** Preset */
-            preset: string;
-            edits: components["schemas"]["PresetFields"] | null;
+            /**
+             * Preset Id
+             * @description None — «По умолчанию»
+             */
+            preset_id: number | null;
+            preset_edits: components["schemas"]["PresetFields"] | null;
             /** Mode */
             mode: string | null;
             /** State */
@@ -4914,7 +4966,7 @@ export interface operations {
             };
         };
     };
-    open_video: {
+    play_video: {
         parameters: {
             query?: never;
             header?: never;
@@ -4923,7 +4975,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlayRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -4961,6 +5017,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description VLC is not found */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5813,6 +5876,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No such preset */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Wrong folder or preset edit */
             422: {
                 headers: {
@@ -5905,6 +5975,13 @@ export interface operations {
             };
             /** @description Not the connected extension */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such preset */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6066,7 +6143,7 @@ export interface operations {
             };
         };
     };
-    open_download: {
+    play_download: {
         parameters: {
             query?: never;
             header?: never;
@@ -6123,7 +6200,7 @@ export interface operations {
             };
         };
     };
-    open_original: {
+    play_original: {
         parameters: {
             query?: never;
             header?: never;
@@ -6298,7 +6375,7 @@ export interface operations {
             };
         };
     };
-    open_message_video: {
+    play_message_video: {
         parameters: {
             query?: never;
             header?: never;
@@ -6307,7 +6384,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlayMessageRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -6395,63 +6476,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
-            };
-        };
-    };
-    play_message_video: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                message_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such message with an archive video, or the video is gone */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description VLC is not found */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -7067,6 +7091,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description No such preset */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -7109,6 +7140,13 @@ export interface operations {
             };
             /** @description Not the connected extension */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such preset */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8652,60 +8690,6 @@ export interface operations {
                 content?: never;
             };
             /** @description No such video or no map: a short video */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    open_in_vlc: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                video_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OpenInPlayerRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such video or its file is not in the collection */
             404: {
                 headers: {
                     [name: string]: unknown;
