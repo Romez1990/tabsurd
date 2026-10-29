@@ -27,6 +27,7 @@ export {
   type ServiceMessage,
   type ServiceTopics,
 } from './local-service/realtime';
+export { NO_RUN_PRESET, type RunPreset } from './local-service/run-preset';
 export {
   restoreTrashedGroup,
   restoreTrashedMoment,

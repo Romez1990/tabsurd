@@ -9,6 +9,7 @@ import {
   type QueueAfter,
   queueGroupAction,
   queueItemAction,
+  type RunPreset,
   serviceErrorText,
   setQueuePause,
 } from '@/shared/api';
@@ -139,14 +140,14 @@ export async function enqueueVideo(
   url: string,
   folder: string,
   title: string | null,
-  presetEdits: Record<string, unknown> | null,
+  preset: RunPreset,
   options: EnqueueOptions,
 ): Promise<Group> {
   const body = {
     url,
     folder,
     title,
-    preset_edits: presetEdits,
+    ...preset,
     cookies: await siteCookies(url),
     music_only: options.musicOnly ?? false,
     keep_no_music: options.keepNoMusic ?? false,
@@ -166,14 +167,14 @@ export async function enqueueChannel(
   url: string,
   folder: string,
   filters: Filters,
-  presetEdits: Record<string, unknown> | null,
+  preset: RunPreset,
   options: EnqueueOptions,
 ): Promise<Group> {
   const body = {
     url,
     folder,
     filters,
-    preset_edits: presetEdits,
+    ...preset,
     cookies: await siteCookies(url),
     keep_original: options.keepOriginal,
     start: options.start,
@@ -185,14 +186,14 @@ export async function subscribe(
   url: string,
   folder: string,
   filters: Filters,
-  presetEdits: Record<string, unknown> | null,
+  preset: RunPreset,
   onlyNew: boolean,
 ): Promise<Subscription> {
   const body = {
     channel_url: url,
     folder,
     filters,
-    preset_edits: presetEdits,
+    ...preset,
     only_new: onlyNew,
     cookies: await siteCookies(url),
   };
@@ -371,9 +372,13 @@ export async function redownloadFiles(requestId: number): Promise<RedownloadFile
   ).files;
 }
 
-/** Puts the request into the queue as one group on pause; the cookies of every site go along. */
-export async function startRedownload(requestId: number, items: { path: string; url: string }[]): Promise<void> {
+/** Puts the request into the queue as one group on pause with one preset; the cookies of every site go along. */
+export async function startRedownload(
+  requestId: number,
+  items: { path: string; url: string }[],
+  preset: RunPreset,
+): Promise<void> {
   const cookies: Record<string, Cookie[]> = {};
   for (const { url } of items) cookies[url] = await siteCookies(url);
-  done(await (await client()).POST('/api/redownload', { body: { request_id: requestId, items, cookies } }));
+  done(await (await client()).POST('/api/redownload', { body: { request_id: requestId, items, cookies, ...preset } }));
 }

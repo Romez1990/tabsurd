@@ -8,6 +8,7 @@ import {
   type QueueAfter,
   queueGroupAction,
   queueItemAction,
+  type RunPreset,
   serviceErrorText,
   setQueuePause,
 } from '@/shared/api';
@@ -25,12 +26,8 @@ export type FileCheck = S['FileCheckModel'];
 export type { GroupAction, ItemAction };
 
 /** What happens to each file of the folder, and per-file warnings, before the job is created. */
-export async function checkJob(
-  folder: string,
-  preset: string,
-  edits: Record<string, unknown> | null,
-): Promise<JobCheck> {
-  return unwrap(await (await client()).POST('/api/recompress/check', { body: { folder, preset, edits } }));
+export async function checkJob(folder: string, preset: RunPreset): Promise<JobCheck> {
+  return unwrap(await (await client()).POST('/api/recompress/check', { body: { folder, ...preset } }));
 }
 
 function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
@@ -46,14 +43,11 @@ async function client() {
 
 export async function createJob(
   folder: string,
-  preset: string,
-  edits: Record<string, unknown> | null,
+  preset: RunPreset,
   confirmed: string[],
   { start, pauseNew }: { start: boolean; pauseNew: boolean },
 ): Promise<Job> {
-  const job = unwrap(
-    await (await client()).POST('/api/recompress', { body: { folder, preset, edits, confirmed, start } }),
-  );
+  const job = unwrap(await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, start } }));
   // A working queue goes on; only the new job waits (docs/extension/queues.md, section 2).
   if (pauseNew) await queueGroupAction('recompress', job.id, 'pause');
   return job;

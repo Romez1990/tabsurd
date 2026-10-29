@@ -9,7 +9,6 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import LinearProgress from '@mui/material/LinearProgress';
-import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -61,14 +60,8 @@ import {
   pauseQueue,
   readMessage,
 } from '@/entities/recompress';
-import {
-  listPresets,
-  mergedFields,
-  type Preset,
-  type PresetFields,
-  PresetFieldsEditor,
-} from '@/features/recompress-presets';
-import { serviceOrigin, useQueueWindow } from '@/shared/api';
+import { PresetSection, presetName, usePresets } from '@/features/recompress-presets';
+import { NO_RUN_PRESET, type RunPreset, serviceOrigin, useQueueWindow } from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
 import { DragHandle, type DragHandleProps, ServiceDown, SortableItem, SortableList } from '@/shared/ui';
@@ -97,6 +90,7 @@ export function RecompressPage() {
   const { target, setTarget } = useScrollTarget(jobs.flatMap((job) => job.items.map((f) => f.id)));
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
   const { view, cardSize } = slice.prefs;
+  const presets = usePresets();
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
@@ -149,6 +143,7 @@ export function RecompressPage() {
                   {(handle) => (
                     <JobItem
                       job={job}
+                      preset={presetName(presets, job.preset_id)}
                       origin={origin}
                       target={target}
                       moving={moving}
@@ -171,32 +166,14 @@ export function RecompressPage() {
 /** New job: folder, preset with edits in the common field order, file check, "Start the queue". */
 function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
   const [folder, setFolder] = useState('');
-  const [presets, setPresets] = useState<Preset[]>([]);
-  const [preset, setPreset] = useState('');
-  const [edits, setEdits] = useState<PresetFields>({});
+  const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
   const [check, setCheck] = useState<JobCheck | null>(null);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [start, setStart] = useState(true);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    void listPresets()
-      .then((r) => {
-        setPresets(r.presets);
-        setPreset(r.presets.find((p) => p.is_default)?.name ?? r.presets[0]?.name ?? '');
-      })
-      .catch((e: unknown) => {
-        console.error(e);
-        setPresets([]);
-      });
-  }, []);
   // Any edit makes the previous check invalid.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the values are triggers, the effect does not read them.
-  useEffect(() => setCheck(null), [folder, preset, edits]);
-
-  const defaults = presets.find((p) => p.is_default);
-  const chosen = presets.find((p) => p.name === preset);
-  const base = mergedFields(defaults?.fields ?? {}, chosen?.fields);
-  const presetEdits = Object.keys(edits).length ? edits : null;
+  useEffect(() => setCheck(null), [folder, preset]);
 
   const busyRun = (action: () => Promise<void>) =>
     run(async () => {
@@ -231,29 +208,8 @@ function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
             >
               Выбрать папку…
             </Button>
-            <TextField
-              select
-              size="small"
-              label="Пресет"
-              value={preset}
-              onChange={(e) => setPreset(e.target.value)}
-              sx={{ minWidth: 200 }}
-            >
-              {presets.map((p) => (
-                <MenuItem key={p.id} value={p.name}>
-                  {p.name}
-                </MenuItem>
-              ))}
-            </TextField>
           </Stack>
-          {presets.length > 0 && (
-            <PresetFieldsEditor
-              fields={edits}
-              base={base}
-              baseCaption={`как в пресете «${preset}»`}
-              onChange={setEdits}
-            />
-          )}
+          <PresetSection value={preset} onChange={setPreset} bySite={false} />
           {busy && <LinearProgress />}
           {check && (
             <CheckList
@@ -272,11 +228,11 @@ function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
           <CreateFooter start={start} onStart={setStart} state={state}>
             <Button
               variant="outlined"
-              disabled={!folder || !preset || busy}
+              disabled={!folder || busy}
               onClick={() =>
                 busyRun(async () => {
                   setConfirmed(new Set());
-                  setCheck(await checkJob(folder, preset, presetEdits));
+                  setCheck(await checkJob(folder, preset));
                 })
               }
             >
@@ -287,7 +243,7 @@ function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
               disabled={!check || busy}
               onClick={() =>
                 busyRun(async () => {
-                  await createJob(folder, preset, presetEdits, [...confirmed], startPlan(start, state));
+                  await createJob(folder, preset, [...confirmed], startPlan(start, state));
                   setCheck(null);
                 })
               }
@@ -363,6 +319,8 @@ function NoticeIcon({ kind }: { kind: string }) {
 
 interface JobItemProps {
   job: JobGroup;
+  /** The name of the preset of the job. */
+  preset: string;
   origin: string;
   target: number | null;
   moving: QueueMoving;
@@ -371,7 +329,7 @@ interface JobItemProps {
   cardSize: number;
 }
 
-function JobItem({ job, origin, target, moving, handle, view, cardSize }: JobItemProps) {
+function JobItem({ job, preset, origin, target, moving, handle, view, cardSize }: JobItemProps) {
   const { run, canMove, hold } = moving;
   const files = job.items;
   const fileIds = files.map((f) => f.id);
@@ -404,7 +362,7 @@ function JobItem({ job, origin, target, moving, handle, view, cardSize }: JobIte
                 {job.continued && ' (продолжение)'}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                «{job.preset}» · сделано {job.done} из {job.total ?? '…'} · освобождено {formatSize(job.saved_bytes)}
+                «{preset}» · сделано {job.done} из {job.total ?? '…'} · освобождено {formatSize(job.saved_bytes)}
                 {live && ` · ${remainingText(job.remaining, 'file')}`}
               </Typography>
               {job.error && (

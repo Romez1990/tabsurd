@@ -20,13 +20,12 @@ import {
   unsubscribe,
   updateSubscription,
 } from '@/entities/download';
-import type { PresetFields } from '@/features/recompress-presets';
-import { useServiceTopic } from '@/shared/api';
+import { PresetSection } from '@/features/recompress-presets';
+import { type RunPreset, useServiceTopic } from '@/shared/api';
 import { errorText } from '@/shared/lib';
 import type { FormResult } from '../model/result';
 import { ChannelTarget } from './ChannelTarget';
 import { FiltersForm } from './FiltersForm';
-import { PresetSection } from './PresetSection';
 
 /**
  * The form in the "edit a subscription" mode (docs/extension/pages/downloads.md, section 0.1): no site is asked, the
@@ -78,7 +77,10 @@ function EditFields({
   onClose: () => void;
 }) {
   const [filters, setFilters] = useState<Filters>(subscription.filters);
-  const [edits, setEdits] = useState<PresetFields>(subscription.preset_edits ?? {});
+  const [preset, setPreset] = useState<RunPreset>({
+    preset_id: subscription.preset_id,
+    preset_edits: subscription.preset_edits,
+  });
   const [folder, setFolder] = useState<string | null>(subscription.folder);
   const [linkTo, setLinkTo] = useState<string | null>(null);
   const [paused, setPaused] = useState(subscription.paused);
@@ -98,7 +100,7 @@ function EditFields({
       if (linkTo) await linkModel(linkTo, subscription.channel_url);
       await updateSubscription(subscription.id, {
         filters,
-        preset_edits: edits,
+        ...preset,
         folder,
         paused,
       });
@@ -157,7 +159,7 @@ function EditFields({
           onChange={onTarget}
         />
         <FiltersForm filters={filters} onChange={setFilters} />
-        <PresetSection url={subscription.channel_url} edits={edits} onChange={setEdits} />
+        <PresetSection value={preset} onChange={setPreset} bySite url={subscription.channel_url} />
         <FormControlLabel
           control={<Checkbox size="small" checked={paused} onChange={(_, value) => setPaused(value)} />}
           label="Пауза: канал не проверяется"

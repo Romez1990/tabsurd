@@ -11,6 +11,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import { qualityText, redownloadFiles, startRedownload } from '@/entities/download';
+import { PresetSection } from '@/features/recompress-presets';
+import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
 import { initialRows, type RedownloadRow, readyItems } from '../model/rows';
 
@@ -24,6 +26,7 @@ export function RedownloadPage() {
   const [rows, setRows] = useState<RedownloadRow[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
   useEffect(() => {
     if (!requestId) return;
     void redownloadFiles(requestId)
@@ -41,7 +44,7 @@ export function RedownloadPage() {
     if (!items) return;
     setBusy(true);
     try {
-      await startRedownload(requestId, items);
+      await startRedownload(requestId, items, preset);
       location.hash = 'downloads';
     } catch (e) {
       setError(errorText(e));
@@ -61,12 +64,13 @@ export function RedownloadPage() {
           onRemove={() => setRows(rows.filter((_, at) => at !== index))}
         />
       ))}
+      <PresetSection value={preset} onChange={setPreset} bySite />
       <Box>
         <Button variant="contained" disabled={!items || busy} onClick={() => void enqueue()}>
           В очередь
         </Button>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Группа встанет на паузе: скачивание запускается в очереди. Сжатие — по пресету сайта.
+          Группа встанет на паузе: скачивание запускается в очереди.
         </Typography>
       </Box>
     </Stack>

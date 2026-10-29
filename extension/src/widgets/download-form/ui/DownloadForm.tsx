@@ -28,14 +28,14 @@ import {
   subscribe,
 } from '@/entities/download';
 import { CreateFooter, startPlan, useQueueState } from '@/entities/queue';
-import type { PresetFields } from '@/features/recompress-presets';
+import { PresetSection } from '@/features/recompress-presets';
+import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
 import type { FormResult } from '../model/result';
 import { ChannelActions, type ChannelMode } from './ChannelActions';
 import { ChannelTarget } from './ChannelTarget';
 import { FiltersForm } from './FiltersForm';
 import { FolderChoice, type FolderPick } from './FolderChoice';
-import { PresetSection } from './PresetSection';
 import { SubscriptionEdit } from './SubscriptionEdit';
 
 /**
@@ -83,7 +83,7 @@ function NewDownload({
   const [linkTo, setLinkTo] = useState<string | null>(null);
   /** The model the folder of the video lies in, to remember the folder for it. */
   const [folderModel, setFolderModel] = useState<string | null>(null);
-  const [edits, setEdits] = useState<PresetFields>({});
+  const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
   const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false, keep_no_music: false });
   const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
@@ -128,8 +128,6 @@ function NewDownload({
     void load();
   }, []);
 
-  const presetEdits = Object.keys(edits).length ? edits : null;
-
   const onTarget = useCallback((target: string | null, link: string | null) => {
     setFolder(target);
     setLinkTo(link);
@@ -155,15 +153,15 @@ function NewDownload({
       };
       if (kind === 'video') {
         if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
-        await enqueueVideo(url, folder, (check as Check).video.title, presetEdits, options);
+        await enqueueVideo(url, folder, (check as Check).video.title, preset, options);
         // The folder is queued: failing to remember it must not look like a failed download.
         await rememberFolder(folder, folderModel).catch((e: unknown) => console.error(e));
         onDone({ action: 'video', folder });
         return;
       }
       if (linkTo) await linkModel(linkTo, url);
-      if (mode === 'download') await enqueueChannel(url, folder, filters, presetEdits, options);
-      else await subscribe(url, folder, filters, presetEdits, onlyNew);
+      if (mode === 'download') await enqueueChannel(url, folder, filters, preset, options);
+      else await subscribe(url, folder, filters, preset, onlyNew);
       onDone({ action: mode === 'download' ? 'channel' : 'subscribed' });
     } catch (e) {
       setError(errorText(e));
@@ -266,7 +264,7 @@ function NewDownload({
           />
         )}
         {channel && <FiltersForm filters={filters} onChange={setFilters} />}
-        {check && <PresetSection url={url} edits={edits} onChange={setEdits} />}
+        {check && <PresetSection value={preset} onChange={setPreset} bySite url={url} />}
         {check && (
           <Stack spacing={0.5}>
             {/* Music filter (tidy-reel/docs/downloader.md, section 8): without music a video is not downloaded
