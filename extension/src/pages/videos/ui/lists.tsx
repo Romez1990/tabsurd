@@ -9,8 +9,10 @@ import {
   formatInterest,
   type GroupKind,
   type GroupReport,
+  likeChannel,
   listVideos,
   type QueueStart,
+  SympathyControl,
   type VideoReport,
   type WatchFilter,
 } from '@/entities/watch';
@@ -82,19 +84,24 @@ export function VideoList({
   );
 }
 
-/** Models, channels, tags or categories; a click shows the most interesting videos of the group. */
+/**
+ * Models, channels, tags or categories; a click shows the most interesting videos of the group. A channel has its
+ * sympathy here, as on the banner of the site; `onChanged` reloads the list after it.
+ */
 export function GroupList({
   groups,
   error,
   filter,
   empty,
   onMessage,
+  onChanged,
 }: {
   groups: GroupReport[] | undefined;
   error: string;
   filter: WatchFilter;
   empty: string;
   onMessage: (text: string) => void;
+  onChanged: () => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   if (error) return <Alert severity="error">{error}</Alert>;
@@ -118,6 +125,19 @@ export function GroupList({
                   .join(' · ')}
               </Typography>
             </Box>
+            {group.channel_id !== null && (
+              <Box sx={{ maxWidth: 320, pt: 0.5 }}>
+                <SympathyControl
+                  label="Симпатия к каналу"
+                  value={group.channel_sympathy}
+                  onChange={(sympathy) =>
+                    void likeChannel(group.channel_id as number, sympathy)
+                      .then(onChanged)
+                      .catch((e: unknown) => onMessage(errorText(e)))
+                  }
+                />
+              </Box>
+            )}
             <Collapse in={open === key} unmountOnExit>
               <Box sx={{ pt: 1 }}>
                 <VideoList

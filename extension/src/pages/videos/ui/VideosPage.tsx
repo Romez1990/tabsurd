@@ -275,7 +275,14 @@ function InsightGroups({ report, filter, onMessage }: Props & { report: 'rising'
   return (
     <Stack spacing={1} sx={{ mt: 1 }}>
       <Typography variant="subtitle2">Модели и каналы</Typography>
-      <GroupList groups={groups.data} error={groups.error} filter={filter} empty="" onMessage={onMessage} />
+      <GroupList
+        groups={groups.data}
+        error={groups.error}
+        filter={filter}
+        empty=""
+        onMessage={onMessage}
+        onChanged={groups.reload}
+      />
     </Stack>
   );
 }
@@ -403,7 +410,16 @@ function GroupRanking({ kind, filter, onMessage }: Props & { kind: GroupKind }) 
     () => listGroups(kind, { ...filter, limit: 50, offset: 0 }),
     `${kind}:${JSON.stringify(filter)}`,
   );
-  return <GroupList groups={groups.data} error={groups.error} filter={filter} empty="Нет" onMessage={onMessage} />;
+  return (
+    <GroupList
+      groups={groups.data}
+      error={groups.error}
+      filter={filter}
+      empty="Нет"
+      onMessage={onMessage}
+      onChanged={groups.reload}
+    />
+  );
 }
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
