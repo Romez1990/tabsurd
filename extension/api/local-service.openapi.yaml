@@ -7828,6 +7828,17 @@ components:
       - since
       title: PauseModel
       type: object
+    PieceModel:
+      description: The `data` of `part_of` and `shared_piece` (docs/codes.md, section 6).
+      properties:
+        start_seconds:
+          description: 'Where the match starts in the long video: "Play from this place"'
+          title: Start Seconds
+          type: integer
+      required:
+      - start_seconds
+      title: PieceModel
+      type: object
     PingMessage:
       properties:
         ping:
@@ -7891,8 +7902,10 @@ components:
         data:
           anyOf:
           - $ref: '#/components/schemas/DuplicateFoundModel'
+          - $ref: '#/components/schemas/PieceModel'
           - type: 'null'
           description: The structured data of the code (docs/codes.md, section 6); its shape is per code
+          title: Data
         text:
           title: Text
           type: string

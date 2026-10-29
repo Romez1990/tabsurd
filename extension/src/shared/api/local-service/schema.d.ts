@@ -4225,6 +4225,17 @@ export interface components {
             /** Since */
             since: string;
         };
+        /**
+         * PieceModel
+         * @description The `data` of `part_of` and `shared_piece` (docs/codes.md, section 6).
+         */
+        PieceModel: {
+            /**
+             * Start Seconds
+             * @description Where the match starts in the long video: "Play from this place"
+             */
+            start_seconds: number;
+        };
         /** PingMessage */
         PingMessage: {
             /**
@@ -4269,8 +4280,11 @@ export interface components {
             code: string;
             /** Detail */
             detail: string | null;
-            /** @description The structured data of the code (docs/codes.md, section 6); its shape is per code */
-            data: components["schemas"]["DuplicateFoundModel"] | null;
+            /**
+             * Data
+             * @description The structured data of the code (docs/codes.md, section 6); its shape is per code
+             */
+            data: components["schemas"]["DuplicateFoundModel"] | components["schemas"]["PieceModel"] | null;
             /** Text */
             text: string;
             /** Created At */
