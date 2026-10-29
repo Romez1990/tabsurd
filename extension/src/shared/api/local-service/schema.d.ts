@@ -1368,7 +1368,7 @@ export interface paths {
         put?: never;
         /**
          * Player Next
-         * @description «Дальше»: the next video of the listing in VLC; Prime Time calls it when a video ends.
+         * @description «Дальше»: the next video of the listing in VLC at once.
          */
         post: operations["player_next"];
         delete?: never;
@@ -1397,7 +1397,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/watch/player/queue/reset": {
+    "/api/watch/player/ending": {
         parameters: {
             query?: never;
             header?: never;
@@ -1407,10 +1407,33 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reset Play Queue
-         * @description Drop the queue when VLC plays a file the service did not open from it; Prime Time calls this.
+         * Player Ending
+         * @description The video plays out: the next one of the queue, else of the folder, goes to the playlist of VLC.
+         *
+         *     Prime Time calls it a second before the end; nothing next, or VLC silent — nothing is added.
          */
-        post: operations["reset_play_queue"];
+        post: operations["player_ending"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/player/foreign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Player Foreign
+         * @description The playlist item of VLC changed; Prime Time calls it. A file the service did not open or add drops
+         *     the queue and starts the chain of its folder.
+         */
+        post: operations["player_foreign"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8852,7 +8875,39 @@ export interface operations {
             };
         };
     };
-    reset_play_queue: {
+    player_ending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    player_foreign: {
         parameters: {
             query?: never;
             header?: never;
