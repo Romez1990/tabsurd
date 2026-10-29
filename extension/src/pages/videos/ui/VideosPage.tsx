@@ -198,12 +198,12 @@ function Undownloaded({ filter, onMessage }: Props) {
   );
 }
 
-/** «Скачанные»: the newest views first, then the most interesting categories and tags (item 3). */
+/** «Скачанные»: the newest downloads first, then the most interesting categories and tags (item 3). */
 function Downloaded({ filter, onMessage }: Props) {
   return (
     <Stack spacing={3}>
       <Block title="Скачанные видео">
-        <WatchVideos filter={filter} sort="last_viewed" downloaded onMessage={onMessage} />
+        <WatchVideos filter={filter} sort="downloaded" downloaded onMessage={onMessage} />
       </Block>
       <Groups kinds={['category', 'tag']} filter={filter} onMessage={onMessage} />
     </Stack>
