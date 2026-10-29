@@ -721,6 +721,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Folder Tree
+         * @description The tree with checkboxes of compression and redownload (tabsurd/docs/extension/queues.md, section 1.1)
+         */
+        post: operations["folder_tree"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/subscriptions": {
         parameters: {
             query?: never;
@@ -1070,7 +1090,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/redownload/requests": {
+    "/api/redownload/files": {
         parameters: {
             query?: never;
             header?: never;
@@ -1080,27 +1100,50 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create Redownload Request
-         * @description The Explorer menu item «Redownload» passes the videos; the extension opens the page by the event.
+         * Redownload Files
+         * @description The checked videos of the tree for the form: reuploads, quality, whether they can be queued
          */
-        post: operations["create_redownload_request"];
+        post: operations["redownload_files"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/redownload/requests/{request_id}": {
+    "/api/redownload/channels": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Redownload Request Files */
-        get: operations["redownload_request_files"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * Redownload Channels
+         * @description The channels of the models of the files: the .url links in the model folders
+         */
+        post: operations["redownload_channels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/redownload/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redownload Match
+         * @description The files looked for on the channels by the title (downloader.md, section 10)
+         */
+        post: operations["redownload_match"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1118,7 +1161,7 @@ export interface paths {
         put?: never;
         /**
          * Start Redownload
-         * @description Put the request into the queue as one paused group; the user starts it (downloader.md, section 10).
+         * @description Put the files into the queue as one paused group; the user starts it (downloader.md, section 10).
          */
         post: operations["start_redownload"];
         delete?: never;
@@ -1680,6 +1723,17 @@ export interface components {
             /** Items */
             items: components["schemas"]["Node"][];
         };
+        /** CandidateModel */
+        CandidateModel: {
+            /** Url */
+            url: string;
+            /** Title */
+            title: string;
+            /** Channel */
+            channel?: string | null;
+            /** Published At */
+            published_at?: string | null;
+        };
         /**
          * CardSongModel
          * @description One song of the video with its stretch, in seconds (hot_moments, LONG-2).
@@ -1732,6 +1786,13 @@ export interface components {
             found_by: string | null;
             /** Folder */
             folder: string | null;
+        };
+        /** ChannelErrorModel */
+        ChannelErrorModel: {
+            /** Url */
+            url: string;
+            /** Error */
+            error: string;
         };
         /** ChannelModel */
         ChannelModel: {
@@ -2041,6 +2102,22 @@ export interface components {
              * @description How many bytes it will free, an estimate
              */
             frees: number;
+        };
+        /** FileMatchModel */
+        FileMatchModel: {
+            /** Path */
+            path: string;
+            /**
+             * Url
+             * @description Exactly one video has this title: its address
+             */
+            url?: string | null;
+            /**
+             * Candidates
+             * @description Otherwise the similar ones to choose from
+             * @default []
+             */
+            candidates: components["schemas"]["CandidateModel"][];
         };
         /** Filters */
         Filters: {
@@ -2373,6 +2450,11 @@ export interface components {
              */
             mode?: string | null;
             /**
+             * Files
+             * @description Full paths of the files checked in the tree; none — the whole folder
+             */
+            files?: string[] | null;
+            /**
              * Confirmed
              * @description Paths of the files whose warnings the user accepted
              */
@@ -2474,6 +2556,37 @@ export interface components {
             /** Video Id */
             video_id: string;
         };
+        /** MatchModel */
+        MatchModel: {
+            /** Files */
+            files: components["schemas"]["FileMatchModel"][];
+            /**
+             * Errors
+             * @description The channels that did not open
+             */
+            errors: components["schemas"]["ChannelErrorModel"][];
+        };
+        /** MatchRequest */
+        MatchRequest: {
+            /**
+             * Channels
+             * @description The channels checked in the form
+             */
+            channels: string[];
+            /**
+             * Paths
+             * @description The files without a link
+             */
+            paths: string[];
+            /**
+             * Cookies
+             * @description By the address of the channel
+             * @default {}
+             */
+            cookies: {
+                [key: string]: components["schemas"]["Cookie"][];
+            };
+        };
         /** MergeRequest */
         MergeRequest: {
             /**
@@ -2499,6 +2612,26 @@ export interface components {
             detail?: string | null;
             /** Text */
             text: string;
+        };
+        /** ModelChannelModel */
+        ModelChannelModel: {
+            /** Url */
+            url: string;
+            /**
+             * Name
+             * @description The name of the .url link
+             */
+            name: string;
+            /**
+             * Model
+             * @description The model folder
+             */
+            model: string;
+        };
+        /** ModelChannelsModel */
+        ModelChannelsModel: {
+            /** Channels */
+            channels: components["schemas"]["ModelChannelModel"][];
         };
         /** ModelLinkRequest */
         ModelLinkRequest: {
@@ -2925,17 +3058,9 @@ export interface components {
              */
             offset: number;
         };
-        /** RedownloadCreatedModel */
-        RedownloadCreatedModel: {
-            /**
-             * Id
-             * @description The number of the request: the page of the extension opens with it
-             */
-            id: number;
-        };
         /**
          * RedownloadFileModel
-         * @description One video of the request for the redownload page.
+         * @description One checked video for the form.
          */
         RedownloadFileModel: {
             /** Path */
@@ -2950,6 +3075,11 @@ export interface components {
              * @description The file is not in the database: it cannot be queued
              */
             not_in_files: boolean;
+            /**
+             * Censored
+             * @description A censored version: it is not redownloaded
+             */
+            censored: boolean;
             /**
              * Short Side
              * @description Of the file itself, by ffprobe
@@ -2973,7 +3103,7 @@ export interface components {
         RedownloadItemModel: {
             /**
              * Path
-             * @description The video of the request, as the page got it
+             * @description The checked video
              */
             path: string;
             /**
@@ -2982,21 +3112,16 @@ export interface components {
              */
             url: string;
         };
-        /**
-         * RedownloadRequestModel
-         * @description What the Explorer menu item sends with the local key (local_service.md, section 5.1).
-         */
-        RedownloadRequestModel: {
+        /** RedownloadPathsRequest */
+        RedownloadPathsRequest: {
             /**
              * Paths
-             * @description Full paths of the videos, several at once
+             * @description Full paths of the videos checked in the tree
              */
             paths: string[];
         };
         /** RedownloadStartRequest */
         RedownloadStartRequest: {
-            /** Request Id */
-            request_id: number;
             /**
              * Items
              * @description Without its url a file is not queued
@@ -3497,6 +3622,40 @@ export interface components {
              */
             index: number;
         };
+        /** TreeFileModel */
+        TreeFileModel: {
+            /**
+             * Path
+             * @description Full path
+             */
+            path: string;
+            /**
+             * In Files
+             * @description The files database knows it; otherwise it needs the indexing
+             */
+            in_files: boolean;
+            /**
+             * Censored
+             * @description A censored version: it is not redownloaded
+             */
+            censored: boolean;
+        };
+        /** TreeRequest */
+        TreeRequest: {
+            /**
+             * Folder
+             * @description Full path of the folder
+             */
+            folder: string;
+        };
+        /** TreeResponse */
+        TreeResponse: {
+            /**
+             * Files
+             * @description The videos of the folder and of its folders inside, by path
+             */
+            files: components["schemas"]["TreeFileModel"][];
+        };
         /**
          * UpdateRequest
          * @description What changes; the preset is the pair preset_id and preset_edits: sent — both are replaced.
@@ -3748,10 +3907,10 @@ export interface components {
             preset_id?: number | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /**
-             * File
-             * @description Full path of one file instead of the folder: «Сжать» from the player (7.8)
+             * Files
+             * @description Full paths of the files checked in the tree; none — the whole folder
              */
-            file?: string | null;
+            files?: string[] | null;
         };
         /** CheckResponse */
         local_service__routes__recompress__CheckResponse: {
@@ -4440,18 +4599,6 @@ export interface components {
              * @description The jobs with a file in the window, in queue order
              */
             groups: components["schemas"]["JobGroupModel"][];
-        };
-        /** RedownloadRequested */
-        RedownloadRequested: {
-            /**
-             * Id
-             * @description The number of the request; the page «Перекачка» opens with it
-             */
-            id: number;
-        };
-        /** RedownloadRequestedMessage */
-        RedownloadRequestedMessage: {
-            redownload_requested: components["schemas"]["RedownloadRequested"];
         };
         /** SubscribeMessage */
         SubscribeMessage: {
@@ -6851,6 +6998,51 @@ export interface operations {
             };
         };
     };
+    folder_tree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeResponse"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such folder */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     subscribe: {
         parameters: {
             query?: never;
@@ -7957,7 +8149,7 @@ export interface operations {
             };
         };
     };
-    create_redownload_request: {
+    redownload_files: {
         parameters: {
             query?: never;
             header?: never;
@@ -7966,47 +8158,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RedownloadRequestModel"];
+                "application/json": components["schemas"]["RedownloadPathsRequest"];
             };
         };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RedownloadCreatedModel"];
-                };
-            };
-            /** @description Wrong local key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    redownload_request_files: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                request_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -8031,8 +8185,95 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No such request */
-            404: {
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redownload_channels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedownloadPathsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelChannelsModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redownload_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8085,14 +8326,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No such request */
+            /** @description No such preset */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description A file is not in the database */
+            /** @description A file is not in the database or is a censored version */
             422: {
                 headers: {
                     [name: string]: unknown;

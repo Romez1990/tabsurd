@@ -1441,6 +1441,35 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/library/tree:
+    post:
+      tags:
+      - library
+      summary: Folder Tree
+      description: The tree with checkboxes of compression and redownload (tabsurd/docs/extension/queues.md,
+        section 1.1)
+      operationId: folder_tree
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TreeRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreeResponse'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: No such folder
+      security:
+      - HTTPBearer: []
   /api/subscriptions:
     post:
       tags:
@@ -2226,50 +2255,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/redownload/requests:
+  /api/redownload/files:
     post:
       tags:
       - redownload
-      summary: Create Redownload Request
-      description: The Explorer menu item «Redownload» passes the videos; the extension opens the page
-        by the event.
-      operationId: create_redownload_request
+      summary: Redownload Files
+      description: 'The checked videos of the tree for the form: reuploads, quality, whether they can
+        be queued'
+      operationId: redownload_files
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RedownloadRequestModel'
+              $ref: '#/components/schemas/RedownloadPathsRequest'
         required: true
-      responses:
-        '201':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RedownloadCreatedModel'
-        '401':
-          description: Wrong local key
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/redownload/requests/{request_id}:
-    get:
-      tags:
-      - redownload
-      summary: Redownload Request Files
-      operationId: redownload_request_files
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: request_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Request Id
       responses:
         '200':
           description: Successful Response
@@ -2281,20 +2280,84 @@ paths:
           description: Wrong key
         '403':
           description: Not the connected extension
-        '404':
-          description: No such request
         '422':
           description: Validation Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/redownload/channels:
+    post:
+      tags:
+      - redownload
+      summary: Redownload Channels
+      description: 'The channels of the models of the files: the .url links in the model folders'
+      operationId: redownload_channels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedownloadPathsRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelChannelsModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/redownload/match:
+    post:
+      tags:
+      - redownload
+      summary: Redownload Match
+      description: The files looked for on the channels by the title (downloader.md, section 10)
+      operationId: redownload_match
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/redownload:
     post:
       tags:
       - redownload
       summary: Start Redownload
-      description: Put the request into the queue as one paused group; the user starts it (downloader.md,
+      description: Put the files into the queue as one paused group; the user starts it (downloader.md,
         section 10).
       operationId: start_redownload
       requestBody:
@@ -2315,9 +2378,9 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: No such request
+          description: No such preset
         '422':
-          description: A file is not in the database
+          description: A file is not in the database or is a censored version
       security:
       - HTTPBearer: []
   /api/attention/mute:
@@ -3897,6 +3960,29 @@ components:
       - op
       - items
       title: AndNode
+    CandidateModel:
+      properties:
+        url:
+          type: string
+          title: Url
+        title:
+          type: string
+          title: Title
+        channel:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel
+        published_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Published At
+      type: object
+      required:
+      - url
+      - title
+      title: CandidateModel
     CardSongModel:
       properties:
         song:
@@ -3980,6 +4066,19 @@ components:
       - found_by
       - folder
       title: ChannelCheckResponse
+    ChannelErrorModel:
+      properties:
+        url:
+          type: string
+          title: Url
+        error:
+          type: string
+          title: Error
+      type: object
+      required:
+      - url
+      - error
+      title: ChannelErrorModel
     ChannelModel:
       properties:
         id:
@@ -4443,6 +4542,28 @@ components:
       - seconds
       - frees
       title: FileCheckModel
+    FileMatchModel:
+      properties:
+        path:
+          type: string
+          title: Path
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+          description: 'Exactly one video has this title: its address'
+        candidates:
+          items:
+            $ref: '#/components/schemas/CandidateModel'
+          type: array
+          title: Candidates
+          description: Otherwise the similar ones to choose from
+          default: []
+      type: object
+      required:
+      - path
+      title: FileMatchModel
     Filters:
       properties:
         date_from:
@@ -4941,6 +5062,14 @@ components:
           - type: 'null'
           title: Mode
           description: Normalization mode
+        files:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Files
+          description: Full paths of the files checked in the tree; none — the whole folder
         confirmed:
           items:
             type: string
@@ -5111,6 +5240,54 @@ components:
       - site
       - video_id
       title: MakeMainRequest
+    MatchModel:
+      properties:
+        files:
+          items:
+            $ref: '#/components/schemas/FileMatchModel'
+          type: array
+          title: Files
+        errors:
+          items:
+            $ref: '#/components/schemas/ChannelErrorModel'
+          type: array
+          title: Errors
+          description: The channels that did not open
+      type: object
+      required:
+      - files
+      - errors
+      title: MatchModel
+    MatchRequest:
+      properties:
+        channels:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Channels
+          description: The channels checked in the form
+        paths:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Paths
+          description: The files without a link
+        cookies:
+          additionalProperties:
+            items:
+              $ref: '#/components/schemas/Cookie'
+            type: array
+          type: object
+          title: Cookies
+          description: By the address of the channel
+          default: {}
+      type: object
+      required:
+      - channels
+      - paths
+      title: MatchRequest
     MergeRequest:
       properties:
         other:
@@ -5148,6 +5325,36 @@ components:
       - text
       title: MessageModel
       description: A code kept in the database (docs/codes.md) and its Russian text.
+    ModelChannelModel:
+      properties:
+        url:
+          type: string
+          title: Url
+        name:
+          type: string
+          title: Name
+          description: The name of the .url link
+        model:
+          type: string
+          title: Model
+          description: The model folder
+      type: object
+      required:
+      - url
+      - name
+      - model
+      title: ModelChannelModel
+    ModelChannelsModel:
+      properties:
+        channels:
+          items:
+            $ref: '#/components/schemas/ModelChannelModel'
+          type: array
+          title: Channels
+      type: object
+      required:
+      - channels
+      title: ModelChannelsModel
     ModelLinkRequest:
       properties:
         model_folder:
@@ -5770,16 +5977,6 @@ components:
       title: QueueStart
       description: 'Where the play queue comes from (vlc_tracking.md, section 3): the request that gave
         the listing.'
-    RedownloadCreatedModel:
-      properties:
-        id:
-          type: integer
-          title: Id
-          description: 'The number of the request: the page of the extension opens with it'
-      type: object
-      required:
-      - id
-      title: RedownloadCreatedModel
     RedownloadFileModel:
       properties:
         path:
@@ -5795,6 +5992,10 @@ components:
           type: boolean
           title: Not In Files
           description: 'The file is not in the database: it cannot be queued'
+        censored:
+          type: boolean
+          title: Censored
+          description: 'A censored version: it is not redownloaded'
         short_side:
           anyOf:
           - type: integer
@@ -5817,8 +6018,9 @@ components:
       required:
       - path
       - not_in_files
+      - censored
       title: RedownloadFileModel
-      description: One video of the request for the redownload page.
+      description: One checked video for the form.
     RedownloadFilesModel:
       properties:
         files:
@@ -5835,7 +6037,7 @@ components:
         path:
           type: string
           title: Path
-          description: The video of the request, as the page got it
+          description: The checked video
         url:
           type: string
           maxLength: 2000
@@ -5847,7 +6049,7 @@ components:
       - path
       - url
       title: RedownloadItemModel
-    RedownloadRequestModel:
+    RedownloadPathsRequest:
       properties:
         paths:
           items:
@@ -5855,17 +6057,13 @@ components:
           type: array
           minItems: 1
           title: Paths
-          description: Full paths of the videos, several at once
+          description: Full paths of the videos checked in the tree
       type: object
       required:
       - paths
-      title: RedownloadRequestModel
-      description: What the Explorer menu item sends with the local key (local_service.md, section 5.1).
+      title: RedownloadPathsRequest
     RedownloadStartRequest:
       properties:
-        request_id:
-          type: integer
-          title: Request Id
         items:
           items:
             $ref: '#/components/schemas/RedownloadItemModel'
@@ -5895,7 +6093,6 @@ components:
           - type: 'null'
       type: object
       required:
-      - request_id
       - items
       title: RedownloadStartRequest
     RemainingModel:
@@ -6627,6 +6824,49 @@ components:
       required:
       - index
       title: ThumbnailFrameRequest
+    TreeFileModel:
+      properties:
+        path:
+          type: string
+          title: Path
+          description: Full path
+        in_files:
+          type: boolean
+          title: In Files
+          description: The files database knows it; otherwise it needs the indexing
+        censored:
+          type: boolean
+          title: Censored
+          description: 'A censored version: it is not redownloaded'
+      type: object
+      required:
+      - path
+      - in_files
+      - censored
+      title: TreeFileModel
+    TreeRequest:
+      properties:
+        folder:
+          type: string
+          minLength: 3
+          title: Folder
+          description: Full path of the folder
+      type: object
+      required:
+      - folder
+      title: TreeRequest
+    TreeResponse:
+      properties:
+        files:
+          items:
+            $ref: '#/components/schemas/TreeFileModel'
+          type: array
+          title: Files
+          description: The videos of the folder and of its folders inside, by path
+      type: object
+      required:
+      - files
+      title: TreeResponse
     UpdateRequest:
       properties:
         filters:
@@ -7077,12 +7317,14 @@ components:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
-        file:
+        files:
           anyOf:
-          - type: string
+          - items:
+              type: string
+            type: array
           - type: 'null'
-          title: File
-          description: 'Full path of one file instead of the folder: «Сжать» from the player (7.8)'
+          title: Files
+          description: Full paths of the files checked in the tree; none — the whole folder
       type: object
       required:
       - folder
@@ -8136,24 +8378,6 @@ components:
       - queue
       - groups
       title: RecompressSnapshot
-      type: object
-    RedownloadRequested:
-      properties:
-        id:
-          description: The number of the request; the page «Перекачка» opens with it
-          title: Id
-          type: integer
-      required:
-      - id
-      title: RedownloadRequested
-      type: object
-    RedownloadRequestedMessage:
-      properties:
-        redownload_requested:
-          $ref: '#/components/schemas/RedownloadRequested'
-      required:
-      - redownload_requested
-      title: RedownloadRequestedMessage
       type: object
     SubscribeMessage:
       properties:
