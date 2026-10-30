@@ -83,7 +83,7 @@ export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: (
     vlc
       ? run(() => seekPlayer(seconds))
       : playing.url && void openPageAt(playing.url, seconds).catch((e: unknown) => setError(errorText(e)));
-  const moments = (card?.moments ?? []) as Moment[];
+  const moments = card?.moments ?? [];
   const fileId = card?.file_id ?? null;
   const length = card?.seconds ?? playing.length;
 
