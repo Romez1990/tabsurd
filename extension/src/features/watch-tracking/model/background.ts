@@ -2,7 +2,7 @@ import { type Observation, queueObservation, sendQueuedObservations } from '@/en
 import { ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
-import { BROWSER_PLAYING_KEY } from './browser-playing';
+import { BROWSER_PLAYING_KEY, type BrowserPlaying } from './browser-playing';
 import { OBSERVATION_MESSAGE, SEEK_DONE_MESSAGE, SEEK_TAKE_MESSAGE, SEEK_WAIT_MS } from './watch-page';
 
 /**
@@ -48,7 +48,7 @@ export function onWatchMessage(
   const request = message as { type?: string; observation?: Observation } | undefined;
   const tabId = sender.tab?.id;
   if (request?.type === OBSERVATION_MESSAGE && request.observation) {
-    void collect(request.observation).catch((e: unknown) => console.error('watch observation lost', e));
+    void collect(request.observation, tabId ?? null).catch((e: unknown) => console.error('watch observation lost', e));
     return false;
   }
   if (request?.type === SEEK_TAKE_MESSAGE) {
@@ -59,12 +59,14 @@ export function onWatchMessage(
   return false;
 }
 
-async function collect(observation: Observation): Promise<void> {
+async function collect(observation: Observation, tabId: number | null): Promise<void> {
   // The profile was disconnected while the page was open: the observation has no one to go to.
   if (!(await getSettings()).localServiceKey) return;
   await queueObservation(observation);
-  // The player of the extension pages shows the last video played in a tab (docs/extension/pages/player.md, 1).
-  await browser.storage.session.set({ [BROWSER_PLAYING_KEY]: observation });
+  // The player of the extension pages shows the last video played in a tab and goes to that tab
+  // (docs/extension/pages/player.md, sections 1 and 2).
+  const playing: BrowserPlaying = { observation, tabId };
+  await browser.storage.session.set({ [BROWSER_PLAYING_KEY]: playing });
   scheduleSend();
 }
 

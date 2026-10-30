@@ -8,6 +8,8 @@ import { MEDIA_EVENTS, PlayerTracker } from './tracker';
 export const OBSERVATION_MESSAGE = 'tabsurd:watch-observation';
 export const SEEK_TAKE_MESSAGE = 'tabsurd:watch-seek-take';
 export const SEEK_DONE_MESSAGE = 'tabsurd:watch-seek-done';
+/** The player of the extension pages to the script in an open tab: seek now. */
+export const SEEK_NOW_MESSAGE = 'tabsurd:watch-seek-now';
 
 /** How long the page looks for its player to seek it (docs/extension/technologies.md, section 2.7). */
 export const SEEK_WAIT_MS = 30_000;
@@ -32,9 +34,11 @@ export function startWatchTracking(): void {
   for (const type of MEDIA_EVENTS) document.addEventListener(type, onMedia, true);
   window.addEventListener('pagehide', onLeave);
   const stopSeek = seekWhenAsked();
+  browser.runtime.onMessage.addListener(onSeekNow);
   whenSiteSettingOff('sitesWatchTracking', () => {
     for (const type of MEDIA_EVENTS) document.removeEventListener(type, onMedia, true);
     window.removeEventListener('pagehide', onLeave);
+    browser.runtime.onMessage.removeListener(onSeekNow);
     stopSeek();
   });
 }
@@ -65,6 +69,14 @@ function seekWhenAsked(): () => void {
       }, SEEK_TRY_MS);
     });
   return stop;
+}
+
+/** The player of the extension pages seeks this open tab (docs/extension/technologies.md, section 2.7). */
+function onSeekNow(message: unknown): undefined {
+  const request = message as { type?: string; seconds?: number } | undefined;
+  if (request?.type !== SEEK_NOW_MESSAGE || typeof request.seconds !== 'number') return;
+  const video = findSeekable(request.seconds);
+  if (video) video.currentTime = request.seconds;
 }
 
 function findSeekable(seconds: number): HTMLVideoElement | undefined {
