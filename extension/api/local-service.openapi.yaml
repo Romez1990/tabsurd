@@ -8065,7 +8065,8 @@ components:
           anyOf:
           - $ref: '#/components/schemas/NowPlayingVideo'
           - type: 'null'
-          description: None when VLC is stopped or the file is unknown
+          description: The last video while VLC is stopped; None when it was not known or the file is
+            unknown
         state:
           description: playing, paused or stopped
           title: State

@@ -4378,7 +4378,7 @@ export interface components {
          * @description What VLC plays; the whole now_playing is null when VLC does not answer.
          */
         NowPlayingSnapshot: {
-            /** @description None when VLC is stopped or the file is unknown */
+            /** @description The last video while VLC is stopped; None when it was not known or the file is unknown */
             video: components["schemas"]["NowPlayingVideo"] | null;
             /**
              * State
