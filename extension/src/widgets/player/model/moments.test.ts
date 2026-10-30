@@ -8,9 +8,11 @@ const moments = [
 ];
 
 describe('moments on the map', () => {
-  it('snaps to the nearest moment within 8 px on the screen', () => {
+  it('snaps to the nearest moment within 16 px on the screen', () => {
     // 600 s on 600 px: one second is one pixel.
     expect(nearMoment(moments, 104, 600, 600)?.seconds).toBe(100);
+    expect(nearMoment(moments, 85, 600, 600)?.seconds).toBe(100);
+    expect(nearMoment(moments, 83, 600, 600)).toBeNull();
     expect(nearMoment(moments, 106, 600, 600)?.seconds).toBe(110);
     expect(nearMoment(moments, 130, 600, 600)).toBeNull();
   });

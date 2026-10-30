@@ -8,7 +8,7 @@ const HEIGHT = 48;
 
 /**
  * The heat map of the expanded player (docs/extension/pages/player.md, section 3.1): the watch map with the line of
- * the position, the best moments as lines over it and the songs as stretches under it. A click within 8 px of a
+ * the position, the best moments as lines over it and the songs as stretches under it. A click within 16 px of a
  * moment goes exactly to the moment; hovering a moment makes its line thicker and lights it in the section too.
  */
 export function PlayerMap({

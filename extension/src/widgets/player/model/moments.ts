@@ -1,7 +1,7 @@
 import type { Moment } from '@/entities/watch';
 
 /** A click or a hover this close to a moment on the screen means the moment (docs/extension/pages/player.md, 3.1). */
-export const SNAP_PX = 8;
+export const SNAP_PX = 16;
 
 /** The moments drawn on the map: the ones past the end of the video are not drawn (section 3.1). */
 export function drawnMoments(moments: readonly Moment[], length: number): Moment[] {
