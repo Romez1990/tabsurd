@@ -7,10 +7,12 @@ export async function connectedClient(): Promise<LocalServiceClient | undefined>
   return localServiceKey ? localServiceClient(localServicePort, localServiceKey) : undefined;
 }
 
-/** Error text of a service response: FastAPI `detail` or the code. */
+/** Error text of a service response: FastAPI `detail` with the `system_error` (the real reason) or the code. */
 export function serviceErrorText(status: number, error: unknown): string {
-  const detail = (error as { detail?: unknown } | undefined)?.detail;
-  if (typeof detail === 'string') return detail;
+  const { detail, system_error: systemError } =
+    (error as { detail?: unknown; system_error?: unknown } | undefined) ?? {};
+  if (typeof detail === 'string')
+    return typeof systemError === 'string' && systemError ? `${detail} (${systemError})` : detail;
   if (Array.isArray(detail)) return detail.map((d) => (d as { msg?: string }).msg ?? JSON.stringify(d)).join('; ');
   return `Ошибка ${status}`;
 }
