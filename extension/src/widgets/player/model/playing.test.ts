@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { playingOf } from './playing';
 
 const vlc = {
-  video: { id: 3, content_id: 9, title: 'Training', preview: '/p' },
+  video: { id: 3, content_id: 9, file_id: 4, title: 'Training', preview: '/p' },
   state: 'playing',
   position: 12,
   length: 300,
   loop: false,
   queue: null,
+  has_next: true,
+  has_previous: false,
 };
 const stoppedVlc = { ...vlc, state: 'stopped', position: 280 };
-const tab = {
+const observation = {
   player_id: 'p',
   seq: 1,
   at: '2026-10-29T12:00:00Z',
@@ -22,9 +24,18 @@ const tab = {
   thumbnail_url: 'https://i/x.jpg',
 };
 
+const tab = { observation, tabId: 7 };
+
 describe('playingOf', () => {
   it('prefers VLC to a tab of the browser by default', () => {
-    expect(playingOf(vlc, tab, 5)).toMatchObject({ source: 'vlc', videoId: 3, title: 'Training', position: 12 });
+    expect(playingOf(vlc, tab, 5)).toMatchObject({
+      source: 'vlc',
+      videoId: 3,
+      title: 'Training',
+      position: 12,
+      hasNext: true,
+      hasPrevious: false,
+    });
   });
 
   it('shows the one that started later while both play', () => {
@@ -38,6 +49,7 @@ describe('playingOf', () => {
       videoId: 5,
       preview: 'https://i/x.jpg',
       url: 'https://y/x',
+      tabId: 7,
     });
     expect(playingOf(null, null, null)).toBeNull();
   });

@@ -1,18 +1,19 @@
 import CloseIcon from '@mui/icons-material/Close';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import StarIcon from '@mui/icons-material/Star';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
-import Drawer from '@mui/material/Drawer';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
+import Paper from '@mui/material/Paper';
 import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useState } from 'react';
 import {
   addMoment,
   formatInterest,
@@ -26,9 +27,7 @@ import {
   playFile,
   removeMoment,
   SympathyControl,
-  seekPlayer,
   showFile,
-  stepPlayer,
   trashFile,
   type VideoCard,
   type VideoDetail,
@@ -37,20 +36,34 @@ import {
   type WatchMap,
   watchMap,
 } from '@/entities/watch';
-import { openPageAt } from '@/features/watch-tracking';
 import { restoreTrashedMoment } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { displayPath, errorText, formatCount } from '@/shared/lib';
 import { invalidText } from '../model/moments';
+import { clampPanelWidth } from '../model/panel';
 import type { Playing } from '../model/playing';
+import { type PlayerControl, StepButtons } from './controls';
 import { FramePicker, MergeDialog } from './dialogs';
 import { PlayerMap } from './PlayerMap';
 
 /**
- * The expanded player (docs/extension/pages/player.md, section 3): half of the screen on the right, closed by the
- * cross or Esc. The data is the card of the video and its scores; VLC is controlled, a video of a tab is only shown.
+ * The expanded player (docs/extension/pages/player.md, section 3): a panel beside the page, which narrows and stays
+ * usable; its left edge is dragged, «Свернуть» or Esc inside it turns it back into the mini player. The data is the
+ * card of the video and its scores; VLC is controlled, a video of a tab is only shown.
  */
-export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: () => void }) {
+export function PlayerPanel({
+  playing,
+  control,
+  width,
+  onResize,
+  onCollapse,
+}: {
+  playing: Playing;
+  control: PlayerControl;
+  width: number;
+  onResize: (width: number) => void;
+  onCollapse: () => void;
+}) {
   const [card, setCard] = useState<VideoCard | null>(null);
   const [detail, setDetail] = useState<VideoDetail | null>(null);
   const [map, setMap] = useState<WatchMap | null>(null);
@@ -79,24 +92,23 @@ export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: (
         reload();
       })
       .catch((e: unknown) => setError(errorText(e)));
-  const seek = (seconds: number) =>
-    vlc
-      ? run(() => seekPlayer(seconds))
-      : playing.url && void openPageAt(playing.url, seconds).catch((e: unknown) => setError(errorText(e)));
+  const seek = (seconds: number) => control.canSeek && control.seek(seconds);
   const moments = card?.moments ?? [];
   const fileId = card?.file_id ?? null;
   const length = card?.seconds ?? playing.length;
 
   return (
-    <Drawer anchor="right" open onClose={onClose} slotProps={{ paper: { sx: { width: '50vw', p: 2 } } }}>
+    <SidePanel width={width} onResize={onResize} onCollapse={onCollapse}>
       <Stack spacing={2}>
         <Stack direction="row" sx={{ alignItems: 'center' }}>
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap title={card?.title ?? playing.title}>
             {card?.title ?? playing.title}
           </Typography>
-          <IconButton aria-label="Закрыть" onClick={onClose}>
-            <CloseIcon />
-          </IconButton>
+          <Tooltip title="Свернуть">
+            <IconButton aria-label="Свернуть" onClick={onCollapse}>
+              <KeyboardArrowDownIcon />
+            </IconButton>
+          </Tooltip>
         </Stack>
         {error && (
           <Alert severity="error" onClose={() => setError('')}>
@@ -116,7 +128,7 @@ export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: (
         <Typography variant="body2" color="text.secondary">
           {formatPosition(playing.position)} / {formatPosition(length)}
         </Typography>
-        {vlc && playing.queue && <QueueSection queue={playing.queue} onStep={(d) => run(() => stepPlayer(d))} />}
+        {vlc && <QueueSection playing={playing} onStep={control.step} />}
 
         {fileId !== null && (
           <Section title="Лучшие моменты">
@@ -311,7 +323,76 @@ export function PlayerPanel({ playing, onClose }: { playing: Playing; onClose: (
           )
         }
       />
-    </Drawer>
+    </SidePanel>
+  );
+}
+
+/**
+ * The column on the right: the page gets the same margin, so nothing is covered. The left edge is dragged within
+ * 360 px and 70% of the window; Esc collapses only while the focus is inside, the page keeps its own Esc.
+ */
+function SidePanel({
+  width,
+  onResize,
+  onCollapse,
+  children,
+}: {
+  width: number;
+  onResize: (width: number) => void;
+  onCollapse: () => void;
+  children: ReactNode;
+}) {
+  const [dragged, setDragged] = useState<number | null>(null);
+  const shown = clampPanelWidth(dragged ?? width, window.innerWidth);
+  useEffect(() => {
+    document.body.style.marginRight = `${shown}px`;
+    return () => {
+      document.body.style.marginRight = '';
+    };
+  }, [shown]);
+  const startDrag = (event: ReactPointerEvent) => {
+    event.preventDefault();
+    let last = shown;
+    const onMove = (move: PointerEvent) => {
+      last = clampPanelWidth(window.innerWidth - move.clientX, window.innerWidth);
+      setDragged(last);
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      setDragged(null);
+      onResize(last);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+  return (
+    <Paper
+      square
+      elevation={4}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        onCollapse();
+      }}
+      sx={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: shown, zIndex: 1100, outline: 'none' }}
+    >
+      <Box
+        onPointerDown={startDrag}
+        sx={{
+          position: 'absolute',
+          left: -3,
+          top: 0,
+          bottom: 0,
+          width: 6,
+          cursor: 'col-resize',
+          zIndex: 1,
+          '&:hover': { bgcolor: 'action.hover' },
+        }}
+      />
+      <Box sx={{ height: '100%', overflowY: 'auto', p: 2 }}>{children}</Box>
+    </Paper>
   );
 }
 
@@ -419,29 +500,14 @@ function Stats({ card, detail }: { card: VideoCard | null; detail: VideoDetail |
   );
 }
 
-/** Where the play queue is from and its steps (section 3.6). */
-function QueueSection({
-  queue,
-  onStep,
-}: {
-  queue: NonNullable<Playing['queue']>;
-  onStep: (direction: 'next' | 'previous') => void;
-}) {
+/** Where the play queue is from, if from a list, and the steps of VLC (sections 2 and 3.6). */
+function QueueSection({ playing, onStep }: { playing: Playing; onStep: (direction: 'next' | 'previous') => void }) {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-        {queue.page}
+        {playing.queue?.page}
       </Typography>
-      {queue.has_previous && (
-        <Button size="small" onClick={() => onStep('previous')}>
-          Назад
-        </Button>
-      )}
-      {queue.has_next && (
-        <Button size="small" onClick={() => onStep('next')}>
-          Дальше
-        </Button>
-      )}
+      <StepButtons playing={playing} onStep={onStep} />
     </Stack>
   );
 }
