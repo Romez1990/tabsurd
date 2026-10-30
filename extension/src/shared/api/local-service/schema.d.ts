@@ -4468,6 +4468,11 @@ export interface components {
             /** Content Id */
             content_id: number | null;
             /**
+             * File Id
+             * @description The file of the files database, for «Показать в папке»; None if unknown
+             */
+            file_id: number | null;
+            /**
              * Title
              * @description The file name without the moment labels
              */

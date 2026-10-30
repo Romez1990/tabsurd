@@ -8197,6 +8197,12 @@ components:
           - type: integer
           - type: 'null'
           title: Content Id
+        file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: The file of the files database, for «Показать в папке»; None if unknown
+          title: File Id
         title:
           description: The file name without the moment labels
           title: Title
@@ -8210,6 +8216,7 @@ components:
       required:
       - id
       - content_id
+      - file_id
       - title
       - preview
       title: NowPlayingVideo
