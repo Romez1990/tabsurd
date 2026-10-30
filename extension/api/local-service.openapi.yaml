@@ -3231,6 +3231,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/watch/prime-time/written:
+    post:
+      tags:
+      - watch
+      summary: Prime Time Written
+      description: 'Prime Time wrote a session of a long video: its watch map goes to the player (section
+        7.8).
+
+
+        Prime Time is another process, so its writes reach the bus of the service only this way; only
+        with the local key.'
+      operationId: prime_time_written
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrimeTimeWritten'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong local key
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/watch/player/seek:
     post:
       tags:
@@ -6025,6 +6054,16 @@ components:
       required:
       - state
       title: PrimeTimePulse
+    PrimeTimeWritten:
+      properties:
+        video_id:
+          type: integer
+          title: Video Id
+          description: The video of the session of a long video Prime Time wrote
+      type: object
+      required:
+      - video_id
+      title: PrimeTimeWritten
     Profile:
       type: string
       enum:
@@ -8594,6 +8633,11 @@ components:
           default: false
           title: Prime Time
           type: boolean
+        watch_map:
+          anyOf:
+          - $ref: '#/components/schemas/WatchMapTopic'
+          - type: 'null'
+          default: null
       title: Topics
       type: object
     TrashMessage:
@@ -8707,6 +8751,40 @@ components:
       - channel_url
       - deleted_at
       title: TrashedSubscriptionModel
+      type: object
+    WatchMapMessage:
+      properties:
+        watch_map:
+          $ref: '#/components/schemas/WatchMapSnapshot'
+      required:
+      - watch_map
+      title: WatchMapMessage
+      type: object
+    WatchMapSnapshot:
+      properties:
+        video_id:
+          description: The video of the subscription; a map of another one is dropped
+          title: Video Id
+          type: integer
+        map:
+          anyOf:
+          - $ref: '#/components/schemas/WatchMapModel'
+          - type: 'null'
+          description: 'None - no map: a short video or not watched yet'
+      required:
+      - video_id
+      - map
+      title: WatchMapSnapshot
+      type: object
+    WatchMapTopic:
+      properties:
+        video_id:
+          description: 'The video whose watch map is wanted: the one playing'
+          title: Video Id
+          type: integer
+      required:
+      - video_id
+      title: WatchMapTopic
       type: object
   securitySchemes:
     HTTPBearer:
