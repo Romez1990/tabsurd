@@ -1431,7 +1431,7 @@ export interface paths {
         put?: never;
         /**
          * Player Next
-         * @description «Дальше»: the next video of the listing in VLC at once.
+         * @description «Дальше»: the next video of the listing, else of the folder round and round, in VLC at once.
          */
         post: operations["player_next"];
         delete?: never;
@@ -1451,7 +1451,7 @@ export interface paths {
         put?: never;
         /**
          * Player Previous
-         * @description «Назад»: the previous video of the listing in VLC.
+         * @description «Назад»: the previous video of the listing, else of the folder round and round, in VLC.
          */
         post: operations["player_previous"];
         delete?: never;
@@ -4415,7 +4415,7 @@ export interface components {
         };
         /**
          * NowPlayingQueue
-         * @description The play queue (vlc_tracking.md, section 3): where the list came from and what is left.
+         * @description The play queue (vlc_tracking.md, section 3): where the list came from.
          */
         NowPlayingQueue: {
             /** Page */
@@ -4426,10 +4426,6 @@ export interface components {
              * @description The place of the video playing; a step moves it by one
              */
             offset: number;
-            /** Has Next */
-            has_next: boolean;
-            /** Has Previous */
-            has_previous: boolean;
         };
         /**
          * NowPlayingSnapshot
@@ -4449,6 +4445,16 @@ export interface components {
             length: number;
             /** Loop */
             loop: boolean;
+            /**
+             * Has Next
+             * @description «Дальше» has somewhere to go: of the list, else of the folder round and round
+             */
+            has_next: boolean;
+            /**
+             * Has Previous
+             * @description «Назад» has somewhere to go: of the list, else of the folder
+             */
+            has_previous: boolean;
             /** @description None when the video was not opened from a list */
             queue: components["schemas"]["NowPlayingQueue"] | null;
         };
@@ -9158,7 +9164,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No queue or the listing has ended */
+            /** @description The listing has ended, the folder has no other video of the kind or VLC plays nothing */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9204,7 +9210,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No queue or this is the first video */
+            /** @description The first video of the listing, the folder has no other video of the kind or VLC plays nothing */
             404: {
                 headers: {
                     [name: string]: unknown;

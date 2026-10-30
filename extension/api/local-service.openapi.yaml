@@ -3121,7 +3121,8 @@ paths:
       tags:
       - watch
       summary: Player Next
-      description: '«Дальше»: the next video of the listing in VLC at once.'
+      description: '«Дальше»: the next video of the listing, else of the folder round and round, in VLC
+        at once.'
       operationId: player_next
       responses:
         '204':
@@ -3131,7 +3132,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: No queue or the listing has ended
+          description: The listing has ended, the folder has no other video of the kind or VLC plays nothing
         '503':
           description: VLC does not answer
       security:
@@ -3141,7 +3142,8 @@ paths:
       tags:
       - watch
       summary: Player Previous
-      description: '«Назад»: the previous video of the listing in VLC.'
+      description: '«Назад»: the previous video of the listing, else of the folder round and round, in
+        VLC.'
       operationId: player_previous
       responses:
         '204':
@@ -3151,7 +3153,8 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: No queue or this is the first video
+          description: The first video of the listing, the folder has no other video of the kind or VLC
+            plays nothing
         '503':
           description: VLC does not answer
       security:
@@ -8118,8 +8121,7 @@ components:
       title: NowPlayingMessage
       type: object
     NowPlayingQueue:
-      description: 'The play queue (vlc_tracking.md, section 3): where the list came from and what is
-        left.'
+      description: 'The play queue (vlc_tracking.md, section 3): where the list came from.'
       properties:
         page:
           title: Page
@@ -8130,18 +8132,10 @@ components:
           description: The place of the video playing; a step moves it by one
           title: Offset
           type: integer
-        has_next:
-          title: Has Next
-          type: boolean
-        has_previous:
-          title: Has Previous
-          type: boolean
       required:
       - page
       - request
       - offset
-      - has_next
-      - has_previous
       title: NowPlayingQueue
       type: object
     NowPlayingSnapshot:
@@ -8166,6 +8160,14 @@ components:
         loop:
           title: Loop
           type: boolean
+        has_next:
+          description: '«Дальше» has somewhere to go: of the list, else of the folder round and round'
+          title: Has Next
+          type: boolean
+        has_previous:
+          description: '«Назад» has somewhere to go: of the list, else of the folder'
+          title: Has Previous
+          type: boolean
         queue:
           anyOf:
           - $ref: '#/components/schemas/NowPlayingQueue'
@@ -8177,6 +8179,8 @@ components:
       - position
       - length
       - loop
+      - has_next
+      - has_previous
       - queue
       title: NowPlayingSnapshot
       type: object
