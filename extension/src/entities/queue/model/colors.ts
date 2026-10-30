@@ -15,6 +15,8 @@ const COLORS: Record<string, QueueColor> = {
   compressing: 'working',
   // The compressed video is ready, but the original waits for the user to confirm.
   original_waiting: 'keeping',
+  // A redownload waits for the user to decide on the archive file.
+  decision_waiting: 'keeping',
   done: 'done',
   error: 'error',
   cancelled: 'cancelled',

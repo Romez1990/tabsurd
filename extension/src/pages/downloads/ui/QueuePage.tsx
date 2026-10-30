@@ -14,6 +14,7 @@ import {
   type DownloadGroup,
   type DownloadItem,
   decideDuplicate,
+  decideRedownloadMismatch,
   downloadAction,
   type GroupAction,
   groupAction,
@@ -440,6 +441,19 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
           onClick={() => run(() => downloadAction(download.id, 'play'))}
         >
           Открыть новое
+        </Button>
+      </>
+    );
+  }
+  if (message.code === 'redownload_params_mismatch' && download.state === 'decision_waiting') {
+    // The comment and the base of the archive file disagree: the user decides (tidy-reel/docs/downloader.md, section 10).
+    return (
+      <>
+        <Button size="small" variant="contained" onClick={() => run(() => decideRedownloadMismatch(download.id, true))}>
+          Сжать
+        </Button>
+        <Button size="small" onClick={() => run(() => decideRedownloadMismatch(download.id, false))}>
+          Оставить как есть
         </Button>
       </>
     );

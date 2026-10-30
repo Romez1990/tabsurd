@@ -43,6 +43,7 @@ describe('videoView', () => {
   it('shows the folder button once there is a file, and the kept original while it waits', () => {
     expect(videoView(video({ state: 'downloading' }), open).hasFile).toBe(false);
     expect(videoView(video({ state: 'compressing', file_path: 'D:/a.mp4' }), open).hasFile).toBe(true);
+    expect(videoView(video({ state: 'decision_waiting', file_path: 'D:/a.mp4' }), open).hasFile).toBe(true);
     expect(videoView(video({ state: 'done', file_path: 'D:/a.mp4' }), open).showAction).toBe('show');
     expect(videoView(video({ state: 'original_waiting', file_path: 'D:/a.mp4' }), open).showAction).toBe(
       'show-original',

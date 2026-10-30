@@ -12,6 +12,7 @@ export {
   type DownloadItem,
   type DownloadQueue,
   decideDuplicate,
+  decideRedownloadMismatch,
   downloadAction,
   enqueueChannel,
   enqueueVideo,
@@ -56,4 +57,4 @@ export {
 } from './api/downloads';
 export { lastModelFolder, recentFolders, rememberFolder } from './model/last-folders';
 export { type FormMode, type PageKind, pageKind } from './model/pages';
-export { qualityText } from './model/quality';
+export { bitrateText, qualityText } from './model/quality';

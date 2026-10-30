@@ -249,6 +249,16 @@ export async function decideDuplicate(id: number, keep: 'old' | 'new' | 'both'):
   );
 }
 
+/** "Compress" or "Leave as is" when the comment and the base of the archive file disagree (tidy-reel/docs/downloader.md, section 10). */
+export async function decideRedownloadMismatch(id: number, compress: boolean): Promise<void> {
+  done(
+    await (await client()).POST('/api/downloads/items/{download_id}/redownload-mismatch', {
+      params: { path: { download_id: id } },
+      body: { compress },
+    }),
+  );
+}
+
 /** Cookies of one site the service asked for over the WebSocket (`need_cookies`); it keeps them only in memory. */
 export async function sendSiteCookies(url: string): Promise<void> {
   done(await (await client()).POST('/api/downloads/cookies', { body: { sites: { [url]: await siteCookies(url) } } }));
