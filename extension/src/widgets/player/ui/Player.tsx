@@ -8,7 +8,7 @@ import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, useState } from 'react';
-import { seekPlayer, showFile, stepPlayer, WatchMapBar } from '@/entities/watch';
+import { seekPlayer, showFile, stepPlayer, WatchMapStrip } from '@/entities/watch';
 import { seekTab, showTab, useTabOpen } from '@/features/watch-tracking';
 import { serviceOrigin } from '@/shared/api';
 import { useSettings } from '@/shared/config';
@@ -16,6 +16,7 @@ import { errorText } from '@/shared/lib';
 import { Thumbnail } from '@/shared/ui';
 import { usePlayerPanel } from '../model/panel';
 import { type Playing, usePlaying } from '../model/playing';
+import { usePlayingMap } from '../model/watch-map';
 import { type PlayerControl, StepButtons } from './controls';
 import { PlayerPanel } from './PlayerPanel';
 
@@ -35,6 +36,8 @@ export function Player() {
 
 function ConnectedPlayer({ port }: { port: number }) {
   const playing = usePlaying();
+  // One subscription for both views: the map follows the watching (docs/extension/pages/player.md, section 3.1).
+  const map = usePlayingMap(playing?.videoId ?? null);
   const [panel, setPanel] = usePlayerPanel();
   const isTabOpen = useTabOpen(playing?.tabId ?? null, playing?.url ?? null);
   const [error, setError] = useState('');
@@ -51,6 +54,7 @@ function ConnectedPlayer({ port }: { port: number }) {
     return (
       <PlayerPanel
         playing={playing}
+        map={map}
         preview={preview}
         control={control}
         width={panel.width}
@@ -81,7 +85,7 @@ function ConnectedPlayer({ port }: { port: number }) {
       />
       {playing.videoId !== null && (
         <StopClick sx={{ pointerEvents: control.canSeek ? undefined : 'none' }}>
-          <WatchMapBar videoId={playing.videoId} lengthSeconds={playing.length} onPick={control.seek} />
+          <WatchMapStrip map={map} lengthSeconds={playing.length} onPick={control.seek} />
         </StopClick>
       )}
       {error && (

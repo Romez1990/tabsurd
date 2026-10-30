@@ -40,7 +40,6 @@ import {
   videoCard,
   videoDetail,
   type WatchMap,
-  watchMap,
 } from '@/entities/watch';
 import { restoreTrashedMoment } from '@/shared/api';
 import { browser } from '@/shared/browser';
@@ -61,6 +60,7 @@ import { PlayerMap } from './PlayerMap';
  */
 export function PlayerPanel({
   playing,
+  map,
   preview,
   control,
   width,
@@ -68,6 +68,8 @@ export function PlayerPanel({
   onCollapse,
 }: {
   playing: Playing;
+  /** The watch map, kept fresh by the player while the video plays (section 3.1). */
+  map: WatchMap | null | undefined;
   preview: string | null | undefined;
   control: PlayerControl;
   width: number;
@@ -76,7 +78,6 @@ export function PlayerPanel({
 }) {
   const [cardLoad, setCardLoad] = useState<Load<VideoCard>>('loading');
   const [detailLoad, setDetailLoad] = useState<Load<VideoDetail>>('loading');
-  const [map, setMap] = useState<WatchMap | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -98,9 +99,6 @@ export function PlayerPanel({
     void videoDetail(videoId)
       .then((data) => setDetailLoad({ data }))
       .catch((e: unknown) => setDetailLoad(failed(e)));
-    void watchMap(videoId)
-      .then(setMap)
-      .catch(() => setMap(null));
   }, [videoId]);
   useEffect(reload, [reload]);
 
@@ -139,7 +137,7 @@ export function PlayerPanel({
         )}
         <Thumbnail url={preview} fluid />
         <PlayerMap
-          map={map}
+          map={map ?? null}
           length={length}
           position={playing.position}
           moments={moments}

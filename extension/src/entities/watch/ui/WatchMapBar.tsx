@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
-import { useEffect, useRef, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type WatchMap, watchMap } from '../api/watch';
 import { formatPosition } from '../model/format';
 import { mapBars } from '../model/map-bars';
@@ -26,7 +26,6 @@ export function WatchMapBar({
   const box = useRef<HTMLDivElement>(null);
   // undefined — not loaded yet; null — the video has no map (a short one).
   const [map, setMap] = useState<WatchMap | null | undefined>(undefined);
-  const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -41,7 +40,27 @@ export function WatchMapBar({
     observer.observe(el);
     return () => observer.disconnect();
   }, [videoId]);
+  return <WatchMapStrip ref={box} map={map} lengthSeconds={lengthSeconds} onPick={onPick} />;
+}
 
+/**
+ * The bar of a watch map the caller has: the player keeps it fresh while the video plays (player.md, section 3.1).
+ * undefined — not come yet, an empty bar; null — no map, nothing is shown.
+ */
+export function WatchMapStrip({
+  ref,
+  map,
+  lengthSeconds,
+  onPick,
+}: {
+  ref?: Ref<HTMLDivElement>;
+  map: WatchMap | null | undefined;
+  lengthSeconds: number;
+  onPick: (seconds: number) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  useImperativeHandle(ref, () => box.current as HTMLDivElement);
   const length = map?.length_seconds || lengthSeconds;
   const secondsAt = (clientX: number) => {
     const rect = box.current?.getBoundingClientRect();
