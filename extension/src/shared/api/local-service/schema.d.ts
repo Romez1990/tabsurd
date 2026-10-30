@@ -550,6 +550,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/downloads/items/{download_id}/redownload-mismatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Redownload Mismatch
+         * @description The decision when the comment and the base of the archive file disagree (downloader.md, section 10).
+         */
+        post: operations["decide_redownload_mismatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/downloads/messages/{message_id}/play": {
         parameters: {
             query?: never;
@@ -1457,6 +1477,28 @@ export interface paths {
          *     Nothing next, or VLC silent — nothing is added.
          */
         post: operations["player_changed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/player/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Player Scan
+         * @description Queue the scan of a file opened in VLC; Prime Time calls it, only with the local key (section 7.8).
+         *
+         *     The answer does not wait for the scan: it runs in the background, in the run of the service.
+         */
+        post: operations["player_scan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2613,6 +2655,14 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** MismatchRequest */
+        MismatchRequest: {
+            /**
+             * Compress
+             * @description true — compress the archive file; false — leave it as it is
+             */
+            compress: boolean;
+        };
         /** ModelChannelModel */
         ModelChannelModel: {
             /** Url */
@@ -2905,6 +2955,14 @@ export interface components {
         PlayerLoopRequest: {
             /** Loop */
             loop: boolean;
+        };
+        /** PlayerScanRequest */
+        PlayerScanRequest: {
+            /**
+             * Path
+             * @description Full path of a file Prime Time found new or edited in VLC
+             */
+            path: string;
         };
         /** PlayerSeekRequest */
         PlayerSeekRequest: {
@@ -4455,13 +4513,18 @@ export interface components {
         };
         /**
          * QualityModel
-         * @description The quality of one video in a duplicate comparison: the short side and FPS (ffprobe).
+         * @description The quality of one video in a duplicate comparison: the short side, FPS and bitrate (ffprobe).
          */
         QualityModel: {
             /** Short Side */
             short_side: number;
             /** Fps */
             fps: number;
+            /**
+             * Bitrate
+             * @description bit/s of the whole file
+             */
+            bitrate: number;
         };
         /**
          * QueueMessageModel
@@ -6559,6 +6622,67 @@ export interface operations {
                 content?: never;
             };
             /** @description No open «Найден дубликат», or «new» while the new video is compressed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_redownload_mismatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                download_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MismatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or download, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The video does not wait for this decision */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9121,6 +9245,42 @@ export interface operations {
             };
             /** @description Not the connected extension */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    player_scan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerScanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong local key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a full path */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

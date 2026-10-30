@@ -1142,6 +1142,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/downloads/items/{download_id}/redownload-mismatch:
+    post:
+      tags:
+      - downloads
+      summary: Decide Redownload Mismatch
+      description: The decision when the comment and the base of the archive file disagree (downloader.md,
+        section 10).
+      operationId: decide_redownload_mismatch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: download_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Download Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MismatchRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or download, or no file
+        '409':
+          description: The video does not wait for this decision
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/downloads/messages/{message_id}/play:
     post:
       tags:
@@ -3139,6 +3179,30 @@ paths:
           description: Not the connected extension
       security:
       - HTTPBearer: []
+  /api/watch/player/scan:
+    post:
+      tags:
+      - watch
+      summary: Player Scan
+      description: 'Queue the scan of a file opened in VLC; Prime Time calls it, only with the local key
+        (section 7.8).
+
+
+        The answer does not wait for the scan: it runs in the background, in the run of the service.'
+      operationId: player_scan
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlayerScanRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong local key
+        '422':
+          description: Not a full path
   /api/watch/prime-time/status:
     post:
       tags:
@@ -5325,6 +5389,16 @@ components:
       - text
       title: MessageModel
       description: A code kept in the database (docs/codes.md) and its Russian text.
+    MismatchRequest:
+      properties:
+        compress:
+          type: boolean
+          title: Compress
+          description: true — compress the archive file; false — leave it as it is
+      type: object
+      required:
+      - compress
+      title: MismatchRequest
     ModelChannelModel:
       properties:
         url:
@@ -5764,6 +5838,17 @@ components:
       required:
       - loop
       title: PlayerLoopRequest
+    PlayerScanRequest:
+      properties:
+        path:
+          type: string
+          minLength: 1
+          title: Path
+          description: Full path of a file Prime Time found new or edited in VLC
+      type: object
+      required:
+      - path
+      title: PlayerScanRequest
     PlayerSeekRequest:
       properties:
         seconds:
@@ -8179,7 +8264,8 @@ components:
       title: PrimeTimeMessage
       type: object
     QualityModel:
-      description: 'The quality of one video in a duplicate comparison: the short side and FPS (ffprobe).'
+      description: 'The quality of one video in a duplicate comparison: the short side, FPS and bitrate
+        (ffprobe).'
       properties:
         short_side:
           title: Short Side
@@ -8187,9 +8273,14 @@ components:
         fps:
           title: Fps
           type: number
+        bitrate:
+          description: bit/s of the whole file
+          title: Bitrate
+          type: integer
       required:
       - short_side
       - fps
+      - bitrate
       title: QualityModel
       type: object
     QueueMessageModel:
