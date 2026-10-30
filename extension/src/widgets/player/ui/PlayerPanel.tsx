@@ -45,6 +45,7 @@ import {
 import { restoreTrashedMoment } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { displayPath, errorText, formatCount } from '@/shared/lib';
+import { Thumbnail } from '@/shared/ui';
 import { type Load, loaded, type SectionState, sectionState } from '../model/load';
 import { invalidText } from '../model/moments';
 import { clampPanelWidth } from '../model/panel';
@@ -60,12 +61,14 @@ import { PlayerMap } from './PlayerMap';
  */
 export function PlayerPanel({
   playing,
+  preview,
   control,
   width,
   onResize,
   onCollapse,
 }: {
   playing: Playing;
+  preview: string | null | undefined;
   control: PlayerControl;
   width: number;
   onResize: (width: number) => void;
@@ -134,6 +137,7 @@ export function PlayerPanel({
             {error}
           </Alert>
         )}
+        <Thumbnail url={preview} fluid />
         <PlayerMap
           map={map}
           length={length}

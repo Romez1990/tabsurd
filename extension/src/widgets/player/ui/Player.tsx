@@ -45,18 +45,19 @@ function ConnectedPlayer({ port }: { port: number }) {
     seek: (seconds) => void seek(playing, seconds, isTabOpen).catch(report),
     step: (direction) => void stepPlayer(direction).catch(report),
   };
+  // The preview of VLC comes without the host (a signed address of the service, local_service.md, 7.2.1).
+  const preview = playing.preview?.startsWith('/') ? `${serviceOrigin(port)}${playing.preview}` : playing.preview;
   if (panel.isExpanded)
     return (
       <PlayerPanel
         playing={playing}
+        preview={preview}
         control={control}
         width={panel.width}
         onResize={(width) => setPanel({ width })}
         onCollapse={() => setPanel({ isExpanded: false })}
       />
     );
-  // The preview of VLC comes without the host (a signed address of the service, local_service.md, 7.2.1).
-  const preview = playing.preview?.startsWith('/') ? `${serviceOrigin(port)}${playing.preview}` : playing.preview;
   return (
     <Paper
       elevation={6}
