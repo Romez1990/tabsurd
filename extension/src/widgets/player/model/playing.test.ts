@@ -9,6 +9,7 @@ const vlc = {
   loop: false,
   queue: null,
 };
+const stoppedVlc = { ...vlc, state: 'stopped', position: 280 };
 const tab = {
   player_id: 'p',
   seq: 1,
@@ -22,17 +23,26 @@ const tab = {
 };
 
 describe('playingOf', () => {
-  it('prefers VLC to a tab of the browser', () => {
+  it('prefers VLC to a tab of the browser by default', () => {
     expect(playingOf(vlc, tab, 5)).toMatchObject({ source: 'vlc', videoId: 3, title: 'Training', position: 12 });
   });
 
+  it('shows the one that started later while both play', () => {
+    expect(playingOf(vlc, tab, 5, 'browser')).toMatchObject({ source: 'browser', title: 'Clip' });
+    expect(playingOf(vlc, tab, 5, 'vlc')).toMatchObject({ source: 'vlc' });
+  });
+
   it('shows the tab when VLC is stopped, with the video known by its address', () => {
-    expect(playingOf({ ...vlc, state: 'stopped' }, tab, 5)).toMatchObject({
+    expect(playingOf(stoppedVlc, tab, 5)).toMatchObject({
       source: 'browser',
       videoId: 5,
       preview: 'https://i/x.jpg',
       url: 'https://y/x',
     });
     expect(playingOf(null, null, null)).toBeNull();
+  });
+
+  it('keeps the last video of a stopped VLC where it stopped', () => {
+    expect(playingOf(stoppedVlc, null, null)).toMatchObject({ source: 'vlc', title: 'Training', position: 280 });
   });
 });

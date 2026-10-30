@@ -16,7 +16,8 @@ import { PlayerPanel } from './PlayerPanel';
 
 /**
  * The player in the bottom right corner of every extension page (docs/extension/pages/player.md, sections 1 and 2);
- * nothing plays — there is no player. Only in a profile connected to Tidy Reel. A click expands it.
+ * it stays after the playback ends and changes only with a new video. Only in a profile connected to Tidy Reel.
+ * A click expands it.
  */
 export function Player() {
   const settings = useSettings();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Observation } from '@/entities/observation';
 import { knownWatch, type NowPlaying } from '@/entities/watch';
 import { useBrowserPlaying } from '@/features/watch-tracking';
@@ -23,9 +23,18 @@ export interface Playing {
   url: string | null;
 }
 
-/** VLC beats the browser: what plays in VLC is what the user watches now. */
-export function playingOf(vlc: NowPlaying | null, tab: Observation | null, tabVideoId: number | null): Playing | null {
-  if (vlc?.video && vlc.state !== 'stopped')
+/**
+ * VLC with a video (playing, or stopped on its last one) and a tab of the browser: the one that started later is
+ * `preferred` while both play; a stopped VLC never covers a tab. Nothing known — null.
+ */
+export function playingOf(
+  vlc: NowPlaying | null,
+  tab: Observation | null,
+  tabVideoId: number | null,
+  preferred: Playing['source'] = 'vlc',
+): Playing | null {
+  const isVlcLive = vlc?.state !== 'stopped';
+  if (vlc?.video && (!tab || (isVlcLive && preferred === 'vlc')))
     return {
       source: 'vlc',
       videoId: vlc.video.id,
@@ -51,11 +60,16 @@ export function playingOf(vlc: NowPlaying | null, tab: Observation | null, tabVi
   };
 }
 
-/** The live state of the player for every extension page. */
+/**
+ * The live state of the player for every extension page. It does not clear by itself: when nothing is reported any
+ * more (VLC stopped and not answering, a tab gone) the last shown stays until a new video starts.
+ */
 export function usePlaying(): Playing | null {
   const { snapshot } = useServiceTopic('now_playing', true);
   const tab = useBrowserPlaying();
   const [tabVideo, setTabVideo] = useState<{ url: string; id: number | null } | null>(null);
+  const [preferred, setPreferred] = useState<Playing['source']>('vlc');
+  const lastShown = useRef<Playing | null>(null);
   const url = tab?.url ?? null;
   useEffect(() => {
     if (!url) return;
@@ -64,5 +78,15 @@ export function usePlaying(): Playing | null {
       .then((known) => setTabVideo({ url, id: known.video_id }))
       .catch(() => setTabVideo({ url, id: null }));
   }, [url]);
-  return playingOf(snapshot, tab, tabVideo?.url === url ? (tabVideo?.id ?? null) : null);
+  const vlcVideo =
+    snapshot?.video && snapshot.state !== 'stopped' ? `${snapshot.video.id}:${snapshot.video.title}` : null;
+  useEffect(() => {
+    if (vlcVideo) setPreferred('vlc');
+  }, [vlcVideo]);
+  useEffect(() => {
+    if (url) setPreferred('browser');
+  }, [url]);
+  const current = playingOf(snapshot, tab, tabVideo?.url === url ? (tabVideo?.id ?? null) : null, preferred);
+  if (current) lastShown.current = current;
+  return current ?? lastShown.current;
 }
