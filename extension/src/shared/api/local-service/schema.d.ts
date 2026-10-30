@@ -3698,9 +3698,9 @@ export interface components {
             title: string;
             /**
              * Moments
-             * @description The hot moments of the file name: seconds, text, what is invalid
+             * @description The hot moments of the file name: seconds, label, what is invalid
              */
-            moments: unknown[];
+            moments: components["schemas"]["MomentModel"][];
             /**
              * Seconds
              * @description The length of the file; None for a video without a file

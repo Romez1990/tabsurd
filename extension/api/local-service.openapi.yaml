@@ -6930,10 +6930,11 @@ components:
           title: Title
           description: The name without the moment labels; of the page for a video without a file
         moments:
-          items: {}
+          items:
+            $ref: '#/components/schemas/MomentModel'
           type: array
           title: Moments
-          description: 'The hot moments of the file name: seconds, text, what is invalid'
+          description: 'The hot moments of the file name: seconds, label, what is invalid'
         seconds:
           anyOf:
           - type: number
