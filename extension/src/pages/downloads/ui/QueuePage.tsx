@@ -277,11 +277,14 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
     <QueueGroupMenu move={groupMove}>
       <Accordion disableGutters variant="outlined" defaultExpanded>
         {/* The bar of the group is the share of the finished videos (docs/extension/queues.md, section 7). */}
-        <AccordionSummary sx={queueRowSx(queueColor(group.state), readyShare(group.finished, group.videos))}>
+        <AccordionSummary
+          component="div"
+          sx={queueRowSx(queueColor(group.state), readyShare(group.finished, group.videos))}
+        >
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
             {handle}
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap>
+              <Typography noWrap component="div">
                 {/* The videos of a redownload replace archive files (docs/extension/pages/downloads.md, section 3). */}
                 {group.kind === 'redownload' && <Chip size="small" label="Перескачивание" sx={{ mr: 1 }} />}
                 {group.title}

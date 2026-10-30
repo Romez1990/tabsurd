@@ -382,7 +382,7 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize }
     <QueueGroupMenu move={jobMove}>
       <Accordion disableGutters variant="outlined" defaultExpanded>
         {/* The bar of the job is the share of the finished files (docs/extension/queues.md, section 7). */}
-        <AccordionSummary sx={queueRowSx(queueColor(job.state), readyShare(job.done, job.total))}>
+        <AccordionSummary component="div" sx={queueRowSx(queueColor(job.state), readyShare(job.done, job.total))}>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
             <DragHandle handle={handle} hint={jobHint} />
             <Box sx={{ flex: 1, minWidth: 0 }}>

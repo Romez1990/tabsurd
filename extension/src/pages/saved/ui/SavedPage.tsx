@@ -378,7 +378,11 @@ function SavedAccordion({
       slotProps={{ transition: { unmountOnExit: true } }}
     >
       {/* minWidth: 0 on the content, otherwise a long title stretches the row and shifts the icons. */}
-      <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ '& .MuiAccordionSummary-content': { minWidth: 0 } }}>
+      <AccordionSummary
+        component="div"
+        expandIcon={<ExpandMoreIcon />}
+        sx={{ '& .MuiAccordionSummary-content': { minWidth: 0 } }}
+      >
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
           {/* Can be opened without expanding the record: the click does not reach the accordion header. */}
           <Tooltip title={hotkeyTitle('Открыть', 'Enter')}>
