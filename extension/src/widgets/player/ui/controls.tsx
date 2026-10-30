@@ -1,5 +1,5 @@
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import SkipNextIcon from '@mui/icons-material/SkipNext';
+import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import type { Playing } from '../model/playing';
@@ -25,14 +25,14 @@ export function StepButtons({
       <Tooltip title="Назад">
         <span>
           <IconButton size="small" disabled={!playing.hasPrevious} onClick={() => onStep('previous')}>
-            <ArrowBackIcon fontSize="small" />
+            <SkipPreviousIcon fontSize="small" />
           </IconButton>
         </span>
       </Tooltip>
       <Tooltip title="Дальше">
         <span>
           <IconButton size="small" disabled={!playing.hasNext} onClick={() => onStep('next')}>
-            <ArrowForwardIcon fontSize="small" />
+            <SkipNextIcon fontSize="small" />
           </IconButton>
         </span>
       </Tooltip>

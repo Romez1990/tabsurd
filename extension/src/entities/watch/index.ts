@@ -70,5 +70,6 @@ export {
 } from './model/format';
 export { type MapBar, mapBars } from './model/map-bars';
 export { monthStart, periodTitle, shiftPeriod, weekStart } from './model/periods';
-export { SympathyControl } from './ui/SympathyControl';
+export { hasSympathy } from './model/sympathy';
+export { SympathyControl, SympathySlider } from './ui/SympathyControl';
 export { MAP_MIN_SECONDS, WatchMapBar } from './ui/WatchMapBar';

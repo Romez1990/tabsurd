@@ -1,16 +1,21 @@
 import CloseIcon from '@mui/icons-material/Close';
+import DeleteIcon from '@mui/icons-material/Delete';
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
+import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import RepeatOneIcon from '@mui/icons-material/RepeatOne';
 import StarIcon from '@mui/icons-material/Star';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import { pink } from '@mui/material/colors';
 import Divider from '@mui/material/Divider';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
+import Skeleton from '@mui/material/Skeleton';
 import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
-import Switch from '@mui/material/Switch';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useState } from 'react';
@@ -19,6 +24,7 @@ import {
   formatInterest,
   formatPosition,
   formatWatched,
+  hasSympathy,
   likeVideo,
   loopPlayer,
   type Moment,
@@ -26,7 +32,7 @@ import {
   makeMainReupload,
   playFile,
   removeMoment,
-  SympathyControl,
+  SympathySlider,
   showFile,
   trashFile,
   type VideoCard,
@@ -39,6 +45,7 @@ import {
 import { restoreTrashedMoment } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { displayPath, errorText, formatCount } from '@/shared/lib';
+import { type Load, loaded, type SectionState, sectionState } from '../model/load';
 import { invalidText } from '../model/moments';
 import { clampPanelWidth } from '../model/panel';
 import type { Playing } from '../model/playing';
@@ -64,8 +71,8 @@ export function PlayerPanel({
   onResize: (width: number) => void;
   onCollapse: () => void;
 }) {
-  const [card, setCard] = useState<VideoCard | null>(null);
-  const [detail, setDetail] = useState<VideoDetail | null>(null);
+  const [cardLoad, setCardLoad] = useState<Load<VideoCard>>('loading');
+  const [detailLoad, setDetailLoad] = useState<Load<VideoDetail>>('loading');
   const [map, setMap] = useState<WatchMap | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -73,11 +80,21 @@ export function PlayerPanel({
   const [warnings, setWarnings] = useState<MomentsWarning[]>([]);
   const [dialog, setDialog] = useState<'frame' | 'merge' | null>(null);
   const { videoId } = playing;
+  // A new video shows the placeholders; a reload after an action keeps what is shown until the answer.
+  const [shownVideoId, setShownVideoId] = useState(videoId);
+  if (shownVideoId !== videoId) {
+    setShownVideoId(videoId);
+    setCardLoad('loading');
+    setDetailLoad('loading');
+  }
   const reload = useCallback(() => {
     if (videoId === null) return;
-    const report = (e: unknown) => setError(errorText(e));
-    void videoCard(videoId).then(setCard).catch(report);
-    void videoDetail(videoId).then(setDetail).catch(report);
+    void videoCard(videoId)
+      .then((data) => setCardLoad({ data }))
+      .catch((e: unknown) => setCardLoad(failed(e)));
+    void videoDetail(videoId)
+      .then((data) => setDetailLoad({ data }))
+      .catch((e: unknown) => setDetailLoad(failed(e)));
     void watchMap(videoId)
       .then(setMap)
       .catch(() => setMap(null));
@@ -93,6 +110,8 @@ export function PlayerPanel({
       })
       .catch((e: unknown) => setError(errorText(e)));
   const seek = (seconds: number) => control.canSeek && control.seek(seconds);
+  const card = loaded(cardLoad);
+  const detail = loaded(detailLoad);
   const moments = card?.moments ?? [];
   const fileId = card?.file_id ?? null;
   const length = card?.seconds ?? playing.length;
@@ -130,64 +149,70 @@ export function PlayerPanel({
         </Typography>
         {vlc && <QueueSection playing={playing} onStep={control.step} />}
 
-        {fileId !== null && (
-          <Section title="Лучшие моменты">
-            {moments.length === 0 && <Typography color="text.secondary">Моментов нет</Typography>}
-            {moments.map((moment) => (
-              <MomentLine
-                key={moment.seconds}
-                moment={moment}
-                lit={hovered === moment.seconds}
-                onHover={setHovered}
-                onSeek={() => seek(moment.seconds)}
-                onRemove={() => {
-                  if (!window.confirm(`Удалить момент ${moment.label}?`)) return;
-                  void removeMoment(fileId, moment.seconds)
-                    .then((change) => {
-                      reload();
-                      setWarnings(change.warnings);
-                      const trashId = change.trash_id;
-                      setNotice({
-                        text: `Момент ${moment.label} в корзине`,
-                        ...(trashId == null
-                          ? {}
-                          : { undo: () => run(() => restoreTrashedMoment(trashId).then(setWarnings)) }),
-                      });
-                    })
-                    .catch((e: unknown) => setError(errorText(e)));
-                }}
-              />
-            ))}
-            {vlc && (
-              <Box>
-                <Button
-                  size="small"
-                  onClick={() =>
-                    void addMoment(fileId, playing.position)
+        <Section title="Лучшие моменты" state={sectionState(cardLoad)}>
+          {fileId === null ? (
+            <NoData />
+          ) : (
+            <>
+              {moments.length === 0 && <Typography color="text.secondary">Моментов нет</Typography>}
+              {moments.map((moment) => (
+                <MomentLine
+                  key={moment.seconds}
+                  moment={moment}
+                  lit={hovered === moment.seconds}
+                  onHover={setHovered}
+                  onSeek={() => seek(moment.seconds)}
+                  onRemove={() => {
+                    if (!window.confirm(`Удалить момент ${moment.label}?`)) return;
+                    void removeMoment(fileId, moment.seconds)
                       .then((change) => {
                         reload();
                         setWarnings(change.warnings);
-                        // Closer than 2 s to a recorded one: nothing is added, the one there is lit.
-                        if (change.existing != null) setHovered(change.existing);
+                        const trashId = change.trash_id;
+                        setNotice({
+                          text: `Момент ${moment.label} в корзине`,
+                          ...(trashId == null
+                            ? {}
+                            : { undo: () => run(() => restoreTrashedMoment(trashId).then(setWarnings)) }),
+                        });
                       })
-                      .catch((e: unknown) => setError(errorText(e)))
-                  }
-                >
-                  Добавить текущий момент
-                </Button>
-              </Box>
-            )}
-            <MomentWarnings warnings={warnings} onClose={() => setWarnings([])} />
-          </Section>
-        )}
+                      .catch((e: unknown) => setError(errorText(e)));
+                  }}
+                />
+              ))}
+              {vlc && (
+                <Box>
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      void addMoment(fileId, playing.position)
+                        .then((change) => {
+                          reload();
+                          setWarnings(change.warnings);
+                          // Closer than 2 s to a recorded one: nothing is added, the one there is lit.
+                          if (change.existing != null) setHovered(change.existing);
+                        })
+                        .catch((e: unknown) => setError(errorText(e)))
+                    }
+                  >
+                    Добавить текущий момент
+                  </Button>
+                </Box>
+              )}
+              <MomentWarnings warnings={warnings} onClose={() => setWarnings([])} />
+            </>
+          )}
+        </Section>
 
-        <Section title="Статистика">
+        <Section title="Статистика" state={sectionState(cardLoad, detailLoad)}>
           <Stats card={card} detail={detail} />
         </Section>
 
-        {card && card.reuploads.length > 0 && (
-          <Section title="Перезаливы">
-            {card.reuploads.map((reupload) => (
+        <Section title="Перезаливы" state={sectionState(cardLoad)}>
+          {!card || card.reuploads.length === 0 ? (
+            <NoData />
+          ) : (
+            card.reuploads.map((reupload) => (
               <Stack
                 key={`${reupload.site}:${reupload.video_id}`}
                 direction="row"
@@ -223,55 +248,31 @@ export function PlayerPanel({
                   </Button>
                 )}
               </Stack>
-            ))}
-          </Section>
-        )}
-
-        <Section title="Действия">
-          {videoId !== null && (
-            <SympathyControl
-              label="Симпатия"
-              value={detail?.video.sympathy ?? null}
-              onChange={(sympathy) => run(() => likeVideo(videoId, sympathy))}
-            />
+            ))
           )}
-          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, mt: 1 }}>
-            {fileId !== null && (
-              <>
-                <Button size="small" variant="outlined" onClick={() => run(() => showFile(fileId))}>
-                  Показать в папке
-                </Button>
-                <Button size="small" variant="outlined" onClick={() => setDialog('frame')}>
-                  Выбрать превью
-                </Button>
-                <Button size="small" variant="outlined" onClick={() => setDialog('merge')}>
-                  Отметить как перезалив и объединить
-                </Button>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  color="error"
-                  onClick={() =>
-                    window.confirm('Отправить файл в корзину Windows?') &&
-                    run(() => trashFile(fileId), 'Файл в корзине Windows')
-                  }
-                >
-                  В корзину
-                </Button>
-              </>
-            )}
-            {vlc && (
-              <FormControlLabel
-                control={<Switch checked={playing.loop} onChange={(_, on) => run(() => loopPlayer(on))} />}
-                label="Повтор"
-              />
-            )}
-          </Stack>
         </Section>
 
-        {card && card.similar.length > 0 && (
-          <Section title="Похожие">
-            {card.similar.map((similar) => (
+        <Section title="Действия" state={sectionState(cardLoad)}>
+          <Actions
+            key={videoId}
+            playing={playing}
+            fileId={fileId}
+            sympathy={detail?.video.sympathy ?? null}
+            onLoop={(on) => run(() => loopPlayer(on))}
+            onShow={(id) => run(() => showFile(id))}
+            onTrash={(id) =>
+              window.confirm('Отправить файл в корзину Windows?') && run(() => trashFile(id), 'Файл в корзине Windows')
+            }
+            onLike={videoId === null ? null : (sympathy) => run(() => likeVideo(videoId, sympathy))}
+            onDialog={setDialog}
+          />
+        </Section>
+
+        <Section title="Похожие" state={sectionState(cardLoad)}>
+          {!card || card.similar.length === 0 ? (
+            <NoData />
+          ) : (
+            card.similar.map((similar) => (
               <Stack key={`${similar.kind}:${similar.path}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap title={displayPath(similar.path)}>
                   {SIMILAR[similar.kind] ?? similar.kind}: {similar.title}
@@ -287,9 +288,9 @@ export function PlayerPanel({
                   </>
                 )}
               </Stack>
-            ))}
-          </Section>
-        )}
+            ))
+          )}
+        </Section>
       </Stack>
       {dialog === 'frame' && fileId !== null && <FramePicker fileId={fileId} onClose={() => setDialog(null)} />}
       {dialog === 'merge' && fileId !== null && (
@@ -400,15 +401,133 @@ const VIEWS = ['просмотр', 'просмотра', 'просмотров']
 const LIKES = ['лайк', 'лайка', 'лайков'] as const;
 const SIMILAR: Record<string, string> = { copy: 'Копия', part_of: 'Часть другого', shared_piece: 'Общий кусок' };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A section is always there: a blinking placeholder while its answers are awaited, «Не загрузилось» if they failed. */
+function Section({ title, state, children }: { title: string; state: SectionState; children: ReactNode }) {
   return (
     <Box>
       <Divider sx={{ mb: 1 }} />
       <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
         {title}
       </Typography>
-      {children}
+      {state === 'loading' && (
+        <>
+          <Skeleton variant="text" />
+          <Skeleton variant="text" width="60%" />
+        </>
+      )}
+      {state === 'failed' && <Typography color="text.secondary">Не загрузилось</Typography>}
+      {state === 'ready' && children}
     </Box>
+  );
+}
+
+function NoData() {
+  return <Typography color="text.secondary">Нет данных</Typography>;
+}
+
+/** The answer failed: the section says so, the error goes to the log. */
+function failed(error: unknown): 'failed' {
+  errorText(error);
+  return 'failed';
+}
+
+/**
+ * The actions in a row: «Повтор», «Показать в папке», «В корзину» and the heart, then the text buttons (section 3.5).
+ * The slider is a row of its own above them: always while the sympathy is set, else by the heart; a new video starts
+ * by its own sympathy, as the panel gives it a new key.
+ */
+function Actions({
+  playing,
+  fileId,
+  sympathy,
+  onLoop,
+  onShow,
+  onTrash,
+  onLike,
+  onDialog,
+}: {
+  playing: Playing;
+  fileId: number | null;
+  sympathy: number | null;
+  onLoop: (on: boolean) => void;
+  onShow: (fileId: number) => void;
+  onTrash: (fileId: number) => void;
+  onLike: ((sympathy: number) => void) | null;
+  onDialog: (dialog: 'frame' | 'merge') => void;
+}) {
+  const [opened, setOpened] = useState(false);
+  const isSet = hasSympathy(sympathy);
+  const vlc = playing.source === 'vlc';
+  return (
+    <Stack spacing={1}>
+      {onLike && (isSet || opened) && (
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+          <Typography variant="body2" sx={{ color: pink[600] }}>
+            Симпатия
+          </Typography>
+          <SympathySlider label="Симпатия" value={sympathy} onChange={onLike} />
+        </Stack>
+      )}
+      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
+        {vlc && (
+          <Tooltip title="Повтор">
+            <IconButton
+              aria-label="Повтор"
+              aria-pressed={playing.loop}
+              color={playing.loop ? 'primary' : 'default'}
+              onClick={() => onLoop(!playing.loop)}
+            >
+              <RepeatOneIcon />
+            </IconButton>
+          </Tooltip>
+        )}
+        {fileId !== null && (
+          <>
+            <Tooltip title="Показать в папке">
+              <IconButton aria-label="Показать в папке" onClick={() => onShow(fileId)}>
+                <FolderOpenIcon />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="В корзину">
+              <IconButton
+                aria-label="В корзину"
+                onClick={() => onTrash(fileId)}
+                sx={{
+                  borderRadius: 1,
+                  color: 'error.contrastText',
+                  bgcolor: 'error.main',
+                  '&:hover': { bgcolor: 'error.dark' },
+                }}
+              >
+                <DeleteIcon />
+              </IconButton>
+            </Tooltip>
+          </>
+        )}
+        {onLike && (
+          <Tooltip title="Симпатия">
+            <IconButton
+              aria-label="Симпатия"
+              aria-expanded={isSet || opened}
+              onClick={() => !isSet && setOpened(!opened)}
+              sx={{ color: pink[500] }}
+            >
+              {isSet ? <FavoriteIcon /> : <FavoriteBorderIcon />}
+            </IconButton>
+          </Tooltip>
+        )}
+        {fileId !== null && (
+          <>
+            <Button size="small" variant="outlined" onClick={() => onDialog('frame')}>
+              Выбрать превью
+            </Button>
+            <Button size="small" variant="outlined" onClick={() => onDialog('merge')}>
+              Отметить как перезалив и объединить
+            </Button>
+          </>
+        )}
+      </Stack>
+    </Stack>
   );
 }
 
