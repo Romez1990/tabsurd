@@ -3,6 +3,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -22,30 +23,40 @@ import { useEffect, useState } from 'react';
 import {
   chooseFrame,
   type FoundFile,
+  type FrameVersion,
   findFilesByName,
   formatPosition,
   frameInfo,
   frameUrl,
   mergeFiles,
-  resetFrame,
 } from '@/entities/watch';
 import { formatBytes } from '@/shared/db';
 import { displayPath, errorText } from '@/shared/lib';
 
 /**
  * «Выбрать превью» (docs/extension/pages/player.md, section 3.5): a frame large, the previous and the next frame, a
- * slider over the whole video, the number of the frame and the time. «Сохранить» puts the frame into the file,
- * «Превью с сайта» drops the choice (tidy-reel/docs/recompress.md, section 2.13.1).
+ * slider over the whole video, the number of the frame and the time. «Сохранить» puts the frame into the file; when the
+ * file has other versions, it first lists them with «Применить и к ним» ticks, all on (tidy-reel/docs/recompress.md,
+ * section 2.13.1).
  */
 export function FramePicker({ fileId, onClose }: { fileId: number; onClose: () => void }) {
-  const [info, setInfo] = useState<{ fps: number; count: number } | null>(null);
+  const [info, setInfo] = useState<{
+    fps: number;
+    count: number;
+    versions: FrameVersion[];
+  } | null>(null);
+  const [applyTo, setApplyTo] = useState<number[] | null>(null);
   const [index, setIndex] = useState(0);
   const [picture, setPicture] = useState<string | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     void frameInfo(fileId)
       .then((found) => {
-        setInfo({ fps: found.fps, count: found.frame_count });
+        setInfo({
+          fps: found.fps,
+          count: found.frame_count,
+          versions: found.versions,
+        });
         setIndex(found.seconds === null ? 0 : Math.round(found.seconds * found.fps));
       })
       .catch((e: unknown) => setError(errorText(e)));
@@ -71,35 +82,103 @@ export function FramePicker({ fileId, onClose }: { fileId: number; onClose: () =
       .then(onClose)
       .catch((e: unknown) => setError(errorText(e)));
   const last = Math.max(0, (info?.count ?? 1) - 1);
+  const save = () => {
+    if (!info) return;
+    if (applyTo === null && info.versions.length > 0) {
+      setApplyTo(info.versions.map((version) => version.id));
+      return;
+    }
+    run(() => chooseFrame(fileId, index, applyTo ?? []));
+  };
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>Выбрать превью</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error">{error}</Alert>}
-        <Box sx={{ bgcolor: 'common.black', aspectRatio: '16 / 9', display: 'flex', justifyContent: 'center' }}>
-          {picture && <img src={picture} alt="" style={{ maxWidth: '100%', maxHeight: '100%' }} />}
-        </Box>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1 }}>
-          <IconButton aria-label="Предыдущий кадр" onClick={() => setIndex(Math.max(0, index - 1))}>
-            <ChevronLeftIcon />
-          </IconButton>
-          <Slider min={0} max={last} value={index} onChange={(_, next) => setIndex(next as number)} />
-          <IconButton aria-label="Следующий кадр" onClick={() => setIndex(Math.min(last, index + 1))}>
-            <ChevronRightIcon />
-          </IconButton>
-        </Stack>
-        <Typography variant="body2" color="text.secondary">
-          Кадр {index} · {formatPosition(info ? index / info.fps : 0)}
-        </Typography>
+        {applyTo && info ? (
+          <VersionTicks versions={info.versions} applyTo={applyTo} onChange={setApplyTo} />
+        ) : (
+          <FrameView picture={picture} index={index} last={last} fps={info?.fps ?? 0} setIndex={setIndex} />
+        )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={() => run(() => resetFrame(fileId))}>Превью с сайта</Button>
         <Button onClick={onClose}>Отмена</Button>
-        <Button variant="contained" disabled={!info} onClick={() => run(() => chooseFrame(fileId, index))}>
+        <Button variant="contained" disabled={!info} onClick={save}>
           Сохранить
         </Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+function FrameView({
+  picture,
+  index,
+  last,
+  fps,
+  setIndex,
+}: {
+  picture: string | null;
+  index: number;
+  last: number;
+  fps: number;
+  setIndex: (index: number) => void;
+}) {
+  return (
+    <>
+      <Box
+        sx={{
+          bgcolor: 'common.black',
+          aspectRatio: '16 / 9',
+          display: 'flex',
+          justifyContent: 'center',
+        }}
+      >
+        {picture && <img src={picture} alt="" style={{ maxWidth: '100%', maxHeight: '100%' }} />}
+      </Box>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1 }}>
+        <IconButton aria-label="Предыдущий кадр" onClick={() => setIndex(Math.max(0, index - 1))}>
+          <ChevronLeftIcon />
+        </IconButton>
+        <Slider min={0} max={last} value={index} onChange={(_, next) => setIndex(next as number)} />
+        <IconButton aria-label="Следующий кадр" onClick={() => setIndex(Math.min(last, index + 1))}>
+          <ChevronRightIcon />
+        </IconButton>
+      </Stack>
+      <Typography variant="body2" color="text.secondary">
+        Кадр {index} · {formatPosition(fps ? index / fps : 0)}
+      </Typography>
+    </>
+  );
+}
+
+/** The other versions of the file; the ticked ones take the frame at the same time too. */
+function VersionTicks({
+  versions,
+  applyTo,
+  onChange,
+}: {
+  versions: FrameVersion[];
+  applyTo: number[];
+  onChange: (applyTo: number[]) => void;
+}) {
+  return (
+    <>
+      <Typography>Применить и к ним:</Typography>
+      {versions.map((version) => (
+        <FormControlLabel
+          key={version.id}
+          sx={{ display: 'flex' }}
+          control={
+            <Checkbox
+              checked={applyTo.includes(version.id)}
+              onChange={(_, on) => onChange(on ? [...applyTo, version.id] : applyTo.filter((id) => id !== version.id))}
+            />
+          }
+          label={displayPath(version.path)}
+        />
+      ))}
+    </>
   );
 }
 

@@ -15,6 +15,7 @@ export type MomentsChange = S['MomentsResponse'];
 /** A censored version that did not change with the open file (tidy-reel/docs/hot_moments.md, section 2.1). */
 export type MomentsWarning = S['MomentsWarningModel'];
 export type FrameInfo = S['ThumbnailFrameInfo'];
+export type FrameVersion = S['ThumbnailFrameVersion'];
 
 export async function videoCard(videoId: number): Promise<VideoCard> {
   return unwrap(
@@ -110,20 +111,16 @@ export async function frameUrl(fileId: number, index: number): Promise<string> {
   return URL.createObjectURL(result.data as Blob);
 }
 
-/** «Сохранить»: the frame goes into the file as its preview (tidy-reel/docs/recompress.md, section 2.13.1). */
-export async function chooseFrame(fileId: number, index: number): Promise<void> {
+/**
+ * «Сохранить»: the frame goes into the file as its preview, and at the same time into the versions in `applyTo`
+ * (tidy-reel/docs/recompress.md, section 2.13.1).
+ */
+export async function chooseFrame(fileId: number, index: number, applyTo: number[]): Promise<void> {
   done(
     await (await client()).PUT('/api/files/{file_id}/thumbnail-frame', {
       params: { path: { file_id: fileId } },
-      body: { index },
+      body: { index, apply_to: applyTo },
     }),
-  );
-}
-
-/** «Превью с сайта»: the choice is dropped. */
-export async function resetFrame(fileId: number): Promise<void> {
-  done(
-    await (await client()).DELETE('/api/files/{file_id}/thumbnail-frame', { params: { path: { file_id: fileId } } }),
   );
 }
 
