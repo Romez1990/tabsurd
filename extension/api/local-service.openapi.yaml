@@ -7883,7 +7883,7 @@ components:
         queue:
           $ref: '#/components/schemas/DownloadQueueModel'
         groups:
-          description: The groups with a video in the window, in queue order
+          description: The groups with a video in the window, newest first
           items:
             $ref: '#/components/schemas/DownloadGroupModel'
           title: Groups
@@ -8511,7 +8511,7 @@ components:
         queue:
           $ref: '#/components/schemas/RecompressQueueModel'
         groups:
-          description: The jobs with a file in the window, in queue order
+          description: The jobs with a file in the window, newest first
           items:
             $ref: '#/components/schemas/JobGroupModel'
           title: Groups

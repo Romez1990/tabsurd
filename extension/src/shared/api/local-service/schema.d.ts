@@ -4282,7 +4282,7 @@ export interface components {
             queue: components["schemas"]["DownloadQueueModel"];
             /**
              * Groups
-             * @description The groups with a video in the window, in queue order
+             * @description The groups with a video in the window, newest first
              */
             groups: components["schemas"]["DownloadGroupModel"][];
         };
@@ -4700,7 +4700,7 @@ export interface components {
             queue: components["schemas"]["RecompressQueueModel"];
             /**
              * Groups
-             * @description The jobs with a file in the window, in queue order
+             * @description The jobs with a file in the window, newest first
              */
             groups: components["schemas"]["JobGroupModel"][];
         };
