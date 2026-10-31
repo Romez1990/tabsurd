@@ -4477,7 +4477,8 @@ components:
           - type: number
           - type: 'null'
           title: Eta Seconds
-          description: Seconds left to download, from yt-dlp
+          description: 'Seconds left of the current stage: to download, from yt-dlp, or to compress, by
+            the share done'
         folder:
           type: string
           title: Folder
@@ -5119,6 +5120,12 @@ components:
           - type: number
           - type: 'null'
           title: Progress
+        eta_seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Eta Seconds
+          description: Seconds left to recompress the current file (recompress.md, 2.12.1)
         error:
           anyOf:
           - $ref: '#/components/schemas/MessageModel'
@@ -5126,7 +5133,8 @@ components:
           description: Why the job stopped
         remaining:
           $ref: '#/components/schemas/RemainingModel'
-          description: Files left, by the estimates made when the job was created (recompress.md, 2.12.1)
+          description: 'Files left: the live time of the current file, the estimates of the others times
+            the pace (recompress.md, 2.12.1)'
         created_at:
           type: string
           title: Created At
@@ -7829,7 +7837,8 @@ components:
           - type: number
           - type: 'null'
           default: null
-          description: Seconds left to download, from yt-dlp
+          description: 'Seconds left of the current stage: to download, from yt-dlp, or to compress, by
+            the share done'
           title: Eta Seconds
         folder:
           title: Folder
@@ -8215,6 +8224,13 @@ components:
           - type: number
           - type: 'null'
           title: Progress
+        eta_seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          description: Seconds left to recompress the current file (recompress.md, 2.12.1)
+          title: Eta Seconds
         error:
           anyOf:
           - $ref: '#/components/schemas/MessageModel'
@@ -8222,7 +8238,8 @@ components:
           description: Why the job stopped
         remaining:
           $ref: '#/components/schemas/RemainingModel'
-          description: Files left, by the estimates made when the job was created (recompress.md, 2.12.1)
+          description: 'Files left: the live time of the current file, the estimates of the others times
+            the pace (recompress.md, 2.12.1)'
         created_at:
           title: Created At
           type: string

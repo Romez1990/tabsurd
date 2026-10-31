@@ -2063,7 +2063,7 @@ export interface components {
             progress: number | null;
             /**
              * Eta Seconds
-             * @description Seconds left to download, from yt-dlp
+             * @description Seconds left of the current stage: to download, from yt-dlp, or to compress, by the share done
              */
             eta_seconds?: number | null;
             /** Folder */
@@ -2513,9 +2513,14 @@ export interface components {
             current: string | null;
             /** Progress */
             progress: number | null;
+            /**
+             * Eta Seconds
+             * @description Seconds left to recompress the current file (recompress.md, 2.12.1)
+             */
+            eta_seconds?: number | null;
             /** @description Why the job stopped */
             error: components["schemas"]["MessageModel"] | null;
-            /** @description Files left, by the estimates made when the job was created (recompress.md, 2.12.1) */
+            /** @description Files left: the live time of the current file, the estimates of the others times the pace (recompress.md, 2.12.1) */
             remaining: components["schemas"]["RemainingModel"];
             /** Created At */
             created_at: string;
@@ -4265,7 +4270,7 @@ export interface components {
             progress: number | null;
             /**
              * Eta Seconds
-             * @description Seconds left to download, from yt-dlp
+             * @description Seconds left of the current stage: to download, from yt-dlp, or to compress, by the share done
              * @default null
              */
             eta_seconds: number | null;
@@ -4525,9 +4530,15 @@ export interface components {
             current: string | null;
             /** Progress */
             progress: number | null;
+            /**
+             * Eta Seconds
+             * @description Seconds left to recompress the current file (recompress.md, 2.12.1)
+             * @default null
+             */
+            eta_seconds: number | null;
             /** @description Why the job stopped */
             error: components["schemas"]["MessageModel"] | null;
-            /** @description Files left, by the estimates made when the job was created (recompress.md, 2.12.1) */
+            /** @description Files left: the live time of the current file, the estimates of the others times the pace (recompress.md, 2.12.1) */
             remaining: components["schemas"]["RemainingModel"];
             /** Created At */
             created_at: string;
