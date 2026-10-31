@@ -27,12 +27,16 @@ const DRAG_DISTANCE_PX = 4;
 
 type SortableId = string | number;
 
-/** Where a dragged item went: its old and new place in `ids`, and the item it now stands after (null — first). */
+/**
+ * Where a dragged item went: its old and new place in `ids`, the item it now stands after (null — first) and the
+ * item it now stands before (null — last).
+ */
 export interface SortableMove<Id extends SortableId> {
   id: Id;
   from: number;
   to: number;
   after: Id | null;
+  before: Id | null;
 }
 
 /** What the handle of an item puts onto its element: only the handle starts a drag. */
@@ -75,7 +79,7 @@ export function SortableList<Id extends SortableId>({
     const to = ids.indexOf(over.id as Id);
     if (from < 0 || to < 0) return;
     const next = arrayMove([...ids], from, to);
-    onMove({ id: active.id as Id, from, to, after: to > 0 ? next[to - 1]! : null });
+    onMove({ id: active.id as Id, from, to, after: to > 0 ? next[to - 1]! : null, before: next[to + 1] ?? null });
   }
 
   return (

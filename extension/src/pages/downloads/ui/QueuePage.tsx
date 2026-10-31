@@ -92,6 +92,8 @@ export function QueuePage() {
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
   const groupIds = groups.map((group) => group.id);
+  // The window stops before the oldest videos: the list on screen ends midway (docs/extension/queues.md, section 9).
+  const endsMidway = slice.offset + shown < (queue?.total ?? 0);
 
   /** Deleting asks nothing: the group goes to the trash and the notice offers to take it back (docs/extension/pages/trash.md). */
   const trashGroup = (group: DownloadGroup) =>
@@ -191,14 +193,15 @@ export function QueuePage() {
             ids={groupIds}
             disabled={!moving.canMove}
             onDragging={hold}
-            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, slice.offset > 0)))}
+            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, endsMidway)))}
           >
             <Stack spacing={1}>
-              {groups.map((group) => (
+              {groups.map((group, index) => (
                 <SortableItem key={group.id} id={group.id}>
                   {(handle) => (
                     <GroupItem
                       group={group}
+                      endsMidway={endsMidway && index === groups.length - 1}
                       target={target}
                       moving={moving}
                       handle={<DragHandle handle={handle} hint={moving.canMove ? undefined : MOVE_HINT} />}
@@ -232,9 +235,11 @@ interface GroupItemProps {
   /** The item the keys act on. */
   selected: number | null;
   onTrash: () => void;
+  /** More videos of the group come after the window. */
+  endsMidway: boolean;
 }
 
-function GroupItem({ group, target, moving, handle, view, cardSize, selected, onTrash }: GroupItemProps) {
+function GroupItem({ group, target, moving, handle, view, cardSize, selected, onTrash, endsMidway }: GroupItemProps) {
   const { run, canMove, hold } = moving;
   const items = group.items;
   const itemIds = items.map((d) => d.id);
@@ -317,7 +322,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
             layout={view === 'grid' ? 'grid' : 'list'}
             disabled={!canMove}
             onDragging={hold}
-            onMove={(drop) => run(() => sendMoves(moveItem, dropMoves(drop, itemIds, group.continued)))}
+            onMove={(drop) => run(() => sendMoves(moveItem, dropMoves(drop, itemIds, endsMidway)))}
           >
             <QueueItems view={view} cardSize={cardSize}>
               {items.map((d) => (

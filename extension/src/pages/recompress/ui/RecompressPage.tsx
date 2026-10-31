@@ -94,6 +94,8 @@ export function RecompressPage() {
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
   const jobIds = jobs.map((job) => job.id);
+  // The window stops before the oldest files: the list on screen ends midway (docs/extension/queues.md, section 9).
+  const endsMidway = slice.offset + shown < (queue?.total ?? 0);
 
   const jump = (kind: CounterKind) =>
     run(async () => {
@@ -134,14 +136,15 @@ export function RecompressPage() {
             ids={jobIds}
             disabled={!moving.canMove}
             onDragging={hold}
-            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, jobIds, slice.offset > 0)))}
+            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, jobIds, endsMidway)))}
           >
             <Stack spacing={1}>
-              {jobs.map((job) => (
+              {jobs.map((job, index) => (
                 <SortableItem key={job.id} id={job.id}>
                   {(handle) => (
                     <JobItem
                       job={job}
+                      endsMidway={endsMidway && index === jobs.length - 1}
                       preset={presetName(presets, job.preset_id)}
                       origin={origin}
                       target={target}
@@ -356,9 +359,11 @@ interface JobItemProps {
   handle: DragHandleProps;
   view: ListView;
   cardSize: number;
+  /** More files of the job come after the window. */
+  endsMidway: boolean;
 }
 
-function JobItem({ job, preset, origin, target, moving, handle, view, cardSize }: JobItemProps) {
+function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, endsMidway }: JobItemProps) {
   const { run, canMove, hold } = moving;
   const files = job.items;
   const fileIds = files.map((f) => f.id);
@@ -426,7 +431,7 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize }
             layout={view === 'grid' ? 'grid' : 'list'}
             disabled={!canMove}
             onDragging={hold}
-            onMove={(drop) => run(() => sendMoves(moveItem, dropMoves(drop, fileIds, job.continued)))}
+            onMove={(drop) => run(() => sendMoves(moveItem, dropMoves(drop, fileIds, endsMidway)))}
           >
             <QueueItems view={view} cardSize={cardSize}>
               {files.map((f) => (

@@ -1,23 +1,24 @@
 import type { QueueAfter } from '@/shared/api';
 
-/** A drop in a list on screen: the moved id, its new place and the id it now stands after (null — first). */
+/** A drop in a list on screen: the moved id and the id it now stands before (null — last on screen). */
 export interface ListDrop {
   id: number;
-  to: number;
-  after: number | null;
+  before: number | null;
 }
 
 /**
- * The moves to send for a drop (docs/extension/queues.md, section 9): `[id, after]` pairs, in order. The service
- * puts an item only after another one, and the list on screen may start in the middle (the page of the window, the
- * continued group): to be first on screen, the item goes after the one that was first, then that one goes after it.
+ * The moves to send for a drop (docs/extension/queues.md, section 9): `[id, after]` pairs, in order. The list on
+ * screen is the newest first, so the service's "after" is the neighbour below. The list may end in the middle (the
+ * page of the window, a group that goes on after it): to be last on screen, the item goes after the one that was
+ * last, then that one goes after it.
  */
-export function dropMoves(drop: ListDrop, shownIds: readonly number[], startsMidway: boolean): [number, QueueAfter][] {
-  const first = shownIds[0];
-  if (drop.to > 0 || !startsMidway || first === undefined) return [[drop.id, drop.after]];
+export function dropMoves(drop: ListDrop, shownIds: readonly number[], endsMidway: boolean): [number, QueueAfter][] {
+  if (drop.before !== null) return [[drop.id, drop.before]];
+  const last = shownIds.filter((id) => id !== drop.id).at(-1);
+  if (!endsMidway || last === undefined) return [[drop.id, null]];
   return [
-    [drop.id, first],
-    [first, drop.id],
+    [drop.id, last],
+    [last, drop.id],
   ];
 }
 
