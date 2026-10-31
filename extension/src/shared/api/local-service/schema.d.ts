@@ -1167,6 +1167,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/redownload/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redownload Preview
+         * @description The preview on the site of a link the user entered, read without downloading (downloader.md, section 10)
+         */
+        post: operations["redownload_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/redownload": {
         parameters: {
             query?: never;
@@ -1794,6 +1814,11 @@ export interface components {
             channel?: string | null;
             /** Published At */
             published_at?: string | null;
+            /**
+             * Thumbnail Url
+             * @description The preview on the site, if the channel gave it
+             */
+            thumbnail_url?: string | null;
         };
         /**
          * CardSongModel
@@ -2179,6 +2204,11 @@ export interface components {
              * @default []
              */
             candidates: components["schemas"]["CandidateModel"][];
+            /**
+             * Thumbnail Url
+             * @description The preview of the found video, if the channel gave it
+             */
+            thumbnail_url?: string | null;
         };
         /** Filters */
         Filters: {
@@ -3095,6 +3125,28 @@ export interface components {
             id: number;
             /** Is Default */
             is_default: boolean;
+        };
+        /** PreviewModel */
+        PreviewModel: {
+            /**
+             * Thumbnail Url
+             * @description The preview on the site; none if the site gives none
+             */
+            thumbnail_url: string | null;
+        };
+        /** PreviewRequest */
+        PreviewRequest: {
+            /**
+             * Url
+             * @description The link the user entered
+             */
+            url: string;
+            /**
+             * Cookies
+             * @description The cookies of the site
+             * @default []
+             */
+            cookies: components["schemas"]["Cookie"][];
         };
         /** PrimeTimePulse */
         PrimeTimePulse: {
@@ -8479,6 +8531,60 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    redownload_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The site did not answer */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

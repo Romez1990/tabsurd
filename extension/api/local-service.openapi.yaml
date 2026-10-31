@@ -2365,6 +2365,41 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/redownload/preview:
+    post:
+      tags:
+      - redownload
+      summary: Redownload Preview
+      description: The preview on the site of a link the user entered, read without downloading (downloader.md,
+        section 10)
+      operationId: redownload_preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '502':
+          description: The site did not answer
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/redownload:
     post:
       tags:
@@ -4047,6 +4082,12 @@ components:
           - type: string
           - type: 'null'
           title: Published At
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
+          description: The preview on the site, if the channel gave it
       type: object
       required:
       - url
@@ -4629,6 +4670,12 @@ components:
           title: Candidates
           description: Otherwise the similar ones to choose from
           default: []
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
+          description: The preview of the found video, if the channel gave it
       type: object
       required:
       - path
@@ -6012,6 +6059,37 @@ components:
       - id
       - is_default
       title: PresetResponse
+    PreviewModel:
+      properties:
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
+          description: The preview on the site; none if the site gives none
+      type: object
+      required:
+      - thumbnail_url
+      title: PreviewModel
+    PreviewRequest:
+      properties:
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Url
+          description: The link the user entered
+        cookies:
+          items:
+            $ref: '#/components/schemas/Cookie'
+          type: array
+          title: Cookies
+          description: The cookies of the site
+          default: []
+      type: object
+      required:
+      - url
+      title: PreviewRequest
     PrimeTimePulse:
       properties:
         state:
