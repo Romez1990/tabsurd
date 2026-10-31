@@ -111,6 +111,10 @@
   - [x] Tidy Reel: тема `watch_map`, `POST /api/watch/prime-time/written` (`tidy-reel/docs/plan.md`, этап 8.10); `pnpm api:update`.
   - [x] Расширение: свёрнутый и развёрнутый плеер берут карту из темы `watch_map` с `video_id` играющего видео вместо разового `GET …/map`; смена видео — новая подписка, скрытая вкладка — отписка; тесты.
 
+- [ ] Очереди от новых к старым (`docs/extension/queues.md`, разделы 5 и 9):
+  - [ ] Tidy Reel: окно и `items/next` по убыванию мест (`tidy-reel/docs/plan.md`, этап 9.2); `pnpm api:update`.
+  - [ ] Расширение: перетаскивание в развёрнутом списке переводится в `after` по порядку выполнения, «В начало…» — `null`, «В конец…» — `"end"`; тесты.
+
 ## Этап 7. Сервер синхронизации
 
 - [ ] Проверка Deno: внедрение зависимостей NestJS, MikroORM, `nestjs-zod`. Если нет — Bun (`docs/sync_server/technologies.md`, раздел 1).
