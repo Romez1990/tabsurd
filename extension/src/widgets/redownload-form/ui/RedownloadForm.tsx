@@ -14,6 +14,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import {
+  linkPreview,
   type ModelChannel,
   matchOnChannels,
   pickFolder,
@@ -26,7 +27,17 @@ import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree
 import { PresetSection } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
-import { applyMatch, canGo, initialRows, type RedownloadRow, readyItems, withoutLink } from '../model/rows';
+import {
+  applyMatch,
+  canGo,
+  initialRows,
+  needsLinkPreview,
+  type RedownloadRow,
+  readyItems,
+  sitePreview,
+  withLink,
+  withoutLink,
+} from '../model/rows';
 
 /** A censored version is made from the original, the database must know a file (tidy-reel/docs/downloader.md, 10). */
 const redownloadable: ReasonOf = (file) => {
@@ -46,6 +57,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
   const [onChannels, setOnChannels] = useState<Set<string>>(new Set());
   const [channelErrors, setChannelErrors] = useState<Map<string, string>>(new Map());
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
+  const [keepOriginal, setKeepOriginal] = useState(false);
   const [thumbnailOnly, setThumbnailOnly] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -130,6 +142,20 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
                 key={row.file.path}
                 row={row}
                 onChange={(changed) => setRows(rows.map((r, at) => (at === index ? { ...r, ...changed } : r)))}
+                onPreview={() => {
+                  if (!needsLinkPreview(row)) return;
+                  const url = row.url.trim();
+                  void linkPreview(url)
+                    .then((found) =>
+                      setRows(
+                        (current) =>
+                          current?.map((r) =>
+                            r.file.path === row.file.path && r.url.trim() === url ? { ...r, linkPreview: found } : r,
+                          ) ?? current,
+                      ),
+                    )
+                    .catch((e: unknown) => setError(errorText(e)));
+                }}
               />
             ))}
             <Channels
@@ -149,6 +175,13 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
             <PresetSection value={preset} onChange={setPreset} bySite />
             <Box>
               <FormControlLabel
+                control={<Checkbox checked={keepOriginal} onChange={(_, on) => setKeepOriginal(on)} />}
+                label="Временно сохранить оригинал"
+              />
+              <Typography variant="body2" color="text.secondary">
+                Лучший из двух оригиналов, старый или скачанный, ждёт «Готово»: из него делается цензурированная версия.
+              </Typography>
+              <FormControlLabel
                 control={<Checkbox checked={thumbnailOnly} onChange={(_, on) => setThumbnailOnly(on)} />}
                 label="Только превью"
               />
@@ -163,7 +196,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
                 onClick={() =>
                   void run(async () => {
                     if (!items) return;
-                    await startRedownload(items, preset, thumbnailOnly);
+                    await startRedownload(items, preset, { keepOriginal, thumbnailOnly });
                     setFolder('');
                     onDone();
                   })
@@ -236,9 +269,22 @@ function Channels({
   );
 }
 
-function FileRow({ row, onChange }: { row: RedownloadRow; onChange: (changed: Partial<RedownloadRow>) => void }) {
+function FileRow({
+  row,
+  onChange,
+  onPreview,
+}: {
+  row: RedownloadRow;
+  onChange: (changed: Partial<RedownloadRow>) => void;
+  onPreview: () => void;
+}) {
   const { file } = row;
-  const onUrl = (url: string) => onChange({ url });
+  const onUrl = (url: string) => onChange(withLink(row, url));
+  // A link picked from the similar ones without a preview from the channel is asked of the site at once.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a picked link asks, not every typed letter.
+  useEffect(() => {
+    if (row.candidates.some((item) => item.url === row.url)) onPreview();
+  }, [row.url]);
   const name = displayPath(file.path).split('/').pop() ?? file.path;
   const goes = canGo(file);
   return (
@@ -273,7 +319,13 @@ function FileRow({ row, onChange }: { row: RedownloadRow; onChange: (changed: Pa
             </TextField>
           ) : (
             <Stack spacing={1} sx={{ mt: 1 }}>
-              <TextField size="small" label="Ссылка" value={row.url} onChange={(e) => onUrl(e.target.value)} />
+              <TextField
+                size="small"
+                label="Ссылка"
+                value={row.url}
+                onChange={(e) => onUrl(e.target.value)}
+                onBlur={onPreview}
+              />
               {row.candidates.length > 0 && !row.url.trim() && (
                 <TextField
                   select
@@ -306,7 +358,7 @@ function FileRow({ row, onChange }: { row: RedownloadRow; onChange: (changed: Pa
  * file takes (docs/extension/pages/downloads.md, section 3).
  */
 function ThumbnailChoice({ row, onChange }: { row: RedownloadRow; onChange: (thumbnail: 'frame' | 'site') => void }) {
-  const site = row.file.reuploads.find((reupload) => reupload.url === row.url)?.thumbnail_url;
+  const site = sitePreview(row);
   return (
     <Stack spacing={1} sx={{ mt: 1 }}>
       <Stack direction="row" spacing={1}>

@@ -29,6 +29,7 @@ export {
   type LibraryRoot,
   libraryRoots,
   linkModel,
+  linkPreview,
   listFolders,
   type MatchCandidate,
   type ModelChannel,

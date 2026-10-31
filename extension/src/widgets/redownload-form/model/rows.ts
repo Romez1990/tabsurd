@@ -9,6 +9,8 @@ export interface RedownloadRow {
   candidates: MatchCandidate[];
   /** For a file with a chosen frame: «Выбранный кадр» or «Превью с сайта»; the frame at first. */
   thumbnail: 'frame' | 'site';
+  /** The site preview of a typed link: from the search on the channels or asked of the site. */
+  linkPreview: string | null;
 }
 
 /** The main reupload is chosen at once; without reuploads the link is empty. */
@@ -18,6 +20,7 @@ export function initialRows(files: readonly RedownloadFile[]): RedownloadRow[] {
     url: (file.reuploads.find((reupload) => reupload.main) ?? file.reuploads[0])?.url ?? '',
     candidates: [],
     thumbnail: 'frame',
+    linkPreview: null,
   }));
 }
 
@@ -32,7 +35,9 @@ export function applyMatch(rows: readonly RedownloadRow[], match: ChannelsMatch)
   return rows.map((row) => {
     const file = found.get(row.file.path);
     if (!file || row.url.trim()) return row;
-    return file.url ? { ...row, url: file.url, candidates: [] } : { ...row, candidates: file.candidates };
+    return file.url
+      ? { ...row, url: file.url, candidates: [], linkPreview: file.thumbnail_url ?? null }
+      : { ...row, candidates: file.candidates };
   });
 }
 
@@ -48,6 +53,23 @@ export function readyItems(rows: readonly RedownloadRow[]): RedownloadItem[] | n
     url: row.url.trim(),
     ...(row.file.has_thumbnail_frame ? { thumbnail: row.thumbnail } : {}),
   }));
+}
+
+/** The site preview of the chosen address: the reupload's, or the one found for a typed link. */
+export function sitePreview(row: RedownloadRow): string | null {
+  const reupload = row.file.reuploads.find((item) => item.url === row.url);
+  return reupload ? (reupload.thumbnail_url ?? null) : row.linkPreview;
+}
+
+/** A typed link of a file with a chosen frame whose site preview is still unknown: it is asked of the site. */
+export function needsLinkPreview(row: RedownloadRow): boolean {
+  return canGo(row.file) && row.file.has_thumbnail_frame && !!row.url.trim() && sitePreview(row) === null;
+}
+
+/** A link typed or picked from the similar ones; a picked one brings its preview from the channel. */
+export function withLink(row: RedownloadRow, url: string): RedownloadRow {
+  const candidate = row.candidates.find((item) => item.url === url);
+  return { ...row, url, linkPreview: candidate?.thumbnail_url ?? null };
 }
 
 export function canGo(file: RedownloadFile): boolean {

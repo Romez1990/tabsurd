@@ -393,23 +393,31 @@ export async function matchOnChannels(channels: string[], paths: string[]): Prom
   return unwrap(await (await client()).POST('/api/redownload/match', { body: { channels, paths, cookies } }));
 }
 
+/** The preview on the site of a link the user entered, read without downloading; null if the site gives none. */
+export async function linkPreview(url: string): Promise<string | null> {
+  return unwrap(
+    await (await client()).POST('/api/redownload/preview', { body: { url, cookies: await siteCookies(url) } }),
+  ).thumbnail_url;
+}
+
 /** One file of a redownload; `thumbnail` — the frame or the site preview, for a file with a chosen frame. */
 export type RedownloadItem = S['RedownloadItemModel'];
 
 /**
  * Puts the files into the queue as one group on pause with one preset; the cookies of every site go along.
- * `thumbnailOnly` — «Только превью»: only the preview goes into the files (tidy-reel/docs/downloader.md, section 10).
+ * `keepOriginal` — «Временно сохранить оригинал»: the better original waits for «Готово»; `thumbnailOnly` —
+ * «Только превью»: only the preview goes into the files (tidy-reel/docs/downloader.md, section 10).
  */
 export async function startRedownload(
   items: RedownloadItem[],
   preset: RunPreset,
-  thumbnailOnly: boolean,
+  flags: { keepOriginal: boolean; thumbnailOnly: boolean },
 ): Promise<void> {
   const cookies: Record<string, Cookie[]> = {};
   for (const { url } of items) cookies[url] = await siteCookies(url);
   done(
     await (await client()).POST('/api/redownload', {
-      body: { items, cookies, ...preset, keep_original: false, thumbnail_only: thumbnailOnly },
+      body: { items, cookies, ...preset, keep_original: flags.keepOriginal, thumbnail_only: flags.thumbnailOnly },
     }),
   );
 }

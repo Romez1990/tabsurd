@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RedownloadFile } from '@/entities/download';
-import { applyMatch, initialRows, readyItems, withoutLink } from './rows';
+import { applyMatch, initialRows, needsLinkPreview, readyItems, sitePreview, withLink, withoutLink } from './rows';
 
 function file(
   path: string,
@@ -72,5 +72,25 @@ describe('redownload rows', () => {
     });
     expect(next.map((row) => row.url)).toEqual(['https://y/1', 'https://y/b', '']);
     expect(next[2]?.candidates).toEqual([candidate]);
+  });
+
+  it('a typed link of a file with a chosen frame asks the site for its preview, a picked one brings it', () => {
+    const [row] = initialRows([file('a', [], false, false, true)]);
+    expect(needsLinkPreview(row!)).toBe(false); // no link yet
+    const typed = withLink(row!, 'https://y/typed');
+    expect(needsLinkPreview(typed)).toBe(true);
+    const offered = { ...row!, candidates: [{ url: 'https://y/c', title: 'C', thumbnail_url: 'https://i/c.jpg' }] };
+    const picked = withLink(offered, 'https://y/c');
+    expect(sitePreview(picked)).toBe('https://i/c.jpg');
+    expect(needsLinkPreview(picked)).toBe(false);
+  });
+
+  it('a found link brings the preview of the channel', () => {
+    const rows = initialRows([file('a', [], false, false, true)]);
+    const [found] = applyMatch(rows, {
+      files: [{ path: 'a', url: 'https://y/a', candidates: [], thumbnail_url: 'https://i/a.jpg' }],
+      errors: [],
+    });
+    expect(sitePreview(found!)).toBe('https://i/a.jpg');
   });
 });
