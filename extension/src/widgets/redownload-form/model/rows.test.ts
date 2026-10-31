@@ -2,10 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { RedownloadFile } from '@/entities/download';
 import { applyMatch, initialRows, readyItems, withoutLink } from './rows';
 
-function file(path: string, urls: [string, boolean][] = [], notInFiles = false, censored = false): RedownloadFile {
+function file(
+  path: string,
+  urls: [string, boolean][] = [],
+  notInFiles = false,
+  censored = false,
+  frame = false,
+): RedownloadFile {
   return {
     path,
     not_in_files: notInFiles,
+    has_thumbnail_frame: frame,
     censored,
     reuploads: urls.map(([url, main]) => ({ site: 'YouTube', video_id: url, url, main })),
   };
@@ -36,6 +43,19 @@ describe('redownload rows', () => {
       { path: 'a', url: 'https://y/1' },
       { path: 'b', url: 'https://y/b' },
     ]);
+  });
+
+  it('sends the thumbnail choice only for a file with a chosen frame, the frame at first', () => {
+    const rows = initialRows([
+      file('a', [['https://y/1', true]], false, false, true),
+      file('b', [['https://y/2', true]]),
+    ]);
+    expect(readyItems(rows)).toEqual([
+      { path: 'a', url: 'https://y/1', thumbnail: 'frame' },
+      { path: 'b', url: 'https://y/2' },
+    ]);
+    rows[0]!.thumbnail = 'site';
+    expect(readyItems(rows)?.[0]?.thumbnail).toBe('site');
   });
 
   it('the search fills one found link and offers the similar ones, rows with a link stay', () => {

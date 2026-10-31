@@ -393,9 +393,23 @@ export async function matchOnChannels(channels: string[], paths: string[]): Prom
   return unwrap(await (await client()).POST('/api/redownload/match', { body: { channels, paths, cookies } }));
 }
 
-/** Puts the files into the queue as one group on pause with one preset; the cookies of every site go along. */
-export async function startRedownload(items: { path: string; url: string }[], preset: RunPreset): Promise<void> {
+/** One file of a redownload; `thumbnail` — the frame or the site preview, for a file with a chosen frame. */
+export type RedownloadItem = S['RedownloadItemModel'];
+
+/**
+ * Puts the files into the queue as one group on pause with one preset; the cookies of every site go along.
+ * `thumbnailOnly` — «Только превью»: only the preview goes into the files (tidy-reel/docs/downloader.md, section 10).
+ */
+export async function startRedownload(
+  items: RedownloadItem[],
+  preset: RunPreset,
+  thumbnailOnly: boolean,
+): Promise<void> {
   const cookies: Record<string, Cookie[]> = {};
   for (const { url } of items) cookies[url] = await siteCookies(url);
-  done(await (await client()).POST('/api/redownload', { body: { items, cookies, ...preset } }));
+  done(
+    await (await client()).POST('/api/redownload', {
+      body: { items, cookies, ...preset, keep_original: false, thumbnail_only: thumbnailOnly },
+    }),
+  );
 }

@@ -42,6 +42,7 @@ export {
   pauseQueue,
   pickFolder,
   type RedownloadFile,
+  type RedownloadItem,
   readMessage,
   redownloadChannels,
   redownloadFiles,

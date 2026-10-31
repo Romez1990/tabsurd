@@ -7,6 +7,8 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -44,6 +46,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
   const [onChannels, setOnChannels] = useState<Set<string>>(new Set());
   const [channelErrors, setChannelErrors] = useState<Map<string, string>>(new Map());
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
+  const [thumbnailOnly, setThumbnailOnly] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // Another folder or other checks: the list is made again by «Дальше».
@@ -126,7 +129,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
               <FileRow
                 key={row.file.path}
                 row={row}
-                onUrl={(url) => setRows(rows.map((r, at) => (at === index ? { ...r, url } : r)))}
+                onChange={(changed) => setRows(rows.map((r, at) => (at === index ? { ...r, ...changed } : r)))}
               />
             ))}
             <Channels
@@ -145,13 +148,22 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
             />
             <PresetSection value={preset} onChange={setPreset} bySite />
             <Box>
+              <FormControlLabel
+                control={<Checkbox checked={thumbnailOnly} onChange={(_, on) => setThumbnailOnly(on)} />}
+                label="Только превью"
+              />
+              <Typography variant="body2" color="text.secondary">
+                Чтобы вшить цензурированное превью, положите рядом {'<имя>_censored.jpg'}
+              </Typography>
+            </Box>
+            <Box>
               <Button
                 variant="contained"
                 disabled={!items || busy}
                 onClick={() =>
                   void run(async () => {
                     if (!items) return;
-                    await startRedownload(items, preset);
+                    await startRedownload(items, preset, thumbnailOnly);
                     setFolder('');
                     onDone();
                   })
@@ -224,8 +236,9 @@ function Channels({
   );
 }
 
-function FileRow({ row, onUrl }: { row: RedownloadRow; onUrl: (url: string) => void }) {
+function FileRow({ row, onChange }: { row: RedownloadRow; onChange: (changed: Partial<RedownloadRow>) => void }) {
   const { file } = row;
+  const onUrl = (url: string) => onChange({ url });
   const name = displayPath(file.path).split('/').pop() ?? file.path;
   const goes = canGo(file);
   return (
@@ -278,9 +291,40 @@ function FileRow({ row, onUrl }: { row: RedownloadRow; onUrl: (url: string) => v
               )}
             </Stack>
           )}
+          {goes && file.has_thumbnail_frame && (
+            <ThumbnailChoice row={row} onChange={(thumbnail) => onChange({ thumbnail })} />
+          )}
         </Box>
         {goes && !row.url.trim() && <Chip size="small" color="warning" label="Нужна ссылка" />}
       </Stack>
     </Paper>
+  );
+}
+
+/**
+ * A file with a chosen frame: its thumbnail and the preview of the chosen reupload side by side, and which one the
+ * file takes (docs/extension/pages/downloads.md, section 3).
+ */
+function ThumbnailChoice({ row, onChange }: { row: RedownloadRow; onChange: (thumbnail: 'frame' | 'site') => void }) {
+  const site = row.file.reuploads.find((reupload) => reupload.url === row.url)?.thumbnail_url;
+  return (
+    <Stack spacing={1} sx={{ mt: 1 }}>
+      <Stack direction="row" spacing={1}>
+        <Picture url={row.file.thumbnail_url} alt="Выбранный кадр" />
+        <Picture url={site} alt="Превью с сайта" />
+      </Stack>
+      <RadioGroup row value={row.thumbnail} onChange={(_, value) => onChange(value as 'frame' | 'site')}>
+        <FormControlLabel value="frame" control={<Radio size="small" />} label="Выбранный кадр" />
+        <FormControlLabel value="site" control={<Radio size="small" />} label="Превью с сайта" />
+      </RadioGroup>
+    </Stack>
+  );
+}
+
+function Picture({ url, alt }: { url: string | null | undefined; alt: string }) {
+  return (
+    <Box sx={{ width: 160, aspectRatio: '16 / 9', bgcolor: 'action.hover', display: 'flex', justifyContent: 'center' }}>
+      {url && <img src={url} alt={alt} title={alt} style={{ maxWidth: '100%', maxHeight: '100%' }} />}
+    </Box>
   );
 }
