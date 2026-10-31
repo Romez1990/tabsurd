@@ -542,8 +542,8 @@ paths:
       tags:
       - files
       summary: Thumbnail Frame Info
-      description: The FPS, the number of frames and the chosen frame of the video (recompress.md, section
-        2.13.1)
+      description: The FPS, the number of frames, the chosen frame and the other versions of the video
+        (recompress.md, 2.13.1)
       operationId: thumbnail_frame_info
       security:
       - HTTPBearer: []
@@ -575,8 +575,10 @@ paths:
       tags:
       - files
       summary: Choose Thumbnail Frame
-      description: 'Make the frame the thumbnail: the time of its middle is stored and the thumbnail is
-        embedded at once'
+      description: 'Make the frame the thumbnail of the video and of the versions in apply_to: the time
+        of its middle is
+
+        stored and the thumbnail is embedded at once'
       operationId: choose_thumbnail_frame
       security:
       - HTTPBearer: []
@@ -593,35 +595,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ThumbnailFrameRequest'
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: 'The file was moved: indexing is needed'
-        '409':
-          description: The video cannot be read or the thumbnail cannot be embedded
-        '422':
-          description: There is no frame with this number
-    delete:
-      tags:
-      - files
-      summary: Reset Thumbnail Frame
-      description: 'Forget the choice: the preview of the main reupload or a frame by the algorithm goes
-        back'
-      operationId: reset_thumbnail_frame
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: file_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: File Id
       responses:
         '204':
           description: Successful Response
@@ -6123,6 +6096,17 @@ components:
           type: boolean
           title: Censored
           description: 'A censored version: it is not redownloaded'
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
+          description: The thumbnail of the file, a signed address (local_service.md, section 7.2.1)
+        has_thumbnail_frame:
+          type: boolean
+          title: Has Thumbnail Frame
+          description: 'The user chose a frame: the form asks the frame or the site preview (downloader.md,
+            section 10)'
         short_side:
           anyOf:
           - type: integer
@@ -6146,6 +6130,7 @@ components:
       - path
       - not_in_files
       - censored
+      - has_thumbnail_frame
       title: RedownloadFileModel
       description: One checked video for the form.
     RedownloadFilesModel:
@@ -6171,6 +6156,12 @@ components:
           minLength: 1
           title: Url
           description: The chosen reupload or the link the user entered
+        thumbnail:
+          anyOf:
+          - $ref: '#/components/schemas/ThumbnailChoice'
+          - type: 'null'
+          description: 'At a file with a chosen frame: keep it or take the site preview (downloader.md,
+            section 10)'
       type: object
       required:
       - path
@@ -6218,6 +6209,16 @@ components:
           anyOf:
           - $ref: '#/components/schemas/PresetFields'
           - type: 'null'
+        keep_original:
+          type: boolean
+          title: Keep Original
+          description: «Temporarily keep the original» (downloader.md, 2.2)
+          default: false
+        thumbnail_only:
+          type: boolean
+          title: Thumbnail Only
+          description: '«Only the thumbnail»: the video is not downloaded (downloader.md, section 10)'
+          default: false
       type: object
       required:
       - items
@@ -6371,6 +6372,12 @@ components:
           type: boolean
           title: Main
           description: 'The main reupload: it gives the page and the totals of the search'
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail Url
+          description: The preview on the site, as the last download saw it (downloader.md, section 10)
       type: object
       required:
       - site
@@ -6916,6 +6923,13 @@ components:
       - field
       - text
       title: TermNode
+    ThumbnailChoice:
+      type: string
+      enum:
+      - frame
+      - site
+      title: ThumbnailChoice
+      description: What a file with a chosen frame gets at a redownload (downloader.md, section 10).
     ThumbnailFrameInfo:
       properties:
         seconds:
@@ -6933,11 +6947,19 @@ components:
           minimum: 1.0
           title: Frame Count
           description: 'The number of frames: the indices the frame query takes'
+        versions:
+          items:
+            $ref: '#/components/schemas/ThumbnailFrameVersion'
+          type: array
+          title: Versions
+          description: The original and the censored versions of the video beside it, to apply the frame
+            to as well
       type: object
       required:
       - seconds
       - fps
       - frame_count
+      - versions
       title: ThumbnailFrameInfo
       description: What the player needs to flip the frames of a video (recompress.md, section 2.13.1).
     ThumbnailFrameRequest:
@@ -6947,10 +6969,33 @@ components:
           minimum: 0.0
           title: Index
           description: The frame to make the thumbnail
+        apply_to:
+          items:
+            type: integer
+          type: array
+          title: Apply To
+          description: The ids of the versions that get the frame at the same time too
       type: object
       required:
       - index
       title: ThumbnailFrameRequest
+    ThumbnailFrameVersion:
+      properties:
+        id:
+          type: integer
+          title: Id
+          description: The file id
+        path:
+          type: string
+          title: Path
+          description: The full path of the file
+      type: object
+      required:
+      - id
+      - path
+      title: ThumbnailFrameVersion
+      description: 'Another video of the family: the original or a censored version (problem_solver.md,
+        section 4).'
     TreeFileModel:
       properties:
         path:

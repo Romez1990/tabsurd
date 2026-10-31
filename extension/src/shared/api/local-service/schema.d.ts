@@ -250,20 +250,17 @@ export interface paths {
         };
         /**
          * Thumbnail Frame Info
-         * @description The FPS, the number of frames and the chosen frame of the video (recompress.md, section 2.13.1)
+         * @description The FPS, the number of frames, the chosen frame and the other versions of the video (recompress.md, 2.13.1)
          */
         get: operations["thumbnail_frame_info"];
         /**
          * Choose Thumbnail Frame
-         * @description Make the frame the thumbnail: the time of its middle is stored and the thumbnail is embedded at once
+         * @description Make the frame the thumbnail of the video and of the versions in apply_to: the time of its middle is
+         *     stored and the thumbnail is embedded at once
          */
         put: operations["choose_thumbnail_frame"];
         post?: never;
-        /**
-         * Reset Thumbnail Frame
-         * @description Forget the choice: the preview of the main reupload or a frame by the algorithm goes back
-         */
-        delete: operations["reset_thumbnail_frame"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3169,6 +3166,16 @@ export interface components {
              */
             censored: boolean;
             /**
+             * Thumbnail Url
+             * @description The thumbnail of the file, a signed address (local_service.md, section 7.2.1)
+             */
+            thumbnail_url?: string | null;
+            /**
+             * Has Thumbnail Frame
+             * @description The user chose a frame: the form asks the frame or the site preview (downloader.md, section 10)
+             */
+            has_thumbnail_frame: boolean;
+            /**
              * Short Side
              * @description Of the file itself, by ffprobe
              */
@@ -3199,6 +3206,8 @@ export interface components {
              * @description The chosen reupload or the link the user entered
              */
             url: string;
+            /** @description At a file with a chosen frame: keep it or take the site preview (downloader.md, section 10) */
+            thumbnail?: components["schemas"]["ThumbnailChoice"] | null;
         };
         /** RedownloadPathsRequest */
         RedownloadPathsRequest: {
@@ -3229,6 +3238,18 @@ export interface components {
              */
             preset_id?: number | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
+            /**
+             * Keep Original
+             * @description «Temporarily keep the original» (downloader.md, 2.2)
+             * @default false
+             */
+            keep_original: boolean;
+            /**
+             * Thumbnail Only
+             * @description «Only the thumbnail»: the video is not downloaded (downloader.md, section 10)
+             * @default false
+             */
+            thumbnail_only: boolean;
         };
         /**
          * RemainingModel
@@ -3349,6 +3370,11 @@ export interface components {
              * @description The main reupload: it gives the page and the totals of the search
              */
             main: boolean;
+            /**
+             * Thumbnail Url
+             * @description The preview on the site, as the last download saw it (downloader.md, section 10)
+             */
+            thumbnail_url?: string | null;
         };
         /** ReuploadsResponse */
         ReuploadsResponse: {
@@ -3682,6 +3708,12 @@ export interface components {
             phrase: boolean;
         };
         /**
+         * ThumbnailChoice
+         * @description What a file with a chosen frame gets at a redownload (downloader.md, section 10).
+         * @enum {string}
+         */
+        ThumbnailChoice: "frame" | "site";
+        /**
          * ThumbnailFrameInfo
          * @description What the player needs to flip the frames of a video (recompress.md, section 2.13.1).
          */
@@ -3701,6 +3733,11 @@ export interface components {
              * @description The number of frames: the indices the frame query takes
              */
             frame_count: number;
+            /**
+             * Versions
+             * @description The original and the censored versions of the video beside it, to apply the frame to as well
+             */
+            versions: components["schemas"]["ThumbnailFrameVersion"][];
         };
         /** ThumbnailFrameRequest */
         ThumbnailFrameRequest: {
@@ -3709,6 +3746,27 @@ export interface components {
              * @description The frame to make the thumbnail
              */
             index: number;
+            /**
+             * Apply To
+             * @description The ids of the versions that get the frame at the same time too
+             */
+            apply_to?: number[];
+        };
+        /**
+         * ThumbnailFrameVersion
+         * @description Another video of the family: the original or a censored version (problem_solver.md, section 4).
+         */
+        ThumbnailFrameVersion: {
+            /**
+             * Id
+             * @description The file id
+             */
+            id: number;
+            /**
+             * Path
+             * @description The full path of the file
+             */
+            path: string;
         };
         /** TreeFileModel */
         TreeFileModel: {
@@ -5810,61 +5868,6 @@ export interface operations {
                 "application/json": components["schemas"]["ThumbnailFrameRequest"];
             };
         };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The file was moved: indexing is needed */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The video cannot be read or the thumbnail cannot be embedded */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description There is no frame with this number */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    reset_thumbnail_frame: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                file_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
