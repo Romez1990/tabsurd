@@ -33,14 +33,18 @@ export async function restoreWindows(windows: readonly SnapshotWindow[]): Promis
 async function openWindow(window: SnapshotWindow): Promise<void> {
   const [first, ...rest] = window.tabs;
   if (!first) return;
+  // Chrome rejects "maximized" and "fullscreen" together with focused: false, so such a window opens normal at its
+  // saved size and takes its state afterwards.
   const placement: Browser.windows.CreateData =
-    window.state === 'normal'
-      ? { left: window.left, top: window.top, width: window.width, height: window.height }
-      : { state: window.state as Browser.windows.CreateData['state'] };
+    window.state === 'minimized'
+      ? { state: 'minimized' }
+      : { left: window.left, top: window.top, width: window.width, height: window.height };
   const created = await browser.windows.create({ url: first.url, focused: false, ...placement });
   const windowId = created?.id;
   const firstTabId = created?.tabs?.[0]?.id;
   if (windowId === undefined || firstTabId === undefined) throw new Error('Chrome не вернул новое окно');
+  if (window.state === 'maximized' || window.state === 'fullscreen')
+    await browser.windows.update(windowId, { state: window.state });
   // The permanent id moves to the restored window if no such window is open now.
   const taken = new Set((await getWindowUids()).values());
   await setWindowUid(windowId, taken.has(window.uid) ? newWindowUid() : window.uid);
