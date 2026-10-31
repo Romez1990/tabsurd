@@ -441,6 +441,7 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, 
                       file={f}
                       origin={origin}
                       progress={f.state === 'running' ? job.progress : null}
+                      etaSeconds={f.state === 'running' ? job.eta_seconds : null}
                       target={target === f.id}
                       run={run}
                       view={view}
@@ -462,6 +463,7 @@ function FileItem({
   file,
   origin,
   progress,
+  etaSeconds,
   target,
   run,
   view,
@@ -473,6 +475,8 @@ function FileItem({
   origin: string;
   /** The progress of the running file, the job knows it; the others are empty or whole. */
   progress: number | null;
+  /** The seconds left of the running file by the share done; the job knows it too. */
+  etaSeconds: number | null;
   target: boolean;
   run: Run;
   view: ListView;
@@ -481,7 +485,7 @@ function FileItem({
 }) {
   return (
     <QueueItem
-      item={fileView(file, origin, progress)}
+      item={fileView(file, origin, progress, etaSeconds)}
       view={view}
       target={target}
       handle={handle}

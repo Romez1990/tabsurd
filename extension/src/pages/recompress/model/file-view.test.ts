@@ -61,4 +61,10 @@ describe('fileView', () => {
     expect(fileName('D:\\Videos\\Model\\clip.mkv')).toBe('clip.mkv');
     expect(fileName('D:/Videos/Model/clip.mkv')).toBe('clip.mkv');
   });
+
+  it('tells what is left of the running file, the estimate of the others', () => {
+    expect(fileView(file({ state: 'running' }), '', 0.5, 300).times).toContain('сожмётся ≈ 5 мин');
+    expect(fileView(file({ state: 'running' }), '', null, null).times).toContain('≈ 2 мин'); // not counted yet: the estimate
+    expect(fileView(file({ state: 'queued' }), '', null, 300).times).toEqual(['≈ 2 мин']);
+  });
 });

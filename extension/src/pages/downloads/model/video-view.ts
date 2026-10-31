@@ -88,11 +88,16 @@ export function videoView(download: DownloadItem, open: () => void): QueueItemVi
   };
 }
 
-/** Video time: while downloading, the remainder from yt-dlp; the compression estimate comes from the site duration. */
+/**
+ * Video time: while downloading, the remainder from yt-dlp; while compressing, the remainder by the share done;
+ * otherwise the compression estimate, which comes from the site duration.
+ */
 export function videoTimes(d: DownloadItem): string[] {
   const times: string[] = [];
   if (d.state === 'downloading' && d.eta_seconds != null) times.push(`скачается ${formatDuration(d.eta_seconds)}`);
-  if (ACTIVE.has(d.state) && d.compress_seconds != null && d.compress_bytes != null) {
+  if (d.state === 'compressing' && d.eta_seconds != null) {
+    times.push(`сожмётся ${formatDuration(d.eta_seconds)}`);
+  } else if (ACTIVE.has(d.state) && d.compress_seconds != null && d.compress_bytes != null) {
     const time = formatDuration(d.compress_seconds);
     const size = formatSize(d.compress_bytes);
     times.push(d.compress_approximate ? `сжатие ${time}, ≈ ${size} (приблизительно)` : `сжатие ${time}, ≈ ${size}`);

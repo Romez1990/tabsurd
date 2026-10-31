@@ -76,4 +76,11 @@ describe('videoView', () => {
     expect(ready.progress).toBe(1);
     expect(ready.pageUrl).toBe('https://site.example/v/1');
   });
+
+  it('tells the time left of the stage the video is in', () => {
+    expect(videoView(video({ state: 'downloading', eta_seconds: 120 }), open).times).toContain('скачается ≈ 2 мин');
+    const compressing = videoView(video({ state: 'compressing', eta_seconds: 240, compress_seconds: 600 }), open);
+    expect(compressing.times).toContain('сожмётся ≈ 4 мин');
+    expect(compressing.times.some((time) => time.startsWith('сжатие'))).toBe(false); // the live time replaces the estimate
+  });
 });

@@ -33,7 +33,12 @@ const OUTCOMES: Record<string, string> = {
 };
 
 /** A file of a job as the common item shows it: the same actions as a video of the download queue. */
-export function fileView(file: JobFile, origin: string, progress: number | null): QueueItemView {
+export function fileView(
+  file: JobFile,
+  origin: string,
+  progress: number | null,
+  etaSeconds: number | null = null,
+): QueueItemView {
   const sizes =
     file.size_before != null && file.size_after != null
       ? `${formatSize(file.size_before)} → ${formatSize(file.size_after)}`
@@ -53,11 +58,9 @@ export function fileView(file: JobFile, origin: string, progress: number | null)
     stateTone: state.color,
     caption: `${CAPTIONS[file.state] ?? file.state}${file.state === 'running' ? percent : ''}`,
     progress: file.state === 'done' ? 1 : progress,
-    times: [
-      file.outcome ? (OUTCOMES[file.outcome] ?? file.outcome) : '',
-      sizes,
-      pending && file.estimate_seconds ? formatDuration(file.estimate_seconds) : '',
-    ].filter(Boolean),
+    times: [file.outcome ? (OUTCOMES[file.outcome] ?? file.outcome) : '', sizes, pendingTime(file, etaSeconds)].filter(
+      Boolean,
+    ),
     messages: file.messages,
     isLive: pending,
     isPaused: file.state === 'paused',
@@ -67,6 +70,13 @@ export function fileView(file: JobFile, origin: string, progress: number | null)
     canSkip: isError,
     pageUrl: null,
   };
+}
+
+/** The time of a file not finished: what is left of the running one, else the estimate made at creation. */
+function pendingTime(file: JobFile, etaSeconds: number | null): string {
+  if (file.state === 'running' && etaSeconds != null) return `сожмётся ${formatDuration(etaSeconds)}`;
+  const pending = file.state === 'queued' || file.state === 'running' || file.state === 'paused';
+  return pending && file.estimate_seconds ? formatDuration(file.estimate_seconds) : '';
 }
 
 export function fileName(path: string): string {
