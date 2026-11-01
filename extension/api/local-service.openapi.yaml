@@ -1226,28 +1226,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/library/categories:
-    get:
-      tags:
-      - library
-      summary: List Categories
-      operationId: list_categories
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                items:
-                  type: string
-                type: array
-                title: Response List Categories
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-      security:
-      - HTTPBearer: []
   /api/library/models:
     post:
       tags:
@@ -1274,7 +1252,7 @@ paths:
         '409':
           description: The folder exists
         '422':
-          description: Wrong category or name
+          description: Wrong place or name
       security:
       - HTTPBearer: []
   /api/library/models/link:
@@ -1349,29 +1327,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/library/models/folders:
+  /api/library/folders/hints:
     get:
       tags:
       - library
-      summary: Model Folders
-      description: Suggestions for the folder inside a model (downloader.md, section 4).
-      operationId: model_folders
+      summary: Folder Hints
+      description: Suggestions for every path field of the form (downloader.md, section 4).
+      operationId: folder_hints
       security:
       - HTTPBearer: []
       parameters:
-      - name: model
-        in: query
-        required: true
-        schema:
-          type: string
-          title: Model
       - name: path
         in: query
         required: false
         schema:
           type: string
+          description: 'The typed path from the library name: R lang T/Dance/_Ho'
           default: ''
           title: Path
+        description: 'The typed path from the library name: R lang T/Dance/_Ho'
+      - name: inside_model
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: The field «Папка в модели»; otherwise models are not suggested
+          default: false
+          title: Inside Model
+        description: The field «Папка в модели»; otherwise models are not suggested
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 10
+          title: Limit
       responses:
         '200':
           description: Successful Response
@@ -1381,13 +1373,17 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/FolderHintModel'
-                title: Response Model Folders
+                title: Response Folder Hints
         '401':
           description: Wrong key
         '403':
           description: Not the connected extension
         '422':
-          description: Not a model of the archive
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/library/folders:
     get:
       tags:
@@ -4561,6 +4557,11 @@ components:
           minLength: 3
           title: Folder
           description: Full path of the folder
+        inside_model:
+          type: boolean
+          title: Inside Model
+          description: 'False — a folder without a model: a model path is refused (downloader.md, 4)'
+          default: true
         title:
           anyOf:
           - type: string
@@ -4741,7 +4742,10 @@ components:
         path:
           type: string
           title: Path
-          description: The whole path from the model with the suggestion in place of the last part
+          description: The whole path from the library name with the suggestion in place of the last part
+        kind:
+          $ref: '#/components/schemas/FolderKind'
+          description: What the folder is (specification.md, section 3.4); _Hot is a tag
         exists:
           type: boolean
           title: Exists
@@ -4756,6 +4760,7 @@ components:
       required:
       - name
       - path
+      - kind
       - exists
       - count
       title: FolderHintModel
@@ -5515,7 +5520,7 @@ components:
         category:
           type: string
           title: Category
-          description: The category of the model as in GET /api/library/categories
+          description: 'The category of the model from the library name: R lang T/Dance'
       type: object
       required:
       - folder
@@ -5524,10 +5529,12 @@ components:
       title: ModelMatchModel
     ModelRequest:
       properties:
-        category:
+        folder:
           type: string
-          title: Category
-          description: 'A category from GET /api/library/categories: R lang T/Games/Captions/PMV'
+          minLength: 1
+          title: Folder
+          description: 'A folder outside models from the library name: R lang T/Games/Conditioning/_BNWO;
+            missing tags are made (downloader.md, section 4)'
         channel_url:
           type: string
           title: Channel Url
@@ -5538,7 +5545,7 @@ components:
           title: Name
       type: object
       required:
-      - category
+      - folder
       - channel_url
       - name
       title: ModelRequest

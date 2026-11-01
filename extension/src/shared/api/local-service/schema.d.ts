@@ -607,23 +607,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/library/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Categories */
-        get: operations["list_categories"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/library/models": {
         parameters: {
             query?: never;
@@ -681,7 +664,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/library/models/folders": {
+    "/api/library/folders/hints": {
         parameters: {
             query?: never;
             header?: never;
@@ -689,10 +672,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Model Folders
-         * @description Suggestions for the folder inside a model (downloader.md, section 4).
+         * Folder Hints
+         * @description Suggestions for every path field of the form (downloader.md, section 4).
          */
-        get: operations["model_folders"];
+        get: operations["folder_hints"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2119,6 +2102,12 @@ export interface components {
              * @description Full path of the folder
              */
             folder: string;
+            /**
+             * Inside Model
+             * @description False — a folder without a model: a model path is refused (downloader.md, 4)
+             * @default true
+             */
+            inside_model: boolean;
             /** Title */
             title?: string | null;
             /**
@@ -2261,9 +2250,11 @@ export interface components {
             name: string;
             /**
              * Path
-             * @description The whole path from the model with the suggestion in place of the last part
+             * @description The whole path from the library name with the suggestion in place of the last part
              */
             path: string;
+            /** @description What the folder is (specification.md, section 3.4); _Hot is a tag */
+            kind: components["schemas"]["FolderKind"];
             /**
              * Exists
              * @description The folder is there already
@@ -2758,17 +2749,17 @@ export interface components {
             name: string;
             /**
              * Category
-             * @description The category of the model as in GET /api/library/categories
+             * @description The category of the model from the library name: R lang T/Dance
              */
             category: string;
         };
         /** ModelRequest */
         ModelRequest: {
             /**
-             * Category
-             * @description A category from GET /api/library/categories: R lang T/Games/Captions/PMV
+             * Folder
+             * @description A folder outside models from the library name: R lang T/Games/Conditioning/_BNWO; missing tags are made (downloader.md, section 4)
              */
-            category: string;
+            folder: string;
             /** Channel Url */
             channel_url: string;
             /** Name */
@@ -6935,40 +6926,6 @@ export interface operations {
             };
         };
     };
-    list_categories: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
-                };
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     create_model: {
         parameters: {
             query?: never;
@@ -7012,7 +6969,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Wrong category or name */
+            /** @description Wrong place or name */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7117,11 +7074,14 @@ export interface operations {
             };
         };
     };
-    model_folders: {
+    folder_hints: {
         parameters: {
-            query: {
-                model: string;
+            query?: {
+                /** @description The typed path from the library name: R lang T/Dance/_Ho */
                 path?: string;
+                /** @description The field «Папка в модели»; otherwise models are not suggested */
+                inside_model?: boolean;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -7152,12 +7112,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not a model of the archive */
+            /** @description Validation Error */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
