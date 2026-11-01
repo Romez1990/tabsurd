@@ -1,11 +1,8 @@
-import ErrorOutline from '@mui/icons-material/ErrorOutlineOutlined';
-import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -16,28 +13,40 @@ import {
   type ModelMatch,
   recentFolders,
 } from '@/entities/download';
+import { errorText } from '@/shared/lib';
 import { canSaveLink, linkTarget } from '../model/link-target';
-import { absolutePath, DEFAULT_INSIDE, folderInside, insidePath, libraryPath } from '../model/model-path';
+import {
+  absolutePath,
+  DEFAULT_INSIDE,
+  folderInside,
+  insidePath,
+  libraryPath,
+  modelOfFolder,
+} from '../model/model-path';
 import { CreateModel } from './CreateModel';
-import { FolderBrowser } from './FolderBrowser';
-import { ModelFolderField } from './ModelFolderField';
 import { ModelSearchField } from './ModelSearchField';
+import { PathField } from './PathField';
 
 const CREATE = 'create';
 const ADD = 'add';
 const LOOSE = 'loose';
 const NO_ROOTS: LibraryRoot[] = [];
 
-/** What the form passes on: the folder (null while it is not valid), the model to save the link in and the model of the folder. */
+/**
+ * What the form passes on: the folder (null while it is not valid), the model to save the link in, the model of the
+ * folder and whether the folder is meant inside a model (false for «Папка без модели»).
+ */
 export interface FolderPick {
   folder: string | null;
   linkTo: string | null;
   model: string | null;
+  insideModel: boolean;
 }
 
 /**
  * Where one video goes (docs/extension/pages/downloads.md, section 0): a model found, created or picked by name with the
- * path inside it, or a folder without a model written from the name of its library.
+ * path inside it, or a folder without a model written from the name of its library. Both paths are typed with
+ * suggestions or chosen in the dialog of Windows.
  */
 export function FolderChoice({
   found,
@@ -62,8 +71,8 @@ export function FolderChoice({
   const [insides, setInsides] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [loose, setLoose] = useState<string | null>(null);
-  const [browsing, setBrowsing] = useState(false);
   const [saveLink, setSaveLink] = useState(true);
+  const [pickError, setPickError] = useState('');
 
   const model =
     choice === CREATE ? created : choice === ADD ? (added?.folder ?? null) : choice === LOOSE ? null : choice;
@@ -71,15 +80,18 @@ export function FolderChoice({
   const linkTo = linkable ? linkTarget({ model, picked, foundBy: found.found_by, saveLink }) : null;
   const inside = model ? insides[model] : undefined;
   const looseShown = loose ?? (recent[0] ? libraryPath(recent[0], roots) : '');
+  const looseFull = absolutePath(looseShown, roots);
+  const unknownLibrary = looseShown.trim() !== '' && roots.length > 0 && looseFull === null;
   const folder = model
     ? inside === undefined || problem
       ? null
       : folderInside(model, inside)
-    : choice === LOOSE
-      ? absolutePath(looseShown, roots)
+    : choice === LOOSE && !problem
+      ? looseFull
       : null;
+  const insideModel = choice !== LOOSE;
 
-  useEffect(() => onChange({ folder, linkTo, model }), [folder, linkTo, model, onChange]);
+  useEffect(() => onChange({ folder, linkTo, model, insideModel }), [folder, linkTo, model, insideModel, onChange]);
 
   // The path of a model opens with the last one used for it, else with New.
   useEffect(() => {
@@ -95,9 +107,16 @@ export function FolderChoice({
 
   const setInside = useCallback((value: string) => model && setInsides((all) => ({ ...all, [model]: value })), [model]);
 
-  /** A folder chosen in the browser: inside the same model, in another one, or without a model. */
-  function browsed(chosen: string, chosenModel: string | null) {
-    setBrowsing(false);
+  /** A folder chosen in the dialog for the model field: inside the same model, in another one, or without a model. */
+  async function pickedForModel(chosen: string) {
+    setPickError('');
+    let chosenModel: string | null;
+    try {
+      chosenModel = await modelOfFolder(chosen, roots, listFolders);
+    } catch (e) {
+      setPickError(errorText(e));
+      return;
+    }
     if (!chosenModel) {
       setChoice(LOOSE);
       setLoose(libraryPath(chosen, roots));
@@ -123,7 +142,7 @@ export function FolderChoice({
         value={choice}
         onChange={(_, value) => {
           setChoice(value);
-          setBrowsing(false);
+          setProblem(null);
         }}
       >
         {found.models.map((path) => (
@@ -143,94 +162,49 @@ export function FolderChoice({
             {libraryPath(model, roots)} /
           </Typography>
           {inside !== undefined && (
-            <ModelFolderField key={model} model={model} value={inside} onChange={setInside} onProblem={setProblem} />
+            <PathField
+              key={model}
+              label="Папка в модели"
+              placeholder={DEFAULT_INSIDE}
+              value={inside}
+              onChange={setInside}
+              insideModel
+              prefix={libraryPath(model, roots)}
+              pickInitial={folder ?? model}
+              onPicked={(chosen) => void pickedForModel(chosen)}
+              onProblem={setProblem}
+            />
           )}
         </Stack>
       )}
-      {choice === LOOSE && <LooseFolder shown={looseShown} roots={roots} onChange={setLoose} />}
-      {(model || choice === LOOSE) && (
-        <Button size="small" sx={{ alignSelf: 'flex-start' }} onClick={() => setBrowsing((open) => !open)}>
-          Обзор…
-        </Button>
+      {choice === LOOSE && (
+        <PathField
+          label="Папка"
+          placeholder="R lang T/Dance/_Tag"
+          value={looseShown}
+          onChange={setLoose}
+          insideModel={false}
+          recent={recent.map((item) => libraryPath(item, roots))}
+          pickInitial={looseFull ?? undefined}
+          onPicked={(chosen) => setLoose(libraryPath(chosen, roots))}
+          onProblem={setProblem}
+        />
       )}
-      {browsing && (
-        <FolderBrowser start={folder ?? (choice === LOOSE ? null : model)} startModel={model} onChoose={browsed} />
+      {choice === LOOSE && unknownLibrary && (
+        <Typography variant="body2" color="error">
+          Неизвестная библиотека: путь начинается с имени библиотеки
+        </Typography>
+      )}
+      {pickError && (
+        <Typography variant="body2" color="error">
+          {pickError}
+        </Typography>
       )}
       {linkable && canSaveLink({ model, picked, foundBy: found.found_by }) && (
         <FormControlLabel
           control={<Checkbox size="small" checked={saveLink} onChange={(_, v) => setSaveLink(v)} />}
           label="Сохранить ссылку в модели"
         />
-      )}
-      <Stack spacing={0.5}>
-        <Typography variant="body2" color="text.secondary">
-          Недавние папки без модели
-        </Typography>
-        {recent.map((item) => (
-          <Button
-            key={item}
-            size="small"
-            sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
-            onClick={() => {
-              setChoice(LOOSE);
-              setLoose(libraryPath(item, roots));
-            }}
-          >
-            {libraryPath(item, roots)}
-          </Button>
-        ))}
-        {recent.length === 0 && (
-          <Typography variant="body2" color="text.secondary">
-            Недавних папок нет
-          </Typography>
-        )}
-      </Stack>
-    </Stack>
-  );
-}
-
-/** "Folder without a model": the whole path from the name of a library; a path that is not there yet is made. */
-function LooseFolder({
-  shown,
-  roots,
-  onChange,
-}: {
-  shown: string;
-  roots: readonly LibraryRoot[];
-  onChange: (shown: string) => void;
-}) {
-  const [willCreate, setWillCreate] = useState(false);
-  const full = absolutePath(shown, roots);
-  const unknown = shown.trim() !== '' && roots.length > 0 && full === null;
-
-  // The service has no such folder in the libraries: it will be made.
-  function check() {
-    if (!full) return setWillCreate(false);
-    listFolders(full).then(
-      () => setWillCreate(false),
-      () => setWillCreate(true),
-    );
-  }
-
-  return (
-    <Stack spacing={0.5}>
-      <TextField
-        size="small"
-        label="Папка"
-        value={shown}
-        onChange={(e) => {
-          onChange(e.target.value);
-          setWillCreate(false);
-        }}
-        onBlur={check}
-        error={unknown}
-        helperText={unknown ? 'Неизвестная библиотека: путь начинается с имени библиотеки' : undefined}
-      />
-      {willCreate && (
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <ErrorOutline fontSize="small" color="warning" />
-          <Typography variant="body2">Такая папка будет создана. Теги вне моделей начинаются с «_»</Typography>
-        </Stack>
       )}
     </Stack>
   );

@@ -1,4 +1,4 @@
-import type { FolderHint, LibraryRoot } from '@/entities/download';
+import type { FolderHint, FolderListing, LibraryRoot } from '@/entities/download';
 import { displayPath } from '@/shared/lib';
 
 /** The folder of a video inside a model when nothing else is written (docs/extension/pages/downloads.md, section 0). */
@@ -7,6 +7,8 @@ export const DEFAULT_INSIDE = 'New';
 /** The most hints the service gives; a full answer may have left the wanted name out. */
 const HINT_LIMIT = 10;
 const NEW_NAME = /^[A-Za-z0-9 -]+$/;
+/** Outside models a tag starts with it (tidy-reel/docs/specification.md, section 3.4). */
+const TAG_PREFIX = '_';
 
 /** A path as the form shows it: from the name of the library, `R lang T/Dance/Alice`; other paths with `/` only. */
 export function libraryPath(folder: string, roots: readonly LibraryRoot[]): string {
@@ -39,6 +41,29 @@ export function folderInside(model: string, inside: string): string {
     .map((part) => part.trim())
     .filter(Boolean);
   return [model, ...(parts.length ? parts : [DEFAULT_INSIDE])].join('\\');
+}
+
+/**
+ * The model a full folder lies in or is, by the kinds of the folders the service lists from the library down; null
+ * outside models. The form does not classify folders itself (docs/extension/pages/downloads.md, section 0).
+ */
+export async function modelOfFolder(
+  folder: string,
+  roots: readonly LibraryRoot[],
+  list: (path: string) => Promise<FolderListing>,
+): Promise<string | null> {
+  const root = roots.find((item) => isInside(displayPath(folder), displayPath(item.path)));
+  if (!root) return null;
+  const parts = displayPath(folder).slice(displayPath(root.path).length).split('/').filter(Boolean);
+  let parent = root.path.replace(/[\\/]$/, '');
+  for (const part of parts) {
+    const listing = await list(parent);
+    const child = listing.folders.find((item) => item.name.toLowerCase() === part.toLowerCase());
+    if (!child) return null;
+    if (child.kind === 'model') return child.path;
+    parent = child.path;
+  }
+  return null;
 }
 
 function isInside(folder: string, base: string): boolean {
@@ -101,17 +126,40 @@ export function fixTypedPath(typed: string, knowledge: PathKnowledge): string {
       fixed.map((item) => item.trim()),
       name,
     );
-    fixed.push((known ?? `${name.charAt(0).toUpperCase()}${name.slice(1)}`) + part.slice(name.length));
+    fixed.push((known ?? capitalized(name)) + part.slice(name.length));
   }
   return fixed.join('/');
 }
 
-/** The problem of the first part that is surely new and has a forbidden character, or null. */
-export function newNameProblem(path: string, knowledge: PathKnowledge): string | null {
+/** A capital first letter; a tag gets it after its `_`. */
+function capitalized(name: string): string {
+  const start = name.startsWith(TAG_PREFIX) ? TAG_PREFIX.length : 0;
+  return name.slice(0, start) + name.charAt(start).toUpperCase() + name.slice(start + 1);
+}
+
+/** Whether a part of the path is surely a folder that is not there yet. */
+export function hasNewPart(path: string, knowledge: PathKnowledge): boolean {
+  const parts = path.split('/').map((part) => part.trim());
+  return parts.some((name, index) => name !== '' && knowledge.isNew(parts.slice(0, index), name));
+}
+
+/**
+ * The problem of the first part that is surely new and is named wrong, or null. Inside a model a new folder has only
+ * Latin letters, digits, spaces and hyphens; outside models it is a tag: `_`, then the same (docs/extension/pages/downloads.md,
+ * section 0).
+ */
+export function newNameProblem(path: string, knowledge: PathKnowledge, insideModel = true): string | null {
   const parts = path.split('/').map((part) => part.trim());
   for (const [index, name] of parts.entries()) {
-    if (name && !NEW_NAME.test(name) && knowledge.isNew(parts.slice(0, index), name))
-      return `Имя новой папки «${name}»: только латиница, цифры, пробел и дефис`;
+    if (!name || !knowledge.isNew(parts.slice(0, index), name)) continue;
+    if (insideModel && !NEW_NAME.test(name)) return `Имя новой папки «${name}»: только латиница, цифры, пробел и дефис`;
+    if (!insideModel && !isNewTag(name))
+      return `Новая папка вне модели — тег «${name}»: «_», затем латиница, цифры, пробел и дефис`;
   }
   return null;
+}
+
+function isNewTag(name: string): boolean {
+  const rest = name.slice(TAG_PREFIX.length).trim();
+  return name.startsWith(TAG_PREFIX) && rest !== '' && NEW_NAME.test(rest);
 }

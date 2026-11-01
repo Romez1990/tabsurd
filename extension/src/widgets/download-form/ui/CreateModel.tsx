@@ -1,13 +1,17 @@
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { useEffect, useState } from 'react';
-import { createModel, categories as listCategories } from '@/entities/download';
+import { createModel, type LibraryRoot, libraryRoots } from '@/entities/download';
 import { errorText } from '@/shared/lib';
+import { absolutePath, libraryPath } from '../model/model-path';
+import { PathField } from './PathField';
 
-/** "Create a model": the category, the name; the channel link goes into the new folder (tidy-reel/docs/downloader.md, section 4). */
+/**
+ * "Create a model": the folder outside models with suggestions, the name; the service checks the place, makes the
+ * missing tags and puts the channel link into the new folder (docs/extension/pages/downloads.md, section 0).
+ */
 export function CreateModel({
   channelUrl,
   channelName,
@@ -17,18 +21,19 @@ export function CreateModel({
   channelName: string;
   onCreated: (folder: string) => void;
 }) {
-  const [categoryList, setCategoryList] = useState<string[]>([]);
-  const [category, setCategory] = useState('');
+  const [roots, setRoots] = useState<readonly LibraryRoot[]>([]);
+  const [place, setPlace] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
   const [name, setName] = useState(channelName);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    void listCategories().then(setCategoryList);
+    libraryRoots().then(setRoots, (e: unknown) => setError(errorText(e)));
   }, []);
 
   async function create() {
     try {
-      onCreated(await createModel(category, channelUrl, name));
+      onCreated(await createModel(place.trim().replace(/\/+$/, ''), channelUrl, name));
     } catch (e) {
       setError(errorText(e));
     }
@@ -36,23 +41,28 @@ export function CreateModel({
 
   return (
     <Stack spacing={1}>
+      <PathField
+        label="Папка"
+        placeholder="R lang T/Dance"
+        value={place}
+        onChange={(value) => {
+          setPlace(value);
+          setError('');
+        }}
+        insideModel={false}
+        pickInitial={absolutePath(place, roots) ?? undefined}
+        onPicked={(folder) => setPlace(libraryPath(folder, roots))}
+        onProblem={setProblem}
+      />
       <Stack direction="row" spacing={1}>
         <TextField
-          select
           size="small"
-          label="Категория"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          sx={{ minWidth: 240, flex: 1 }}
-        >
-          {categoryList.map((c) => (
-            <MenuItem key={c} value={c}>
-              {c}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField size="small" label="Имя модели" value={name} onChange={(e) => setName(e.target.value)} />
-        <Button disabled={!category || !name.trim()} onClick={() => void create()}>
+          label="Имя модели"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          sx={{ flex: 1 }}
+        />
+        <Button disabled={!place.trim() || !name.trim() || Boolean(problem)} onClick={() => void create()}>
           Создать
         </Button>
       </Stack>

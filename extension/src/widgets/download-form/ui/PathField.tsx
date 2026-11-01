@@ -1,0 +1,182 @@
+import Add from '@mui/icons-material/Add';
+import ErrorOutline from '@mui/icons-material/ErrorOutlineOutlined';
+import Autocomplete from '@mui/material/Autocomplete';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { type FolderHint, type FolderKind, folderHints, pickFolder } from '@/entities/download';
+import { errorText } from '@/shared/lib';
+import { fixTypedPath, hasNewPart, newNameProblem, PathKnowledge } from '../model/model-path';
+
+/** The pause after typing before the suggestions are asked for (docs/extension/pages/downloads.md, section 0). */
+const HINT_PAUSE = 150;
+const PICK_TITLE = 'Выбрать папку';
+
+/** A suggestion as the list shows it: a hint of the service or a recent folder without a model. */
+type PathOption = Omit<FolderHint, 'kind'> & { kind: FolderKind | 'recent' };
+
+const KIND_LABEL: Record<PathOption['kind'], string> = {
+  library: 'Библиотека',
+  category: 'Категория',
+  subcategory: 'Категория',
+  tag: 'Тег',
+  model: 'Модель',
+  service: 'Служебная',
+  recent: 'Недавняя',
+};
+
+/**
+ * The path field with suggestions, one for every place a path is written: «Папка в модели», «Папка без модели» and the
+ * folder of «Создать модель» (docs/extension/pages/downloads.md, section 0, «Поле пути»). `prefix` is the path from the
+ * library name the value continues (the model for «Папка в модели»), `recent` are offered while the field is empty,
+ * `onPicked` gets the full folder chosen in the dialog of Windows, `onProblem` what is wrong with a new part, or null.
+ */
+export function PathField({
+  label,
+  value,
+  onChange,
+  insideModel,
+  prefix = '',
+  placeholder,
+  recent = [],
+  pickInitial,
+  onPicked,
+  onProblem,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  insideModel: boolean;
+  prefix?: string;
+  placeholder?: string;
+  recent?: readonly string[];
+  /** The full folder the dialog of Windows opens at. */
+  pickInitial?: string | undefined;
+  onPicked: (folder: string) => void;
+  onProblem?: (problem: string | null) => void;
+}) {
+  const knowledge = useMemo(() => new PathKnowledge(), []);
+  const [hints, setHints] = useState<FolderHint[]>([]);
+  const [error, setError] = useState('');
+  const highlighted = useRef<PathOption | null>(null);
+  const full = prefix ? `${prefix}/${value}` : value;
+  // Read on every render: the hints state changes after the knowledge learns an answer.
+  const problem = newNameProblem(full, knowledge, insideModel);
+  const willCreate = !problem && hasNewPart(full, knowledge);
+  const options: PathOption[] =
+    value.trim() === '' && recent.length
+      ? recent.map((path) => ({ name: path, path, kind: 'recent', exists: true, count: null }))
+      : hints.map((hint) => ({ ...hint, path: shownPath(hint.path, prefix) }));
+
+  useEffect(() => onProblem?.(problem), [problem, onProblem]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      const parts = full.split('/');
+      folderHints(full, insideModel, controller.signal)
+        .then((found) => {
+          knowledge.learn(
+            parts.slice(0, -1).map((part) => part.trim()),
+            parts.at(-1) ?? '',
+            found,
+          );
+          setHints(found);
+          setError('');
+        })
+        .catch((e: unknown) => {
+          if (!controller.signal.aborted) setError(errorText(e));
+        });
+    }, HINT_PAUSE);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [full, insideModel, knowledge]);
+
+  async function pick() {
+    try {
+      const chosen = await pickFolder(PICK_TITLE, pickInitial);
+      if (chosen) onPicked(chosen);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  return (
+    <Stack spacing={0.5}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+        <Autocomplete
+          freeSolo
+          autoHighlight
+          size="small"
+          sx={{ flex: 1 }}
+          options={options}
+          filterOptions={(all) => all}
+          getOptionLabel={(option) => (typeof option === 'string' ? option : option.path)}
+          inputValue={value}
+          onInputChange={(_, typed, reason) =>
+            reason === 'input' &&
+            onChange(shownPath(fixTypedPath(prefix ? `${prefix}/${typed}` : typed, knowledge), prefix))
+          }
+          onChange={(_, picked) => typeof picked !== 'string' && picked && onChange(picked.path)}
+          onHighlightChange={(_, option) => {
+            highlighted.current = option;
+          }}
+          onClose={() => {
+            highlighted.current = null;
+          }}
+          onKeyDown={(event) => {
+            // Tab completes the active suggestion and goes on to the next folder at once.
+            if (event.key !== 'Tab' || event.shiftKey || !highlighted.current) return;
+            event.preventDefault();
+            onChange(`${highlighted.current.path}/`);
+          }}
+          renderOption={(props, option) => (
+            <li {...props} key={option.path}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
+                <Box sx={{ width: 16, display: 'flex' }}>{!option.exists && <Add fontSize="inherit" />}</Box>
+                <Typography sx={{ flex: 1 }}>{option.name}</Typography>
+                <Chip size="small" variant="outlined" label={KIND_LABEL[option.kind]} />
+                {option.count !== null && (
+                  <Typography variant="caption" color="text.secondary">
+                    ({option.count})
+                  </Typography>
+                )}
+              </Box>
+            </li>
+          )}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={label}
+              placeholder={placeholder}
+              error={Boolean(error) || Boolean(problem)}
+              helperText={error || problem || undefined}
+            />
+          )}
+        />
+        <Button size="small" sx={{ whiteSpace: 'nowrap', mt: 0.5 }} onClick={() => void pick()}>
+          {PICK_TITLE}
+        </Button>
+      </Stack>
+      {willCreate && (
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+          <ErrorOutline fontSize="small" color="warning" />
+          <Typography variant="body2">
+            {insideModel ? 'Такая папка будет создана' : 'Такая папка будет создана. Теги вне моделей начинаются с «_»'}
+          </Typography>
+        </Stack>
+      )}
+    </Stack>
+  );
+}
+
+/** The path of a suggestion as the field holds it: without the prefix the field continues. */
+function shownPath(path: string, prefix: string): string {
+  return prefix && path.toLowerCase().startsWith(`${prefix.toLowerCase()}/`) ? path.slice(prefix.length + 1) : path;
+}

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { FolderHint, LibraryRoot } from '@/entities/download';
+import type { FolderHint, FolderListing, LibraryRoot } from '@/entities/download';
 import {
   absolutePath,
   fixTypedPath,
   folderInside,
+  hasNewPart,
   insidePath,
   libraryPath,
+  modelOfFolder,
   newNameProblem,
   PathKnowledge,
 } from './model-path';
@@ -17,7 +19,7 @@ const ROOTS: LibraryRoot[] = [
 const MODEL = 'E:\\Videos\\R lang T\\Dance\\Alice';
 
 function hint(name: string, exists: boolean): FolderHint {
-  return { name, path: name, exists, count: null };
+  return { name, path: name, kind: 'tag', exists, count: null };
 }
 
 describe('libraryPath and absolutePath', () => {
@@ -83,5 +85,48 @@ describe('newNameProblem', () => {
       Array.from({ length: 10 }, (_, i) => hint(`Т${i}`, true)),
     );
     expect(newNameProblem('Тест', knowledge)).toBeNull();
+  });
+});
+
+describe('new folders outside models', () => {
+  it('asks a new part to be a tag', () => {
+    const knowledge = new PathKnowledge();
+    knowledge.learn(['R lang T', 'Dance'], '', [hint('_Cute', true)]);
+    expect(newNameProblem('R lang T/Dance/Plain', knowledge, false)).toContain('тег «Plain»');
+    expect(newNameProblem('R lang T/Dance/_Тег', knowledge, false)).toContain('«_Тег»');
+    expect(newNameProblem('R lang T/Dance/_New tag', knowledge, false)).toBeNull();
+    expect(newNameProblem('R lang T/Dance/_Cute', knowledge, false)).toBeNull();
+  });
+
+  it('capitalizes a new tag after its underscore and tells that a part is new', () => {
+    const knowledge = new PathKnowledge();
+    knowledge.learn(['R lang T', 'Dance'], '', [hint('_Cute', true)]);
+    expect(fixTypedPath('R lang T/Dance/_jump', knowledge)).toBe('R lang T/Dance/_Jump');
+    expect(hasNewPart('R lang T/Dance/_Jump', knowledge)).toBe(true);
+    expect(hasNewPart('R lang T/Dance/_Cute', knowledge)).toBe(false);
+  });
+});
+
+describe('modelOfFolder', () => {
+  const DANCE = 'E:\\Videos\\R lang T\\Dance';
+  const listings: Record<string, FolderListing> = {
+    'E:\\Videos\\R lang T': {
+      parent: null,
+      folders: [{ name: 'Dance', path: DANCE, kind: 'category' }],
+    },
+    [DANCE]: {
+      parent: 'E:\\Videos\\R lang T',
+      folders: [
+        { name: 'Alice', path: MODEL, kind: 'model' },
+        { name: '_Tag', path: `${DANCE}\\_Tag`, kind: 'tag' },
+      ],
+    },
+  };
+  const list = async (path: string) => listings[path] ?? { parent: null, folders: [] };
+
+  it('finds the model a folder lies in by the kinds the service lists', async () => {
+    expect(await modelOfFolder(`${MODEL}\\Naked`, ROOTS, list)).toBe(MODEL);
+    expect(await modelOfFolder(`${DANCE}\\_Tag`, ROOTS, list)).toBeNull();
+    expect(await modelOfFolder('D:\\Other', ROOTS, list)).toBeNull();
   });
 });

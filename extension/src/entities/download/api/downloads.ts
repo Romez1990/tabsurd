@@ -60,6 +60,8 @@ export interface EnqueueOptions {
   musicOnly?: boolean;
   /** Downloads videos without music into `New/No music` instead of deleting them (downloader.md, section 8). */
   keepNoMusic?: boolean;
+  /** False for «Папка без модели»: the service refuses a model folder (downloader.md, section 4). */
+  insideModel?: boolean;
 }
 
 export type { GroupAction, ItemAction };
@@ -153,6 +155,7 @@ export async function enqueueVideo(
     keep_no_music: options.keepNoMusic ?? false,
     keep_original: options.keepOriginal,
     start: options.start,
+    inside_model: options.insideModel ?? true,
   };
   return pausedIfAsked(unwrap(await (await client()).POST('/api/downloads', { body })), options);
 }
@@ -288,16 +291,16 @@ export async function downloadAction(id: number, action: DownloadAction): Promis
   return queueItemAction('downloads', id, action);
 }
 
-export async function categories(): Promise<string[]> {
-  return unwrap(await (await client()).GET('/api/library/categories'));
-}
-
-export async function createModel(category: string, channelUrl: string, name: string): Promise<string> {
-  const folder = unwrap(
-    await (await client()).POST('/api/library/models', { body: { category, channel_url: channelUrl, name } }),
+/**
+ * Creates a model in a folder outside models written from the library name, `R lang T/Games/Conditioning/_BNWO`; the
+ * service makes the missing tags (docs/extension/pages/downloads.md, section 0).
+ */
+export async function createModel(folder: string, channelUrl: string, name: string): Promise<string> {
+  const created = unwrap(
+    await (await client()).POST('/api/library/models', { body: { folder, channel_url: channelUrl, name } }),
   ).folder;
-  if (!folder) throw new Error('Сервис не создал папку');
-  return folder;
+  if (!created) throw new Error('Сервис не создал папку');
+  return created;
 }
 
 /** Models whose folder name holds the query, for "Add to a model…"; nothing for an empty query. */
@@ -310,10 +313,16 @@ export async function listFolders(path?: string): Promise<FolderListing> {
   return unwrap(await (await client()).GET('/api/library/folders', { params: { query: { path: path ?? null } } }));
 }
 
-/** Suggestions for the folder inside a model: `path` is what is typed from the model; `signal` cancels the request. */
-export async function modelFolders(model: string, path: string, signal: AbortSignal): Promise<FolderHint[]> {
+/**
+ * Suggestions for a path field: `path` is typed from the library name, `insideModel` is the field «Папка в модели»
+ * (otherwise models are not suggested); `signal` cancels the request (docs/extension/pages/downloads.md, section 0).
+ */
+export async function folderHints(path: string, insideModel: boolean, signal: AbortSignal): Promise<FolderHint[]> {
   return unwrap(
-    await (await client()).GET('/api/library/models/folders', { params: { query: { model, path } }, signal }),
+    await (await client()).GET('/api/library/folders/hints', {
+      params: { query: { path, inside_model: insideModel } },
+      signal,
+    }),
   );
 }
 

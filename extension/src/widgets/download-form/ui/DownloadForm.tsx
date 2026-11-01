@@ -83,6 +83,8 @@ function NewDownload({
   const [linkTo, setLinkTo] = useState<string | null>(null);
   /** The model the folder of the video lies in, to remember the folder for it. */
   const [folderModel, setFolderModel] = useState<string | null>(null);
+  /** False for «Папка без модели»: the service then refuses a model folder (docs/extension/pages/downloads.md, section 0). */
+  const [insideModel, setInsideModel] = useState(true);
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
   const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false, keep_no_music: false });
   const [onlyNew, setOnlyNew] = useState(false);
@@ -137,6 +139,7 @@ function NewDownload({
     setFolder(pick.folder);
     setLinkTo(pick.linkTo);
     setFolderModel(pick.model);
+    setInsideModel(pick.insideModel);
   }, []);
 
   async function submit() {
@@ -150,6 +153,7 @@ function NewDownload({
         pauseNew: plan.pauseNew,
         musicOnly: filters.music_only,
         keepNoMusic: filters.music_only && filters.keep_no_music,
+        insideModel,
       };
       if (kind === 'video') {
         if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
