@@ -1,13 +1,18 @@
+import HelpOutline from '@mui/icons-material/HelpOutlineOutlined';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import Slider from '@mui/material/Slider';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { getQueueSettings, type QueueSettings, saveQueueSettings } from '@/entities/queue';
 import { useWindows } from '@/entities/window';
 import { BackgroundCheck } from '@/features/background-check';
@@ -88,6 +93,15 @@ export function SettingsPage() {
           hint="Пресеты сжатия в AV1 после скачивания. «По умолчанию» действует на все сайты, пресет сайта задаёт только то, что отличается."
         >
           <RecompressPresets />
+        </Section>
+      )}
+
+      {settings.localServiceKey && (
+        <Section
+          title="Нагрузка на компьютер"
+          hint="Как сильно сжатие занимает процессор. Изменения сразу действуют и на видео, которое сжимается сейчас."
+        >
+          <EncodingLoadForm guard={guard} />
         </Section>
       )}
 
@@ -315,6 +329,128 @@ function QueueSettingsForm({ guard }: { guard: ReturnType<typeof useSavingGuard>
         control={<Checkbox checked={value.strict_order} onChange={(_, on) => save({ ...value, strict_order: on })} />}
         label="Строгий порядок: ошибка или нужные куки у видео ставят на паузу всю очередь"
       />
+      {error && <Typography color="error">{error}</Typography>}
+    </Stack>
+  );
+}
+
+type Priority = QueueSettings['recompress_priority'];
+type EncodingLoad = Pick<
+  QueueSettings,
+  'recompress_priority' | 'recompress_threads' | 'recompress_distribute_across_cores'
+>;
+
+const PRIORITIES: { value: Priority; label: string }[] = [
+  { value: 'idle', label: 'Низкий' },
+  { value: 'below_normal', label: 'Ниже среднего' },
+  { value: 'normal', label: 'Обычный' },
+  { value: 'above_normal', label: 'Выше среднего' },
+  { value: 'high', label: 'Высокий' },
+];
+
+const DISTRIBUTE_HINT =
+  'Каждый поток сжатия получает своё ядро процессора. Сжатие идёт быстрее, но заняты все ядра, и другие программы могут тормозить.\n\n' +
+  'Без галочки сжатие занимает ядра целиком, по два потока на ядро, и остальные ядра остаются свободными для работы. Сжатие немного медленнее, зато компьютер отзывчивый.\n\n' +
+  'Когда потоков столько же, сколько у процессора, разницы нет.';
+
+/**
+ * «Нагрузка на компьютер» (docs/extension/pages/settings.md, section 4.1): the priority of ffmpeg, its threads and
+ * how they spread over the cores. The service applies a change to the running encoding at once.
+ */
+function EncodingLoadForm({ guard }: { guard: ReturnType<typeof useSavingGuard> }) {
+  const [value, setValue] = useState<QueueSettings | null>(null);
+  const [threads, setThreads] = useState(1);
+  const [error, setError] = useState('');
+  const show = useCallback((settings: QueueSettings) => {
+    setValue(settings);
+    setThreads(settings.recompress_threads);
+  }, []);
+  useEffect(() => {
+    void getQueueSettings()
+      .then(show)
+      .catch((e: unknown) => setError(errorText(e)));
+  }, [show]);
+  // Other forms save the same settings: what they changed meanwhile is read again, not overwritten.
+  const save = (change: Partial<EncodingLoad>) =>
+    void guard
+      .track('encodingLoad', async () => saveQueueSettings({ ...(await getQueueSettings()), ...change }))
+      .then(show)
+      .catch((e: unknown) => setError(errorText(e)));
+  if (!value) return <Typography color={error ? 'error' : 'text.secondary'}>{error || '…'}</Typography>;
+  const { defaults, cpu } = value;
+  const isDefault =
+    value.recompress_priority === defaults.recompress_priority &&
+    value.recompress_threads === defaults.recompress_threads &&
+    value.recompress_distribute_across_cores === defaults.recompress_distribute_across_cores;
+  return (
+    <Stack spacing={2}>
+      <Box>
+        <Typography variant="body2" sx={{ mb: 0.5 }}>
+          Приоритет
+        </Typography>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={value.recompress_priority}
+          onChange={(_, priority: Priority | null) => priority && save({ recompress_priority: priority })}
+        >
+          {PRIORITIES.map(({ value: priority, label }) => (
+            <ToggleButton key={priority} value={priority}>
+              {label}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      </Box>
+      <Box sx={{ maxWidth: 460 }}>
+        <Typography variant="body2">
+          Потоки: {threads} из {cpu.threads}
+        </Typography>
+        <Slider
+          min={1}
+          max={cpu.threads}
+          step={1}
+          marks
+          value={threads}
+          onChange={(_, next) => setThreads(next as number)}
+          onChangeCommitted={(_, next) => save({ recompress_threads: next as number })}
+          valueLabelDisplay="auto"
+        />
+      </Box>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+        <FormControlLabel
+          sx={{ mr: 0 }}
+          control={
+            <Checkbox
+              checked={value.recompress_distribute_across_cores}
+              onChange={(_, on) => save({ recompress_distribute_across_cores: on })}
+            />
+          }
+          label="Распределять по ядрам"
+        />
+        <Tooltip
+          title={<Box sx={{ whiteSpace: 'pre-line' }}>{DISTRIBUTE_HINT}</Box>}
+          placement="bottom-start"
+          slotProps={{ tooltip: { sx: { maxWidth: 460, fontSize: '0.8125rem' } } }}
+        >
+          <HelpOutline fontSize="small" sx={{ color: 'text.secondary', cursor: 'help' }} aria-label="Подсказка" />
+        </Tooltip>
+      </Stack>
+      <Box>
+        <Button
+          variant="outlined"
+          size="small"
+          disabled={isDefault}
+          onClick={() =>
+            save({
+              recompress_priority: defaults.recompress_priority,
+              recompress_threads: defaults.recompress_threads,
+              recompress_distribute_across_cores: defaults.recompress_distribute_across_cores,
+            })
+          }
+        >
+          Вернуть по умолчанию
+        </Button>
+      </Box>
       {error && <Typography color="error">{error}</Typography>}
     </Stack>
   );
