@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { knownWatch, type NowPlaying } from '@/entities/watch';
 import { type BrowserPlaying, useBrowserPlaying } from '@/features/watch-tracking';
 import { useServiceTopic } from '@/shared/api';
+import type { LivePlayback } from './closed';
 
 /**
  * What plays now (docs/extension/pages/player.md, section 1): VLC by the `now_playing` topic, controlled by the
@@ -74,11 +75,20 @@ export function playingOf(
   };
 }
 
+/** What plays right now in VLC and in a tab, for the closed player: a paused or stopped source plays nothing. */
+export function livePlaybackOf(vlc: NowPlaying | null, browserTab: BrowserPlaying | null): LivePlayback {
+  return {
+    vlc: vlc?.video && vlc.state === 'playing' ? `${vlc.video.id}:${vlc.video.title}` : null,
+    browser: browserTab?.observation.state === 'playing' ? browserTab.observation.url : null,
+  };
+}
+
 /**
- * The live state of the player for every extension page. It does not clear by itself: when nothing is reported any
- * more (VLC stopped and not answering, a tab gone) the last shown stays until a new video starts.
+ * The live state of the player for every extension page and what plays right now. It does not clear by itself: when
+ * nothing is reported any more (VLC stopped and not answering, a tab gone) the last shown stays until a new video
+ * starts.
  */
-export function usePlaying(): Playing | null {
+export function usePlaying(): { playing: Playing | null; live: LivePlayback } {
   const { snapshot } = useServiceTopic('now_playing', true);
   const browserTab = useBrowserPlaying();
   const [tabVideo, setTabVideo] = useState<{ url: string; id: number | null } | null>(null);
@@ -102,5 +112,5 @@ export function usePlaying(): Playing | null {
   }, [url]);
   const current = playingOf(snapshot, browserTab, tabVideo?.url === url ? (tabVideo?.id ?? null) : null, preferred);
   if (current) lastShown.current = current;
-  return current ?? lastShown.current;
+  return { playing: current ?? lastShown.current, live: livePlaybackOf(snapshot, browserTab) };
 }

@@ -1,3 +1,4 @@
+import CloseIcon from '@mui/icons-material/Close';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import TabIcon from '@mui/icons-material/Tab';
 import Box from '@mui/material/Box';
@@ -14,6 +15,7 @@ import { serviceOrigin } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { errorText } from '@/shared/lib';
 import { Thumbnail } from '@/shared/ui';
+import { usePlayerClosed } from '../model/closed';
 import { usePlayerPanel } from '../model/panel';
 import { type Playing, usePlaying } from '../model/playing';
 import { usePlayingMap } from '../model/watch-map';
@@ -25,7 +27,7 @@ const MINI_WIDTH = 340;
 
 /**
  * The player in the bottom right corner of every extension page (docs/extension/pages/player.md, sections 1 and 2);
- * it stays after the playback ends and changes only with a new video. Only in a profile connected to Tidy Reel.
+ * it stays after the playback ends and changes only with a new video; its cross hides it until a playback starts. Only in a profile connected to Tidy Reel.
  * A click expands it into the panel beside the page; the panel is remembered.
  */
 export function Player() {
@@ -35,13 +37,14 @@ export function Player() {
 }
 
 function ConnectedPlayer({ port }: { port: number }) {
-  const playing = usePlaying();
+  const { playing, live } = usePlaying();
+  const [isClosed, close] = usePlayerClosed(live);
   // One subscription for both views: the map follows the watching (docs/extension/pages/player.md, section 3.1).
   const map = usePlayingMap(playing?.videoId ?? null);
   const [panel, setPanel] = usePlayerPanel();
   const isTabOpen = useTabOpen(playing?.tabId ?? null, playing?.url ?? null);
   const [error, setError] = useState('');
-  if (!playing) return null;
+  if (!playing || isClosed) return null;
   const report = (e: unknown) => setError(errorText(e));
   const control: PlayerControl = {
     canSeek: playing.source === 'vlc' || isTabOpen,
@@ -60,6 +63,7 @@ function ConnectedPlayer({ port }: { port: number }) {
         width={panel.width}
         onResize={(width) => setPanel({ width })}
         onCollapse={() => setPanel({ isExpanded: false })}
+        onClose={close}
       />
     );
   return (
@@ -76,6 +80,11 @@ function ConnectedPlayer({ port }: { port: number }) {
         <StopClick>
           {playing.source === 'vlc' && <StepButtons playing={playing} onStep={control.step} />}
           <PlaceButton playing={playing} isTabOpen={isTabOpen} onError={report} />
+          <Tooltip title="Закрыть">
+            <IconButton size="small" aria-label="Закрыть" onClick={close}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </StopClick>
       </Stack>
       <LinearProgress

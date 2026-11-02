@@ -55,8 +55,8 @@ import { PlayerMap } from './PlayerMap';
 
 /**
  * The expanded player (docs/extension/pages/player.md, section 3): a panel beside the page, which narrows and stays
- * usable; its left edge is dragged, «Свернуть» or Esc inside it turns it back into the mini player. The data is the
- * card of the video and its scores; VLC is controlled, a video of a tab is only shown.
+ * usable; its left edge is dragged, «Свернуть» or Esc inside it turns it back into the mini player, the cross closes
+ * it. The data is the card of the video and its scores; VLC is controlled, a video of a tab is only shown.
  */
 export function PlayerPanel({
   playing,
@@ -66,6 +66,7 @@ export function PlayerPanel({
   width,
   onResize,
   onCollapse,
+  onClose,
 }: {
   playing: Playing;
   /** The watch map, kept fresh by the player while the video plays (section 3.1). */
@@ -75,6 +76,7 @@ export function PlayerPanel({
   width: number;
   onResize: (width: number) => void;
   onCollapse: () => void;
+  onClose: () => void;
 }) {
   const [cardLoad, setCardLoad] = useState<Load<VideoCard>>('loading');
   const [detailLoad, setDetailLoad] = useState<Load<VideoDetail>>('loading');
@@ -127,6 +129,11 @@ export function PlayerPanel({
           <Tooltip title="Свернуть">
             <IconButton aria-label="Свернуть" onClick={onCollapse}>
               <KeyboardArrowDownIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Закрыть">
+            <IconButton aria-label="Закрыть" onClick={onClose}>
+              <CloseIcon />
             </IconButton>
           </Tooltip>
         </Stack>

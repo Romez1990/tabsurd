@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playingOf } from './playing';
+import { livePlaybackOf, playingOf } from './playing';
 
 const vlc = {
   video: { id: 3, content_id: 9, file_id: 4, title: 'Training', preview: '/p' },
@@ -56,5 +56,16 @@ describe('playingOf', () => {
 
   it('keeps the last video of a stopped VLC where it stopped', () => {
     expect(playingOf(stoppedVlc, null, null)).toMatchObject({ source: 'vlc', title: 'Training', position: 280 });
+  });
+});
+
+describe('livePlaybackOf', () => {
+  it('names what plays in VLC and in a tab', () => {
+    expect(livePlaybackOf(vlc, tab)).toEqual({ vlc: '3:Training', browser: 'https://y/x' });
+  });
+
+  it('plays nothing in a stopped VLC or a paused tab', () => {
+    const pausedTab = { observation: { ...observation, state: 'paused' as const }, tabId: 7 };
+    expect(livePlaybackOf(stoppedVlc, pausedTab)).toEqual({ vlc: null, browser: null });
   });
 });
