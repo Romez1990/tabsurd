@@ -4362,6 +4362,21 @@ components:
       required:
       - sites
       title: CookiesRequest
+    CpuModel:
+      properties:
+        threads:
+          type: integer
+          title: Threads
+          description: Logical processors of the computer
+        cores:
+          type: integer
+          title: Cores
+          description: Physical cores of the computer
+      type: object
+      required:
+      - threads
+      - cores
+      title: CpuModel
     DaySecondsModel:
       properties:
         day:
@@ -6130,6 +6145,16 @@ components:
       required:
       - video_id
       title: PrimeTimeWritten
+    Priority:
+      type: string
+      enum:
+      - idle
+      - below_normal
+      - normal
+      - above_normal
+      - high
+      title: Priority
+      description: 'The priority classes of Windows; no REALTIME: it starves even the input (section 6.6).'
     Profile:
       type: string
       enum:
@@ -6681,10 +6706,21 @@ components:
           $ref: '#/components/schemas/InterestModel'
         reports:
           $ref: '#/components/schemas/ReportThresholdsModel'
+        recompress_priority:
+          $ref: '#/components/schemas/Priority'
+        recompress_threads:
+          type: integer
+          title: Recompress Threads
+        recompress_distribute_across_cores:
+          type: boolean
+          title: Recompress Distribute Across Cores
       type: object
       required:
       - interest
       - reports
+      - recompress_priority
+      - recompress_threads
+      - recompress_distribute_across_cores
       title: SettingsDefaults
       description: The initial values, for the «Вернуть по умолчанию» buttons of the extension (section
         7.6).
@@ -6706,12 +6742,28 @@ components:
         reports:
           $ref: '#/components/schemas/ReportThresholdsModel'
           description: Thresholds of the reports of the viewing pages
+        recompress_priority:
+          $ref: '#/components/schemas/Priority'
+          description: The priority of ffmpeg while encoding (recompress.md, 6.6)
+        recompress_threads:
+          type: integer
+          minimum: 1.0
+          title: Recompress Threads
+          description: The logical processors ffmpeg may use, up to cpu.threads
+        recompress_distribute_across_cores:
+          type: boolean
+          title: Recompress Distribute Across Cores
+          description: 'One thread on each core first instead of whole cores: faster, but every core is
+            busy'
       type: object
       required:
       - notify_every_minutes
       - strict_order
       - interest
       - reports
+      - recompress_priority
+      - recompress_threads
+      - recompress_distribute_across_cores
       title: SettingsModel
     SettingsResponse:
       properties:
@@ -6731,15 +6783,35 @@ components:
         reports:
           $ref: '#/components/schemas/ReportThresholdsModel'
           description: Thresholds of the reports of the viewing pages
+        recompress_priority:
+          $ref: '#/components/schemas/Priority'
+          description: The priority of ffmpeg while encoding (recompress.md, 6.6)
+        recompress_threads:
+          type: integer
+          minimum: 1.0
+          title: Recompress Threads
+          description: The logical processors ffmpeg may use, up to cpu.threads
+        recompress_distribute_across_cores:
+          type: boolean
+          title: Recompress Distribute Across Cores
+          description: 'One thread on each core first instead of whole cores: faster, but every core is
+            busy'
         defaults:
           $ref: '#/components/schemas/SettingsDefaults'
+        cpu:
+          $ref: '#/components/schemas/CpuModel'
+          description: 'The processor of the computer, read only: the range of recompress_threads'
       type: object
       required:
       - notify_every_minutes
       - strict_order
       - interest
       - reports
+      - recompress_priority
+      - recompress_threads
+      - recompress_distribute_across_cores
       - defaults
+      - cpu
       title: SettingsResponse
     SimilarVideoModel:
       properties:

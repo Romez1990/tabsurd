@@ -1986,6 +1986,19 @@ export interface components {
                 [key: string]: components["schemas"]["Cookie"][];
             };
         };
+        /** CpuModel */
+        CpuModel: {
+            /**
+             * Threads
+             * @description Logical processors of the computer
+             */
+            threads: number;
+            /**
+             * Cores
+             * @description Physical cores of the computer
+             */
+            cores: number;
+        };
         /** DaySecondsModel */
         DaySecondsModel: {
             /**
@@ -3162,6 +3175,12 @@ export interface components {
             video_id: number;
         };
         /**
+         * Priority
+         * @description The priority classes of Windows; no REALTIME: it starves even the input (section 6.6).
+         * @enum {string}
+         */
+        Priority: "idle" | "below_normal" | "normal" | "above_normal" | "high";
+        /**
          * Profile
          * @enum {string}
          */
@@ -3547,6 +3566,11 @@ export interface components {
         SettingsDefaults: {
             interest: components["schemas"]["InterestModel"];
             reports: components["schemas"]["ReportThresholdsModel"];
+            recompress_priority: components["schemas"]["Priority"];
+            /** Recompress Threads */
+            recompress_threads: number;
+            /** Recompress Distribute Across Cores */
+            recompress_distribute_across_cores: boolean;
         };
         /** SettingsModel */
         SettingsModel: {
@@ -3564,6 +3588,18 @@ export interface components {
             interest: components["schemas"]["InterestModel"];
             /** @description Thresholds of the reports of the viewing pages */
             reports: components["schemas"]["ReportThresholdsModel"];
+            /** @description The priority of ffmpeg while encoding (recompress.md, 6.6) */
+            recompress_priority: components["schemas"]["Priority"];
+            /**
+             * Recompress Threads
+             * @description The logical processors ffmpeg may use, up to cpu.threads
+             */
+            recompress_threads: number;
+            /**
+             * Recompress Distribute Across Cores
+             * @description One thread on each core first instead of whole cores: faster, but every core is busy
+             */
+            recompress_distribute_across_cores: boolean;
         };
         /** SettingsResponse */
         SettingsResponse: {
@@ -3581,7 +3617,21 @@ export interface components {
             interest: components["schemas"]["InterestModel"];
             /** @description Thresholds of the reports of the viewing pages */
             reports: components["schemas"]["ReportThresholdsModel"];
+            /** @description The priority of ffmpeg while encoding (recompress.md, 6.6) */
+            recompress_priority: components["schemas"]["Priority"];
+            /**
+             * Recompress Threads
+             * @description The logical processors ffmpeg may use, up to cpu.threads
+             */
+            recompress_threads: number;
+            /**
+             * Recompress Distribute Across Cores
+             * @description One thread on each core first instead of whole cores: faster, but every core is busy
+             */
+            recompress_distribute_across_cores: boolean;
             defaults: components["schemas"]["SettingsDefaults"];
+            /** @description The processor of the computer, read only: the range of recompress_threads */
+            cpu: components["schemas"]["CpuModel"];
         };
         /**
          * SimilarVideoModel
