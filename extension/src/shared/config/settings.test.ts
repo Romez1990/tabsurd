@@ -24,3 +24,13 @@ describe('site settings', () => {
     expect(onOff).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('hideThumbnails', () => {
+  afterEach(() => fakeBrowser.reset());
+
+  it('is off by default and kept between computers', async () => {
+    expect((await getSettings()).hideThumbnails).toBe(false);
+    await updateSettings({ hideThumbnails: true });
+    expect((await fakeBrowser.storage.sync.get('settings')).settings).toMatchObject({ hideThumbnails: true });
+  });
+});

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { browser } from '@/shared/browser';
 import { CARD_SIZE_DEFAULT } from './list';
 
@@ -20,6 +20,8 @@ export interface SyncSettings {
   cardSize: number;
   /** Lists scroll on instead of going by pages ("Листать прокруткой"). */
   listScroll: boolean;
+  /** «Скрывать превью»: a gray placeholder instead of every preview of a video (docs/extension/pages/videos.md, section 1). */
+  hideThumbnails: boolean;
 }
 
 export type ListView = 'rows' | 'grid';
@@ -48,6 +50,7 @@ const SYNC_DEFAULTS: SyncSettings = {
   listView: 'rows',
   cardSize: CARD_SIZE_DEFAULT,
   listScroll: false,
+  hideThumbnails: false,
 };
 const LOCAL_DEFAULTS: LocalSettings = {
   profileName: '',
@@ -72,6 +75,7 @@ export async function updateSettings(change: Partial<Settings>): Promise<void> {
     listView: next.listView,
     cardSize: next.cardSize,
     listScroll: next.listScroll,
+    hideThumbnails: next.hideThumbnails,
   };
   const local: LocalSettings = {
     profileName: next.profileName,
@@ -108,6 +112,38 @@ export function useSettings(): Settings | undefined {
     return () => browser.storage.onChanged.removeListener(load);
   }, []);
   return settings;
+}
+
+/**
+ * Whether previews are hidden, for every preview on a page: one subscription to the storage for all of them, so a long
+ * list does not read the settings once per row.
+ */
+export function useThumbnailsHidden(): boolean {
+  return useSyncExternalStore(subscribeThumbnailsHidden, () => thumbnailsHidden !== false);
+}
+
+// Unknown until the settings are read: previews wait hidden, so a hidden one is never requested.
+let thumbnailsHidden: boolean | undefined;
+const thumbnailsHiddenListeners = new Set<() => void>();
+
+function subscribeThumbnailsHidden(onChange: () => void): () => void {
+  if (thumbnailsHiddenListeners.size === 0) {
+    browser.storage.onChanged.addListener(loadThumbnailsHidden);
+    loadThumbnailsHidden();
+  }
+  thumbnailsHiddenListeners.add(onChange);
+  return () => {
+    thumbnailsHiddenListeners.delete(onChange);
+    if (thumbnailsHiddenListeners.size === 0) browser.storage.onChanged.removeListener(loadThumbnailsHidden);
+  };
+}
+
+function loadThumbnailsHidden(): void {
+  void getSettings().then(({ hideThumbnails }) => {
+    if (hideThumbnails === thumbnailsHidden) return;
+    thumbnailsHidden = hideThumbnails;
+    for (const listener of thumbnailsHiddenListeners) listener();
+  });
 }
 
 export type SiteSetting = 'sitesSavedBanner' | 'sitesDownloadBanner' | 'sitesWatchTracking';

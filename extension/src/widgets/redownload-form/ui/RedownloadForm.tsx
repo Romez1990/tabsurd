@@ -27,6 +27,7 @@ import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree
 import { PresetSection } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
+import { Thumbnail } from '@/shared/ui';
 import {
   applyMatch,
   canGo,
@@ -375,8 +376,8 @@ function ThumbnailChoice({ row, onChange }: { row: RedownloadRow; onChange: (thu
 
 function Picture({ url, alt }: { url: string | null | undefined; alt: string }) {
   return (
-    <Box sx={{ width: 160, aspectRatio: '16 / 9', bgcolor: 'action.hover', display: 'flex', justifyContent: 'center' }}>
-      {url && <img src={url} alt={alt} title={alt} style={{ maxWidth: '100%', maxHeight: '100%' }} />}
+    <Box sx={{ width: 160 }} title={alt}>
+      <Thumbnail url={url} fluid />
     </Box>
   );
 }

@@ -67,17 +67,35 @@ export function SettingsPage() {
         <BackgroundCheck />
       </Section>
 
-      <Section title="Профиль" hint="Название профиля Chrome на этом компьютере. Хранится только здесь.">
-        <TextField
-          key={settings.profileName}
-          label="Название профиля"
-          placeholder="Основной"
-          defaultValue={settings.profileName}
-          onBlur={(e) => void guard.track('profileName', () => updateSettings({ profileName: e.target.value.trim() }))}
-          error={!settings.profileName}
-          helperText={settings.profileName ? undefined : 'Заполните название: его видно в Tidy Reel'}
-          sx={{ width: 320 }}
-        />
+      <Section
+        title="Профиль"
+        hint="Название профиля Chrome на этом компьютере хранится только здесь, «Скрывать превью» — на всех компьютерах."
+      >
+        <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
+          <TextField
+            key={settings.profileName}
+            label="Название профиля"
+            placeholder="Основной"
+            defaultValue={settings.profileName}
+            onBlur={(e) =>
+              void guard.track('profileName', () => updateSettings({ profileName: e.target.value.trim() }))
+            }
+            error={!settings.profileName}
+            helperText={settings.profileName ? undefined : 'Заполните название: его видно в Tidy Reel'}
+            sx={{ width: 320 }}
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={settings.hideThumbnails}
+                onChange={(e) =>
+                  void guard.track('hideThumbnails', () => updateSettings({ hideThumbnails: e.target.checked }))
+                }
+              />
+            }
+            label="Скрывать превью"
+          />
+        </Stack>
       </Section>
 
       <Section

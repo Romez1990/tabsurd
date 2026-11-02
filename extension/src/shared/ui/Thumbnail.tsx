@@ -1,10 +1,13 @@
+import ImageOutlined from '@mui/icons-material/ImageOutlined';
 import Box from '@mui/material/Box';
 import { type ReactNode, useState } from 'react';
+import { useThumbnailsHidden } from '@/shared/config';
 
 /**
  * The preview of a video, 96x54 (docs/extension/pages/videos.md, section 1); a gray square stays while there is no
  * picture. A new address starts again: the picture of the old one may have failed. `fluid` is the preview of a card of
- * the grid: the whole width of the card, 16:9; `children` lie over the picture, centred.
+ * the grid: the whole width of the card, 16:9; `children` lie over the picture, centred. With «Скрывать превью» the
+ * picture is not requested at all: the gray square carries an image icon.
  */
 export function Thumbnail({
   url,
@@ -15,6 +18,7 @@ export function Thumbnail({
   fluid?: boolean;
   children?: ReactNode;
 }) {
+  const isHidden = useThumbnailsHidden();
   return (
     <Box
       sx={[
@@ -22,10 +26,10 @@ export function Thumbnail({
         fluid ? { width: '100%', aspectRatio: '16 / 9' } : { width: 96, height: 54, flexShrink: 0 },
       ]}
     >
-      {url && <Picture key={url} url={url} fluid={fluid} />}
-      {children && (
+      {url && !isHidden && <Picture key={url} url={url} fluid={fluid} />}
+      {(children || (url && isHidden)) && (
         <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {children}
+          {children ?? <ImageOutlined sx={{ color: 'text.disabled' }} fontSize={fluid ? 'large' : 'medium'} />}
         </Box>
       )}
     </Box>
