@@ -4462,6 +4462,31 @@ export interface components {
              */
             better: ("new" | "old" | "equal") | null;
         };
+        /** EncodingProcess */
+        EncodingProcess: {
+            /**
+             * Speed Percent
+             * @description Speed in % of real time; null until ffmpeg reports it
+             */
+            speed_percent: number | null;
+        };
+        /** EncodingSpeedMessage */
+        EncodingSpeedMessage: {
+            encoding_speed: components["schemas"]["EncodingSpeedSnapshot"];
+        };
+        /** EncodingSpeedSnapshot */
+        EncodingSpeedSnapshot: {
+            /**
+             * Processes
+             * @description Each running ffmpeg of encoding, in the order they started
+             */
+            processes: components["schemas"]["EncodingProcess"][];
+            /**
+             * Total Percent
+             * @description The sum of the known speeds; 0 when nothing is encoded
+             */
+            total_percent: number;
+        };
         /** ErrorMessage */
         ErrorMessage: {
             /**
@@ -4946,6 +4971,11 @@ export interface components {
              * @default false
              */
             prime_time: boolean;
+            /**
+             * Encoding Speed
+             * @default false
+             */
+            encoding_speed: boolean;
             /** @default null */
             watch_map: components["schemas"]["WatchMapTopic"] | null;
         };

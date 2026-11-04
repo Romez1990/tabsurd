@@ -8140,6 +8140,43 @@ components:
       - better
       title: DuplicateFoundModel
       type: object
+    EncodingProcess:
+      properties:
+        speed_percent:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Speed in % of real time; null until ffmpeg reports it
+          title: Speed Percent
+      required:
+      - speed_percent
+      title: EncodingProcess
+      type: object
+    EncodingSpeedMessage:
+      properties:
+        encoding_speed:
+          $ref: '#/components/schemas/EncodingSpeedSnapshot'
+      required:
+      - encoding_speed
+      title: EncodingSpeedMessage
+      type: object
+    EncodingSpeedSnapshot:
+      properties:
+        processes:
+          description: Each running ffmpeg of encoding, in the order they started
+          items:
+            $ref: '#/components/schemas/EncodingProcess'
+          title: Processes
+          type: array
+        total_percent:
+          description: The sum of the known speeds; 0 when nothing is encoded
+          title: Total Percent
+          type: integer
+      required:
+      - processes
+      - total_percent
+      title: EncodingSpeedSnapshot
+      type: object
     ErrorMessage:
       properties:
         error:
@@ -8851,6 +8888,10 @@ components:
         prime_time:
           default: false
           title: Prime Time
+          type: boolean
+        encoding_speed:
+          default: false
+          title: Encoding Speed
           type: boolean
         watch_map:
           anyOf:
