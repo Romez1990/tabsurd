@@ -25,6 +25,7 @@ export type ServiceMessage =
   | S['SubscriptionFoundMessage']
   | S['SubscriptionDownloadedMessage']
   | S['PrimeTimeMessage']
+  | S['EncodingSpeedMessage']
   | S['NowPlayingMessage']
   | S['WatchMapMessage']
   | S['PingMessage']

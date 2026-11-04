@@ -20,11 +20,12 @@ import { TidyReelConnection } from '@/features/connect-tidy-reel';
 import { ShortcutsLink } from '@/features/global-hotkeys';
 import { RecompressPresets } from '@/features/recompress-presets';
 import { captureWindows } from '@/features/track-windows';
-import { useServerStatus } from '@/shared/api';
+import { useServerStatus, useServiceTopic } from '@/shared/api';
 import { type Settings, type SiteSetting, updateSettings, useSettings } from '@/shared/config';
 import { formatBytes, getDbUsageBytes } from '@/shared/db';
 import { errorText } from '@/shared/lib';
 import { KeepLockButton, useSavingGuard } from '@/shared/ui';
+import { encodingSpeedText } from '../lib/encoding-speed';
 
 /** Settings (docs/extension/specification.md, section 1.2): auto-close, "Do not close", profile, Tidy Reel, sync server. */
 export function SettingsPage() {
@@ -376,6 +377,7 @@ const DISTRIBUTE_HINT =
  * how they spread over the cores. The service applies a change to the running encoding at once.
  */
 function EncodingLoadForm({ guard }: { guard: ReturnType<typeof useSavingGuard> }) {
+  const { snapshot: speed } = useServiceTopic('encoding_speed', true);
   const [value, setValue] = useState<QueueSettings | null>(null);
   const [threads, setThreads] = useState(1);
   const [error, setError] = useState('');
@@ -433,6 +435,9 @@ function EncodingLoadForm({ guard }: { guard: ReturnType<typeof useSavingGuard> 
           onChangeCommitted={(_, next) => save({ recompress_threads: next as number })}
           valueLabelDisplay="auto"
         />
+        <Typography variant="body2" color="text.secondary">
+          Скорость: {speed ? encodingSpeedText(speed) : '…'}
+        </Typography>
       </Box>
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
         <FormControlLabel
