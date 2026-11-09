@@ -20,8 +20,6 @@ export interface TreeFolder {
 /** Why a file cannot be checked; null — it can. Each form says its own (docs/extension/queues.md, section 1.1). */
 export type ReasonOf = (file: TreeFile) => string | null;
 
-export type FolderState = 'all' | 'some' | 'none';
-
 /** The tree of the videos under the root; folders without videos do not appear. */
 export function buildTree(root: string, files: readonly TreeFile[]): TreeFolder {
   const top: TreeFolder = { name: lastPart(root), path: root, folders: [], files: [] };
@@ -58,30 +56,26 @@ export function selectable(folder: TreeFolder, reasonOf: ReasonOf): string[] {
     .map((file) => file.path);
 }
 
-/** All checked, none, or some; a folder without files to check is «none». */
-export function folderState(folder: TreeFolder, checked: ReadonlySet<string>, reasonOf: ReasonOf): FolderState {
-  const paths = selectable(folder, reasonOf);
-  const on = paths.filter((path) => checked.has(path)).length;
-  if (on === 0) return 'none';
-  return on === paths.length ? 'all' : 'some';
-}
-
-/** A click on the box of a folder: all of it checked becomes none, anything else becomes all. */
-export function toggleFolder(folder: TreeFolder, checked: ReadonlySet<string>, reasonOf: ReasonOf): Set<string> {
-  const next = new Set(checked);
-  const on = folderState(folder, checked, reasonOf) !== 'all';
-  for (const path of selectable(folder, reasonOf)) {
-    if (on) next.add(path);
-    else next.delete(path);
-  }
-  return next;
-}
-
-export function toggleFile(path: string, checked: ReadonlySet<string>): Set<string> {
-  const next = new Set(checked);
-  if (next.has(path)) next.delete(path);
-  else next.add(path);
-  return next;
+/**
+ * The shown rows that can be checked, top to bottom, by path, with the files each stands for: a folder stands for its
+ * files to check, closed or open (docs/extension/specification.md, section 2, «Список с галочками»).
+ */
+export function checkableRows(
+  folder: TreeFolder,
+  open: ReadonlySet<string>,
+  reasonOf: ReasonOf,
+): Map<string, readonly string[]> {
+  const rows = new Map<string, readonly string[]>();
+  const add = (level: TreeFolder) => {
+    for (const child of level.folders) {
+      const paths = selectable(child, reasonOf);
+      if (paths.length > 0) rows.set(child.path, paths);
+      if (open.has(child.path)) add(child);
+    }
+    for (const file of level.files) if (reasonOf(file) === null) rows.set(file.path, [file.path]);
+  };
+  add(folder);
+  return rows;
 }
 
 function sortTree(folder: TreeFolder): void {

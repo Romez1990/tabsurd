@@ -27,7 +27,7 @@ import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree
 import { PresetSection } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
-import { Thumbnail } from '@/shared/ui';
+import { CheckRow, Thumbnail, useCheckList } from '@/shared/ui';
 import {
   applyMatch,
   canGo,
@@ -55,7 +55,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
   const files = useFolderTree(folder, redownloadable);
   const [rows, setRows] = useState<RedownloadRow[] | null>(null);
   const [channels, setChannels] = useState<ModelChannel[]>([]);
-  const [onChannels, setOnChannels] = useState<Set<string>>(new Set());
+  const [onChannels, setOnChannels] = useState<ReadonlySet<string>>(new Set());
   const [channelErrors, setChannelErrors] = useState<Map<string, string>>(new Map());
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
   const [keepOriginal, setKeepOriginal] = useState(false);
@@ -226,12 +226,13 @@ function Channels({
   onSearch,
 }: {
   channels: ModelChannel[];
-  checked: Set<string>;
+  checked: ReadonlySet<string>;
   errors: Map<string, string>;
-  onChange: (checked: Set<string>) => void;
+  onChange: (checked: ReadonlySet<string>) => void;
   canSearch: boolean;
   onSearch: () => void;
 }) {
+  const list = useCheckList({ rows: channels.map((channel) => channel.url), checked, onChange });
   if (channels.length === 0)
     return <Typography color="text.secondary">У моделей этих файлов нет ссылок на каналы</Typography>;
   return (
@@ -239,21 +240,11 @@ function Channels({
       <Typography variant="body2">Каналы моделей</Typography>
       {channels.map((channel) => (
         <Box key={channel.url}>
-          <FormControlLabel
-            control={
-              <Checkbox
-                size="small"
-                checked={checked.has(channel.url)}
-                onChange={(_, on) => {
-                  const next = new Set(checked);
-                  if (on) next.add(channel.url);
-                  else next.delete(channel.url);
-                  onChange(next);
-                }}
-              />
-            }
-            label={`${channel.name} · ${channel.url}`}
-          />
+          <CheckRow row={channel.url} list={list}>
+            <Typography variant="body2" noWrap>
+              {channel.name} · {channel.url}
+            </Typography>
+          </CheckRow>
           {errors.has(channel.url) && (
             <Typography variant="body2" color="error" sx={{ pl: 4 }}>
               Канал не открылся: {errors.get(channel.url)}

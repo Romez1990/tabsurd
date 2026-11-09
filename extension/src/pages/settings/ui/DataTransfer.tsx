@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findExistingSavedIds, listSaved, liveTabs, matchesQuery, type SavedItem, savedTitle } from '@/entities/saved';
 import { errorText, formatDateTime } from '@/shared/lib';
+import { CheckAllRow, CheckRow, useCheckList } from '@/shared/ui';
 import { applyBackup, collectBackup, type ImportResult } from '../api/transfer';
 import {
   BACKUP_SECTIONS,
@@ -253,35 +254,16 @@ function SavedPicker({
 }) {
   const [query, setQuery] = useState('');
   const shown = rows.filter((r) => matchesQuery(r.item, query));
-  const markable = shown.filter((r) => !r.exists);
-  const allMarked = markable.length > 0 && markable.every((r) => marked.has(r.item.id));
-  const setMarked = (ids: readonly string[], on: boolean) => {
-    const next = new Set(marked);
-    for (const id of ids) {
-      if (on) next.add(id);
-      else next.delete(id);
-    }
-    onChange(next);
-  };
+  const list = useCheckList({
+    rows: shown.filter((r) => !r.exists).map((r) => r.item.id),
+    checked: marked,
+    onChange,
+  });
 
   return (
     <Stack spacing={1} sx={{ pl: 4 }}>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={allMarked}
-              indeterminate={!allMarked && markable.some((r) => marked.has(r.item.id))}
-              onChange={(e) =>
-                setMarked(
-                  markable.map((r) => r.item.id),
-                  e.target.checked,
-                )
-              }
-            />
-          }
-          label="Выбрать все"
-        />
+        <CheckAllRow list={list} />
         <TextField
           size="small"
           placeholder="Поиск по названию"
@@ -300,19 +282,9 @@ function SavedPicker({
       </Stack>
       <Box sx={{ maxHeight: 360, overflowY: 'auto' }}>
         {shown.map(({ item, fileName, exists }) => (
-          <FormControlLabel
-            key={item.id}
-            sx={{ display: 'flex', color: exists ? 'text.disabled' : undefined }}
-            control={
-              <Checkbox
-                size="small"
-                disabled={exists}
-                checked={!exists && marked.has(item.id)}
-                onChange={(e) => setMarked([item.id], e.target.checked)}
-              />
-            }
-            label={<SavedRowText item={item} fileName={fileName} exists={exists} />}
-          />
+          <CheckRow key={item.id} row={item.id} list={list} disabled={exists}>
+            <SavedRowText item={item} fileName={fileName} exists={exists} />
+          </CheckRow>
         ))}
       </Box>
     </Stack>

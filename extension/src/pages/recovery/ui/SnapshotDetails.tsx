@@ -5,12 +5,7 @@ import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -18,7 +13,7 @@ import { useState } from 'react';
 import { countTabs, type Snapshot, type SnapshotWindow } from '@/entities/snapshot';
 import { restoreTabs, restoreWindows } from '@/features/restore-windows';
 import { formatDateTime } from '@/shared/lib';
-import { groupColor } from '@/shared/ui';
+import { CheckRow, groupColor, useCheckList } from '@/shared/ui';
 import type { RunAction } from './RecoveryPage';
 
 export function SnapshotDetails({ snapshot, run }: { snapshot: Snapshot; run: RunAction }) {
@@ -50,13 +45,8 @@ export function SnapshotDetails({ snapshot, run }: { snapshot: Snapshot; run: Ru
 
 function WindowAccordion({ index, window, run }: { index: number; window: SnapshotWindow; run: RunAction }) {
   const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (i: number) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+  // A tab has no id and an address may repeat, so a row is known by its place; the list never changes.
+  const list = useCheckList({ rows: window.tabs.map((_, i) => i), checked, onChange: setChecked });
   const first = window.tabs[0];
 
   return (
@@ -98,16 +88,13 @@ function WindowAccordion({ index, window, run }: { index: number; window: Snapsh
             Восстановить выбранные ({checked.size})
           </Button>
         </Stack>
-        <List dense disablePadding>
+        <Stack>
           {window.tabs.map((t, i) => {
             const group = t.group === -1 ? undefined : window.groups[t.group];
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: tabs have no id and an address may repeat; the list never changes
-              <ListItem key={i} disablePadding>
-                <ListItemButton onClick={() => toggle(i)} dense>
-                  <ListItemIcon sx={{ minWidth: 36 }}>
-                    <Checkbox edge="start" size="small" checked={checked.has(i)} tabIndex={-1} disableRipple />
-                  </ListItemIcon>
+              <CheckRow key={i} row={i} list={list}>
+                <Stack direction="row" sx={{ alignItems: 'center', minWidth: 0 }}>
                   {t.pinned && <PushPinIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />}
                   {group && (
                     <Chip
@@ -121,11 +108,11 @@ function WindowAccordion({ index, window, run }: { index: number; window: Snapsh
                     secondary={t.url}
                     slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
                   />
-                </ListItemButton>
-              </ListItem>
+                </Stack>
+              </CheckRow>
             );
           })}
-        </List>
+        </Stack>
       </AccordionDetails>
     </Accordion>
   );

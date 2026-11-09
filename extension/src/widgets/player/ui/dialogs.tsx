@@ -3,7 +3,6 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -32,6 +31,7 @@ import {
 } from '@/entities/watch';
 import { formatBytes } from '@/shared/db';
 import { displayPath, errorText } from '@/shared/lib';
+import { CheckRow, useCheckList } from '@/shared/ui';
 
 /**
  * «Выбрать превью» (docs/extension/pages/player.md, section 3.5): a frame large, the previous and the next frame, a
@@ -45,7 +45,7 @@ export function FramePicker({ fileId, onClose }: { fileId: number; onClose: () =
     count: number;
     versions: FrameVersion[];
   } | null>(null);
-  const [applyTo, setApplyTo] = useState<number[] | null>(null);
+  const [applyTo, setApplyTo] = useState<ReadonlySet<number> | null>(null);
   const [index, setIndex] = useState(0);
   const [picture, setPicture] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -85,10 +85,10 @@ export function FramePicker({ fileId, onClose }: { fileId: number; onClose: () =
   const save = () => {
     if (!info) return;
     if (applyTo === null && info.versions.length > 0) {
-      setApplyTo(info.versions.map((version) => version.id));
+      setApplyTo(new Set(info.versions.map((version) => version.id)));
       return;
     }
-    run(() => chooseFrame(fileId, index, applyTo ?? []));
+    run(() => chooseFrame(fileId, index, [...(applyTo ?? [])]));
   };
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
@@ -159,24 +159,19 @@ function VersionTicks({
   onChange,
 }: {
   versions: FrameVersion[];
-  applyTo: number[];
-  onChange: (applyTo: number[]) => void;
+  applyTo: ReadonlySet<number>;
+  onChange: (applyTo: ReadonlySet<number>) => void;
 }) {
+  const list = useCheckList({ rows: versions.map((version) => version.id), checked: applyTo, onChange });
   return (
     <>
       <Typography>Применить и к ним:</Typography>
       {versions.map((version) => (
-        <FormControlLabel
-          key={version.id}
-          sx={{ display: 'flex' }}
-          control={
-            <Checkbox
-              checked={applyTo.includes(version.id)}
-              onChange={(_, on) => onChange(on ? [...applyTo, version.id] : applyTo.filter((id) => id !== version.id))}
-            />
-          }
-          label={displayPath(version.path)}
-        />
+        <CheckRow key={version.id} row={version.id} list={list}>
+          <Typography variant="body2" noWrap>
+            {displayPath(version.path)}
+          </Typography>
+        </CheckRow>
       ))}
     </>
   );
