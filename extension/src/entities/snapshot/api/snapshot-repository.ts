@@ -40,3 +40,13 @@ export async function archiveSnapshot(snapshot: Snapshot, now = Date.now()): Pro
   );
   if (toDelete.length > 0) await db.snapshots.bulkDelete(toDelete);
 }
+
+/** Adds history snapshots from a backup; a snapshot taken at the same moment is already there and is skipped. */
+export async function importHistory(snapshots: readonly Snapshot[]): Promise<{ added: number; skipped: number }> {
+  return db.transaction('rw', db.snapshots, async () => {
+    const taken = new Set((await db.snapshots.toArray()).map((s) => s.takenAt));
+    const fresh = snapshots.filter((s) => !taken.has(s.takenAt) && taken.add(s.takenAt));
+    await db.snapshots.bulkAdd(fresh.map(({ id: _id, ...copy }) => copy));
+    return { added: fresh.length, skipped: snapshots.length - fresh.length };
+  });
+}

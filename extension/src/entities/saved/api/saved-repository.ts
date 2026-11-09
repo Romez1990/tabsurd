@@ -40,11 +40,16 @@ export function matchesQuery(item: SavedItem, query: string): boolean {
 /** Adds the records that are not there yet (by record id). */
 export async function importSaved(items: readonly SavedItem[]): Promise<{ added: number; skipped: number }> {
   return db.transaction('rw', db.saved, async () => {
-    const existing = new Set((await db.saved.bulkGet(items.map((i) => i.id))).flatMap((r) => (r ? [r.id] : [])));
+    const existing = await findExistingSavedIds(items.map((i) => i.id));
     const fresh = items.filter((i, n) => !existing.has(i.id) && items.findIndex((x) => x.id === i.id) === n);
     await db.saved.bulkAdd(fresh.map((i) => ({ ...i })));
     return { added: fresh.length, skipped: items.length - fresh.length };
   });
+}
+
+/** Ids of these records that are already in the database, in the trash too. */
+export async function findExistingSavedIds(ids: readonly string[]): Promise<Set<string>> {
+  return new Set((await db.saved.bulkGet([...ids])).flatMap((r) => (r ? [r.id] : [])));
 }
 
 /** Saved windows and groups that have a tab with this address. */

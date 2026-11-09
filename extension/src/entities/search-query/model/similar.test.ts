@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editDistance, remember, type SearchQuery, similarity, suggest } from './similar';
+import { editDistance, mergeHistory, remember, type SearchQuery, similarity, suggest } from './similar';
 
 const q = (query: string, usedAt: number, count = 1): SearchQuery => ({ query, usedAt, count });
 
@@ -26,5 +26,11 @@ describe('search history', () => {
   it('raises a repeated query instead of adding it again', () => {
     const history = remember([q('a', 1), q('b', 2)], ' a ', 10);
     expect(history).toEqual([q('a', 10, 2), q('b', 2)]);
+  });
+});
+
+describe('mergeHistory', () => {
+  it('adds only the queries that are not there, keeping the ones already there, newest first', () => {
+    expect(mergeHistory([q('a', 5, 3)], [q('a', 9, 1), q('b', 7), q('b', 1)])).toEqual([q('b', 7), q('a', 5, 3)]);
   });
 });

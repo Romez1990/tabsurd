@@ -2,6 +2,7 @@ export type { ClosedTab } from './api/closed-tab-repository';
 export {
   addClosedTab,
   deleteClosedTab,
+  importClosedTabs,
   listClosedTabs,
   markClosingByExtension,
   pruneClosedTabs,

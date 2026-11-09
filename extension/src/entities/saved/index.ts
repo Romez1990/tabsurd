@@ -1,6 +1,7 @@
 export {
   addSaved,
   deleteSaved,
+  findExistingSavedIds,
   findSavedByUrl,
   getSaved,
   importSaved,
@@ -17,7 +18,8 @@ export {
 export { moveSavedTab } from './model/edit-tabs';
 export type { SavedMatch } from './model/match-url';
 export { pageKey } from './model/match-url';
-export { exportFileName, parseExport, toExport } from './model/transfer';
+export { savedTitle } from './model/title';
+export { parseSavedFile, parseSavedItems } from './model/transfer';
 export {
   isLiveTab,
   liveTabs,

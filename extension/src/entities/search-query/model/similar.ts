@@ -56,3 +56,10 @@ export function remember(history: readonly SearchQuery[], query: string, now: nu
   const rest = history.filter((item) => item.query !== text);
   return [{ query: text, usedAt: now, count: (same?.count ?? 0) + 1 }, ...rest];
 }
+
+/** Adds the queries of a backup that are not in the history yet; the ones already there stay as they are. */
+export function mergeHistory(history: readonly SearchQuery[], incoming: readonly SearchQuery[]): SearchQuery[] {
+  const known = new Set(history.map((item) => item.query));
+  const fresh = incoming.filter((item) => !known.has(item.query) && known.add(item.query));
+  return [...history, ...fresh].sort((a, b) => b.usedAt - a.usedAt);
+}

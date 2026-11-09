@@ -26,6 +26,7 @@ import { formatBytes, getDbUsageBytes } from '@/shared/db';
 import { errorText } from '@/shared/lib';
 import { KeepLockButton, useSavingGuard } from '@/shared/ui';
 import { encodingSpeedText } from '../lib/encoding-speed';
+import { DataTransfer } from './DataTransfer';
 
 /** Settings (docs/extension/specification.md, section 1.2): auto-close, "Do not close", profile, Tidy Reel, sync server. */
 export function SettingsPage() {
@@ -158,6 +159,13 @@ export function SettingsPage() {
         hint="Сколько места на этом компьютере занимает база расширения: сохранённые окна, снимки, недавно закрытые вкладки."
       >
         <DbUsage />
+      </Section>
+
+      <Section
+        title="Экспорт и импорт"
+        hint="Резервная копия того, что хранит само расширение, и перенос в другой профиль. Данные Tidy Reel сюда не входят."
+      >
+        <DataTransfer />
       </Section>
 
       <Section title="Сервер синхронизации" hint="Синхронизация появится на этапе 6.">

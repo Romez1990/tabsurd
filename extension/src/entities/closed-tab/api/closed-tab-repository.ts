@@ -47,3 +47,14 @@ export async function takeClosingByExtension(tabId: number): Promise<boolean> {
   await browser.storage.session.set({ [CLOSING_KEY]: stored.filter((id) => id !== tabId) });
   return true;
 }
+
+/** Adds closed tabs from a backup; the same address closed at the same moment is already there and is skipped. */
+export async function importClosedTabs(tabs: readonly ClosedTab[]): Promise<{ added: number; skipped: number }> {
+  const key = (t: ClosedTab) => `${t.closedAt} ${t.url}`;
+  return db.transaction('rw', db.closedTabs, async () => {
+    const known = new Set(((await db.closedTabs.toArray()) as unknown as ClosedTab[]).map(key));
+    const fresh = tabs.filter((t) => !known.has(key(t)) && known.add(key(t)));
+    await db.closedTabs.bulkAdd(fresh.map(({ id: _id, ...copy }) => copy));
+    return { added: fresh.length, skipped: tabs.length - fresh.length };
+  });
+}

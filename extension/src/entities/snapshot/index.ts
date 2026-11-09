@@ -2,6 +2,7 @@ export {
   archiveCurrentSnapshot,
   archiveSnapshot,
   getCurrentSnapshot,
+  importHistory,
   listHistory,
   saveCurrentSnapshot,
 } from './api/snapshot-repository';

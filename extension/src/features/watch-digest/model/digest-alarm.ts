@@ -10,7 +10,8 @@ import { HOUR } from '@/shared/lib';
  */
 export const DIGEST_ALARM = 'watchDigest';
 export const DIGEST_NOTIFICATION_PREFIX = 'watchDigest:';
-const TOLD_KEY = 'watchDigestTold';
+/** Which digests were already told; not part of a backup (docs/extension/pages/settings.md, section 8). */
+export const DIGEST_TOLD_KEY = 'watchDigestTold';
 
 interface Told {
   /** The start of the last period told, ms. */
@@ -26,12 +27,12 @@ export async function ensureDigestAlarm(): Promise<void> {
 /** Tells the digests that became ready since the last look; only in a profile connected to Tidy Reel. */
 export async function checkDigests(now = new Date()): Promise<void> {
   if (!(await getSettings()).localServiceKey) return;
-  const stored = (await browser.storage.local.get(TOLD_KEY))[TOLD_KEY] as Told | undefined;
+  const stored = (await browser.storage.local.get(DIGEST_TOLD_KEY))[DIGEST_TOLD_KEY] as Told | undefined;
   const week = weekStart(now).getTime();
   const month = monthStart(now).getTime();
   // The first look ever only remembers: there is nothing to tell about the time before watch tracking.
   if (!stored) {
-    await browser.storage.local.set({ [TOLD_KEY]: { week, month } satisfies Told });
+    await browser.storage.local.set({ [DIGEST_TOLD_KEY]: { week, month } satisfies Told });
     return;
   }
   if (week > stored.week)
@@ -39,7 +40,7 @@ export async function checkDigests(now = new Date()): Promise<void> {
   if (month > stored.month)
     await notify('month', 'Итоги месяца готовы', 'Топ видео, каналов и сайтов за прошлый месяц');
   if (week > stored.week || month > stored.month)
-    await browser.storage.local.set({ [TOLD_KEY]: { week, month } satisfies Told });
+    await browser.storage.local.set({ [DIGEST_TOLD_KEY]: { week, month } satisfies Told });
 }
 
 async function notify(period: 'week' | 'month', title: string, message: string): Promise<void> {

@@ -1,7 +1,5 @@
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
-import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import SearchIcon from '@mui/icons-material/Search';
@@ -27,18 +25,15 @@ import Typography from '@mui/material/Typography';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   addSaved,
-  exportFileName,
-  importSaved,
   isLiveTab,
   listSaved,
   liveTabs,
   matchesQuery,
   moveSavedTab,
   pageKey,
-  parseExport,
   restoreSavedItem,
   type SavedItem,
-  toExport,
+  savedTitle,
   trashSavedItem,
   trashSavedTabAt,
 } from '@/entities/saved';
@@ -97,7 +92,6 @@ export function SavedPage() {
   const [access, requestAccess] = useSiteAccess();
   const { icons, load: loadIcons } = useSiteIcons(access);
   const { offerUndo, undoNotice } = useUndo((e) => setStatus({ text: `Ошибка: ${errorText(e)}`, error: true }));
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const opened = useOpenedItem();
   const reload = useCallback(() => void listSaved().then(setItems), []);
@@ -193,61 +187,10 @@ export function SavedPage() {
       });
   }
 
-  function exportAll() {
-    const blob = new Blob([JSON.stringify(toExport(items), null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = exportFileName();
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
-  /** Files are imported one by one; a broken file does not stop the others. */
-  async function importFiles(files: readonly File[]) {
-    let added = 0;
-    let skipped = 0;
-    const failed: string[] = [];
-    for (const file of files) {
-      try {
-        const result = await importSaved(parseExport(await file.text()));
-        added += result.added;
-        skipped += result.skipped;
-      } catch (e) {
-        failed.push(`${file.name} (${errorText(e)})`);
-      }
-    }
-    const done = `Добавлено: ${added}, уже были: ${skipped}.`;
-    if (failed.length === 0) setStatus({ text: done, error: false });
-    else if (failed.length === files.length) setStatus({ text: `Не импортировано: ${failed.join('; ')}`, error: true });
-    else setStatus({ text: `${done} Не импортировано: ${failed.join('; ')}`, error: true });
-    reload();
-  }
-
   return (
     // mb: -3 pulls the container bottom padding (py: 3) into the page so the panel sticks to the very bottom of the screen.
     // clip, not hidden: hidden would break the sticky panel.
     <Stack spacing={2} sx={{ overflowX: 'clip', mb: -3 }}>
-      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-        <Button startIcon={<FileUploadOutlinedIcon />} onClick={() => fileInput.current?.click()}>
-          Импорт
-        </Button>
-        <Button startIcon={<FileDownloadOutlinedIcon />} onClick={exportAll} disabled={items.length === 0}>
-          Экспорт
-        </Button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json,.json"
-          multiple
-          hidden
-          onChange={(e) => {
-            const files = [...(e.target.files ?? [])];
-            e.target.value = '';
-            if (files.length > 0) void importFiles(files);
-          }}
-        />
-      </Stack>
       {access === false && items.length > 0 && (
         <Alert
           severity="info"
@@ -402,7 +345,7 @@ function SavedAccordion({
           <Box sx={{ minWidth: 0, flex: 1 }}>
             {/* Without a name the first tab is shown in italics. */}
             <Typography noWrap sx={{ fontWeight: 500, fontStyle: item.title ? undefined : 'italic' }}>
-              {item.title || liveTabs(item)[0]?.title || liveTabs(item)[0]?.url}
+              {savedTitle(item)}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {item.kind === 'window' ? 'Окно' : 'Группа'} · {liveTabs(item).length} вкладок ·{' '}
