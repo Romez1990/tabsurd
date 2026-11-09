@@ -1,3 +1,4 @@
+export { CheckAllRow, CheckRow } from './CheckRow';
 export { Favicon, faviconUrl } from './Favicon';
 export { groupColor } from './group-colors';
 export { HotkeyHint } from './HotkeyHint';
@@ -11,6 +12,7 @@ export { DragHandle, type DragHandleProps, SortableItem, SortableList, type Sort
 export { ServiceDown } from './service-down';
 export { Thumbnail } from './Thumbnail';
 export { theme } from './theme';
+export { type CheckList, useCheckList } from './use-check-list';
 export { type ListPrefs, useListPrefs } from './use-list-prefs';
 export { useLoadMore } from './use-load-more';
 export { usePageHotkeys } from './use-page-hotkeys';
