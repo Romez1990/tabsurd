@@ -16,6 +16,12 @@ export function getPopupSaveTarget(tabs: readonly Browser.tabs.Tab[]) {
   return { tabs: ordered, hasSelection, defaultTitle: first.title || tabUrl(first) || 'Окно' };
 }
 
+/** Resolve the tabs to check and whether saving is available (docs/extension/pages/popup.md). */
+export function getPopupCheckScope(target: PopupSaveTarget, requested: boolean) {
+  const canSave = target.hasSelection || requested;
+  return { canSave, tabs: canSave ? target.tabs : target.tabs.filter((tab) => tab.active) };
+}
+
 /** Read the popup's current window (docs/extension/pages/popup.md). */
 export async function loadPopupSaveTarget() {
   return getPopupSaveTarget(await browser.tabs.query({ currentWindow: true }));

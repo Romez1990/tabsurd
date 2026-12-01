@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { markClosingByExtension } from '@/entities/closed-tab';
 import { addSaved } from '@/entities/saved';
 import { type Browser, browser } from '@/shared/browser';
-import { getPopupSaveTarget, saveAndClosePopupTabs } from './save-close';
+import { getPopupCheckScope, getPopupSaveTarget, saveAndClosePopupTabs } from './save-close';
 
 const { getWindow } = vi.hoisted(() => ({ getWindow: vi.fn<() => Promise<Browser.windows.Window>>() }));
 
@@ -57,6 +57,27 @@ describe('getPopupSaveTarget', () => {
   it('falls back to the first tab URL when its title is empty', () => {
     const target = getPopupSaveTarget([{ ...makeTab(0), title: '' }]);
     expect(target?.defaultTitle).toBe('https://example.com/0');
+  });
+});
+
+describe('getPopupCheckScope', () => {
+  it('checks just the active tab until the whole window is requested', () => {
+    const target = getPopupSaveTarget([makeTab(0), makeTab(1, true), makeTab(2)])!;
+    const initial = getPopupCheckScope(target, false);
+    expect(initial.canSave).toBe(false);
+    expect(initial.tabs.map((tab) => tab.index)).toEqual([1]);
+
+    const expanded = getPopupCheckScope(target, true);
+    expect(expanded.canSave).toBe(true);
+    expect(expanded.tabs.map((tab) => tab.index)).toEqual([0, 1, 2]);
+    expect(expanded.tabs[1]).toBe(initial.tabs[0]);
+  });
+
+  it('immediately checks and permits saving only the selected tabs', () => {
+    const target = getPopupSaveTarget([makeTab(0), makeTab(1, true), makeTab(2, true)])!;
+    const scope = getPopupCheckScope(target, false);
+    expect(scope.canSave).toBe(true);
+    expect(scope.tabs.map((tab) => tab.index)).toEqual([1, 2]);
   });
 });
 

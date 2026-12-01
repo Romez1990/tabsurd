@@ -26,9 +26,17 @@ import type { Browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import { errorText } from '@/shared/lib';
 
-export function PopupTabAnalysis({ tabs, online }: { tabs: readonly Browser.tabs.Tab[]; online: boolean }) {
+export function PopupTabAnalysis({
+  tabs,
+  saveTabs,
+  online,
+}: {
+  tabs: readonly Browser.tabs.Tab[];
+  saveTabs: readonly Browser.tabs.Tab[];
+  online: boolean;
+}) {
   const find = usePageMatches();
-  const ids = new Set(tabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id])));
+  const ids = new Set(saveTabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id])));
   if (!tabs.length) return null;
   return (
     <Stack divider={<Divider flexItem />} spacing={1} sx={{ px: 2, py: 1, overflowY: 'auto', minHeight: 0 }}>

@@ -21,14 +21,13 @@ import { COMMAND_DOWNLOAD_FORM, useCommandKeys } from '@/features/global-hotkeys
 import { PopupSaveForm } from '@/features/save-close';
 
 import { useServerStatus } from '@/shared/api';
-import { type Browser, browser } from '@/shared/browser';
+import { browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
 import { DownloadForm } from '@/widgets/download-form';
 import { PopupTabAnalysis } from './PopupTabAnalysis';
 
 export function PopupPage() {
-  const [saveTabs, setSaveTabs] = useState<readonly Browser.tabs.Tab[]>([]);
   const [tabUrl, setTabUrl] = useState('');
   const [tabId, setTabId] = useState<number>();
   const [isTabLoaded, setTabLoaded] = useState(false);
@@ -160,8 +159,12 @@ export function PopupPage() {
           </IconButton>
         </Tooltip>
       </Stack>
-      <PopupSaveForm onDone={() => window.close()} onTabs={setSaveTabs} />
-      <PopupTabAnalysis tabs={saveTabs} online={connected && localOnline} />
+      <PopupSaveForm
+        onDone={() => window.close()}
+        renderAnalysis={(tabs, saveTabs) => (
+          <PopupTabAnalysis tabs={tabs} saveTabs={saveTabs} online={connected && localOnline} />
+        )}
+      />
     </Box>
   );
 }
