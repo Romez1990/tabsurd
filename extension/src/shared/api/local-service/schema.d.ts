@@ -306,6 +306,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/downloads/supported-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supported Download Page
+         * @description Whether a specialized yt-dlp extractor recognizes the URL, without fetching it.
+         */
+        post: operations["supported_download_page"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/downloads/known": {
         parameters: {
             query?: never;
@@ -337,6 +357,26 @@ export interface paths {
          * @description The downloaded video of the page in Explorer: the "Downloaded" button of the banner on the site.
          */
         post: operations["show_known_download"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/downloads/channel/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show Channel Folder
+         * @description Open the existing folder of the channel in Explorer.
+         */
+        post: operations["show_channel_folder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -602,6 +642,58 @@ export interface paths {
          */
         post: operations["show_message_video"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Channel Scans */
+        get: operations["list_channel_scans"];
+        put?: never;
+        /** Start Channel Scan */
+        post: operations["start_channel_scan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-scans/{scan_id}/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Channel Scan Trash */
+        put: operations["set_channel_scan_trash"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/channel-scans/{scan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Channel Scan */
+        delete: operations["delete_channel_scan"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1823,6 +1915,16 @@ export interface components {
             /** Url */
             url: string;
             /**
+             * Scan Id
+             * @description Saved successful channel scan
+             */
+            scan_id?: number | null;
+            /**
+             * Video Urls
+             * @description Canonical Twitter post URLs supplied by Tabsurd
+             */
+            video_urls?: string[] | null;
+            /**
              * Cookies
              * @default []
              */
@@ -1855,6 +1957,8 @@ export interface components {
             found_by: string | null;
             /** Folder */
             folder: string | null;
+            /** Posts To Check */
+            posts_to_check?: number | null;
         };
         /** ChannelErrorModel */
         ChannelErrorModel: {
@@ -1862,6 +1966,13 @@ export interface components {
             url: string;
             /** Error */
             error: string;
+        };
+        /** ChannelFolderRequest */
+        ChannelFolderRequest: {
+            /** Url */
+            url: string;
+            /** Folder */
+            folder: string;
         };
         /** ChannelModel */
         ChannelModel: {
@@ -1882,6 +1993,16 @@ export interface components {
         ChannelRequest: {
             /** Url */
             url: string;
+            /**
+             * Scan Id
+             * @description Saved successful channel scan
+             */
+            scan_id?: number | null;
+            /**
+             * Video Urls
+             * @description Canonical Twitter post URLs supplied by Tabsurd
+             */
+            video_urls?: string[] | null;
             /**
              * Cookies
              * @default []
@@ -2590,12 +2711,20 @@ export interface components {
             file_id?: number | null;
             /**
              * Queued
-             * @description Not downloaded yet, but in the queue: its folder; none — not queued
+             * @description The destination folder of an unfinished download or compression
              */
             queued: string | null;
+            /** @description The current stage of the page in the queue */
+            queue_stage?: components["schemas"]["PageQueueStage"] | null;
+            /**
+             * Paused
+             * @description The current queue work is paused
+             * @default false
+             */
+            paused: boolean;
             /**
              * No Music
-             * @description The source was found without a saved file
+             * @description The source was rejected by the music filter
              * @default false
              */
             no_music: boolean;
@@ -2971,6 +3100,8 @@ export interface components {
          * @enum {string}
          */
         Origin: "archive" | "flat" | "external";
+        /** @enum {string} */
+        PageQueueStage: "download" | "compression" | "original_waiting";
         /** PauseRequest */
         PauseRequest: {
             /** Paused */
@@ -3451,6 +3582,36 @@ export interface components {
              */
             reuploads: components["schemas"]["ReuploadModel"][];
         };
+        /** ScanResponse */
+        ScanResponse: {
+            /** Id */
+            id: number;
+            /** Site */
+            site: string;
+            /** Channel */
+            channel: string;
+            /** Url */
+            url: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "completed" | "failed";
+            /** Found */
+            found: number;
+            /** Queued At */
+            queued_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Download Group Id */
+            download_group_id: number | null;
+        };
         /** ScoreModel */
         ScoreModel: {
             /** Engagement */
@@ -3584,6 +3745,12 @@ export interface components {
              * @description The queues go strictly in order: an error or missing cookies pause the whole queue
              */
             strict_order: boolean;
+            /**
+             * Scan Limit
+             * @description Maximum concurrent channel scans
+             * @default 1
+             */
+            scan_limit: number;
             /** @description Coefficients of the interest score of the viewing statistics */
             interest: components["schemas"]["InterestModel"];
             /** @description Thresholds of the reports of the viewing pages */
@@ -3613,6 +3780,12 @@ export interface components {
              * @description The queues go strictly in order: an error or missing cookies pause the whole queue
              */
             strict_order: boolean;
+            /**
+             * Scan Limit
+             * @description Maximum concurrent channel scans
+             * @default 1
+             */
+            scan_limit: number;
             /** @description Coefficients of the interest score of the viewing statistics */
             interest: components["schemas"]["InterestModel"];
             /** @description Thresholds of the reports of the viewing pages */
@@ -3690,6 +3863,13 @@ export interface components {
              * @enum {string}
              */
             source: "open" | "saved" | "archive" | "closed" | "snapshot";
+        };
+        /** StartScanRequest */
+        StartScanRequest: {
+            /** Url */
+            url: string;
+            /** Cookies */
+            cookies?: components["schemas"]["Cookie"][];
         };
         /** SubfolderModel */
         SubfolderModel: {
@@ -4206,6 +4386,11 @@ export interface components {
              * @description New of the model if no choice is needed
              */
             folder: string | null;
+            /**
+             * Channel Folders
+             * @description Existing model folders linked to this channel
+             */
+            channel_folders: string[];
         };
         /** AttentionMessage */
         AttentionMessage: {
@@ -6153,6 +6338,53 @@ export interface operations {
             };
         };
     };
+    supported_download_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnownRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     known_download: {
         parameters: {
             query?: never;
@@ -6236,6 +6468,65 @@ export interface operations {
             };
             /** @description Not downloaded or no file */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_channel_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelFolderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or download, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6990,6 +7281,131 @@ export interface operations {
             };
             /** @description No such message with an archive video, or the video is gone */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_channel_scans: {
+        parameters: {
+            query?: {
+                trashed?: boolean;
+                channel_url?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_channel_scan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartScanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_channel_scan_trash: {
+        parameters: {
+            query: {
+                trashed: boolean;
+            };
+            header?: never;
+            path: {
+                scan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_channel_scan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

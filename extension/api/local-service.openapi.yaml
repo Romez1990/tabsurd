@@ -684,6 +684,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/downloads/supported-page:
+    post:
+      tags:
+      - downloads
+      summary: Supported Download Page
+      description: Whether a specialized yt-dlp extractor recognizes the URL, without fetching it.
+      operationId: supported_download_page
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnownRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: boolean
+                title: Response Supported Download Page
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/downloads/known:
     post:
       tags:
@@ -738,6 +771,38 @@ paths:
           description: Not the connected extension
         '404':
           description: Not downloaded or no file
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/downloads/channel/show:
+    post:
+      tags:
+      - downloads
+      summary: Show Channel Folder
+      description: Open the existing folder of the channel in Explorer.
+      operationId: show_channel_folder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelFolderRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or download, or no file
+        '409':
+          description: The action does not fit the state
         '422':
           description: Validation Error
           content:
@@ -1220,6 +1285,126 @@ paths:
           description: Not the connected extension
         '404':
           description: No such message with an archive video, or the video is gone
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/channel-scans:
+    get:
+      tags:
+      - channel scans
+      summary: List Channel Scans
+      operationId: list_channel_scans
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: trashed
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Trashed
+      - name: channel_url
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Url
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScanResponse'
+                title: Response List Channel Scans
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - channel scans
+      summary: Start Channel Scan
+      operationId: start_channel_scan
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartScanRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/channel-scans/{scan_id}/trash:
+    put:
+      tags:
+      - channel scans
+      summary: Set Channel Scan Trash
+      operationId: set_channel_scan_trash
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: scan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Scan Id
+      - name: trashed
+        in: query
+        required: true
+        schema:
+          type: boolean
+          title: Trashed
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/channel-scans/{scan_id}:
+    delete:
+      tags:
+      - channel scans
+      summary: Delete Channel Scan
+      operationId: delete_channel_scan
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: scan_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Scan Id
+      responses:
+        '204':
+          description: Successful Response
         '422':
           description: Validation Error
           content:
@@ -4115,6 +4300,21 @@ components:
           maxLength: 2000
           minLength: 1
           title: Url
+        scan_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Scan Id
+          description: Saved successful channel scan
+        video_urls:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Video Urls
+          description: Canonical Twitter post URLs supplied by Tabsurd
         cookies:
           items:
             $ref: '#/components/schemas/Cookie'
@@ -4162,6 +4362,11 @@ components:
           - type: string
           - type: 'null'
           title: Folder
+        posts_to_check:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Posts To Check
       type: object
       required:
       - title
@@ -4185,6 +4390,22 @@ components:
       - url
       - error
       title: ChannelErrorModel
+    ChannelFolderRequest:
+      properties:
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Url
+        folder:
+          type: string
+          minLength: 1
+          title: Folder
+      type: object
+      required:
+      - url
+      - folder
+      title: ChannelFolderRequest
     ChannelModel:
       properties:
         id:
@@ -4227,6 +4448,21 @@ components:
           maxLength: 2000
           minLength: 1
           title: Url
+        scan_id:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Scan Id
+          description: Saved successful channel scan
+        video_urls:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Video Urls
+          description: Canonical Twitter post URLs supplied by Tabsurd
         cookies:
           items:
             $ref: '#/components/schemas/Cookie'
@@ -5265,11 +5501,21 @@ components:
           - type: string
           - type: 'null'
           title: Queued
-          description: 'Not downloaded yet, but in the queue: its folder; none — not queued'
+          description: The destination folder of an unfinished download or compression
+        queue_stage:
+          anyOf:
+          - $ref: '#/components/schemas/PageQueueStage'
+          - type: 'null'
+          description: The current stage of the page in the queue
+        paused:
+          type: boolean
+          title: Paused
+          description: The current queue work is paused
+          default: false
         no_music:
           type: boolean
           title: No Music
-          description: The source was found without a saved file
+          description: The source was rejected by the music filter
           default: false
       type: object
       required:
@@ -5853,6 +6099,12 @@ components:
       - flat
       - external
       title: Origin
+    PageQueueStage:
+      type: string
+      enum:
+      - download
+      - compression
+      - original_waiting
     PauseRequest:
       properties:
         paused:
@@ -6516,6 +6768,74 @@ components:
       required:
       - reuploads
       title: ReuploadsResponse
+    ScanResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        site:
+          type: string
+          title: Site
+        channel:
+          type: string
+          title: Channel
+        url:
+          type: string
+          title: Url
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - completed
+          - failed
+          title: State
+        found:
+          type: integer
+          title: Found
+        queued_at:
+          type: string
+          title: Queued At
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        deleted_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Deleted At
+        download_group_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Download Group Id
+      type: object
+      required:
+      - id
+      - site
+      - channel
+      - url
+      - state
+      - found
+      - queued_at
+      - started_at
+      - finished_at
+      - error
+      - deleted_at
+      - download_group_id
+      title: ScanResponse
     ScoreModel:
       properties:
         engagement:
@@ -6736,6 +7056,12 @@ components:
           type: boolean
           title: Strict Order
           description: 'The queues go strictly in order: an error or missing cookies pause the whole queue'
+        scan_limit:
+          type: integer
+          minimum: 1.0
+          title: Scan Limit
+          description: Maximum concurrent channel scans
+          default: 1
         interest:
           $ref: '#/components/schemas/InterestModel'
           description: Coefficients of the interest score of the viewing statistics
@@ -6777,6 +7103,12 @@ components:
           type: boolean
           title: Strict Order
           description: 'The queues go strictly in order: an error or missing cookies pause the whole queue'
+        scan_limit:
+          type: integer
+          minimum: 1.0
+          title: Scan Limit
+          description: Maximum concurrent channel scans
+          default: 1
         interest:
           $ref: '#/components/schemas/InterestModel'
           description: Coefficients of the interest score of the viewing statistics
@@ -6899,6 +7231,21 @@ components:
       - op
       - source
       title: SourceNode
+    StartScanRequest:
+      properties:
+        url:
+          type: string
+          maxLength: 2000
+          title: Url
+        cookies:
+          items:
+            $ref: '#/components/schemas/Cookie'
+          type: array
+          title: Cookies
+      type: object
+      required:
+      - url
+      title: StartScanRequest
     SubfolderModel:
       properties:
         name:
@@ -7737,6 +8084,12 @@ components:
           - type: 'null'
           title: Folder
           description: New of the model if no choice is needed
+        channel_folders:
+          items:
+            type: string
+          type: array
+          title: Channel Folders
+          description: Existing model folders linked to this channel
       type: object
       required:
       - video
@@ -7744,6 +8097,7 @@ components:
       - models
       - found_by
       - folder
+      - channel_folders
       title: CheckResponse
     AttentionMessage:
       properties:
