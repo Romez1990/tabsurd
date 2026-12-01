@@ -430,3 +430,13 @@ export async function startRedownload(
     }),
   );
 }
+
+/** Open a model folder that is linked to the channel. */
+export async function showChannelFolder(url: string, folder: string): Promise<void> {
+  done(await (await client()).POST('/api/downloads/channel/show', { body: { url, folder } }));
+}
+
+/** Whether an extractor knows this URL without fetching the page. */
+export async function isSupportedDownloadPage(url: string): Promise<boolean> {
+  return unwrap(await (await client()).POST('/api/downloads/supported-page', { body: { url } }));
+}

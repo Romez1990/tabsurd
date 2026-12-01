@@ -7,6 +7,7 @@ import { refreshBannerState } from './banner-state';
  * a window that is not minimized. The queue changes are throttled, a switch to the tab or to its window is at once.
  */
 const REFRESH_DELAY_MS = 2000;
+const QUEUE_CHANGE_KEY = 'tabsurd.pageQueueChanged';
 
 let scheduled: ReturnType<typeof setTimeout> | undefined;
 
@@ -18,8 +19,22 @@ export function scheduleBannerRefresh(): void {
   if (scheduled !== undefined) return;
   scheduled = setTimeout(() => {
     scheduled = undefined;
-    void refreshVisibleTabs();
+    void refreshAfterQueueChange().catch(console.error);
   }, REFRESH_DELAY_MS);
+}
+
+/** Refresh popup rows on the same throttled queue changes used by the banner. */
+export function watchPageQueueChanges(refresh: () => void): () => void {
+  const listener = (changes: Record<string, unknown>, area: string) => {
+    if (area === 'session' && QUEUE_CHANGE_KEY in changes) refresh();
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
+}
+
+async function refreshAfterQueueChange(): Promise<void> {
+  await browser.storage.session.set({ [QUEUE_CHANGE_KEY]: Date.now() });
+  await refreshVisibleTabs();
 }
 
 /** The active tab of every window that is not minimized. */

@@ -15,20 +15,23 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import { useAttention } from '@/entities/queue';
-import { findSavedByUrl, type SavedMatch, SavedMatches } from '@/entities/saved';
+
 import { type PendingForm, refreshBannerState, takePendingForm } from '@/features/download-banner';
 import { COMMAND_DOWNLOAD_FORM, useCommandKeys } from '@/features/global-hotkeys';
 import { PopupSaveForm } from '@/features/save-close';
-import { openSavedItem } from '@/features/saved-banner';
+
 import { useServerStatus } from '@/shared/api';
-import { browser } from '@/shared/browser';
+import { type Browser, browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
 import { DownloadForm } from '@/widgets/download-form';
+import { PopupTabAnalysis } from './PopupTabAnalysis';
 
 export function PopupPage() {
-  const [saved, setSaved] = useState<SavedMatch[]>([]);
+  const [saveTabs, setSaveTabs] = useState<readonly Browser.tabs.Tab[]>([]);
   const [tabUrl, setTabUrl] = useState('');
+  const [tabId, setTabId] = useState<number>();
+  const [isTabLoaded, setTabLoaded] = useState(false);
   /** The form that is open (the address and the mode); null — the list of buttons. */
   const [form, setForm] = useState<PendingForm | null>(null);
   // "Download" works for any page, including sites outside the banner patterns (docs/extension/pages/site_page.md, section 3).
@@ -55,10 +58,16 @@ export function PopupPage() {
       .query({ active: true, currentWindow: true })
       .then(([tab]) => {
         setTabUrl(tab?.url ?? '');
-        return tab?.url ? findSavedByUrl(tab.url) : [];
+        setTabId(tab?.id);
+        setTabLoaded(true);
       })
-      .then(setSaved);
+      .catch((error: unknown) => {
+        console.error(error);
+        setTabLoaded(true);
+      });
   }, []);
+
+  if (form !== null && !isTabLoaded) return <Box sx={{ width: 600 }} />;
 
   if (form !== null) {
     return (
@@ -66,6 +75,7 @@ export function PopupPage() {
         <DownloadForm
           url={form.url}
           mode={form.mode}
+          {...(tabId !== undefined && tabUrl === form.url ? { tabId } : {})}
           // The banner of the page learns the new state at once, not at the next queue event.
           onDone={() =>
             void refreshBannerState(form.url)
@@ -150,12 +160,8 @@ export function PopupPage() {
           </IconButton>
         </Tooltip>
       </Stack>
-      <PopupSaveForm onDone={() => window.close()} />
-      {saved.length > 0 && (
-        <Box sx={{ px: 2, pt: 1.5 }}>
-          <SavedMatches matches={saved} onOpen={(id) => void openSavedItem(id, tabUrl).then(() => window.close())} />
-        </Box>
-      )}
+      <PopupSaveForm onDone={() => window.close()} onTabs={setSaveTabs} />
+      <PopupTabAnalysis tabs={saveTabs} online={connected && localOnline} />
     </Box>
   );
 }

@@ -1,7 +1,7 @@
 import CloseIcon from '@mui/icons-material/Close';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import Button from '@mui/material/Button';
-import { purple } from '@mui/material/colors';
+
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
@@ -9,7 +9,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
-import { type FormMode, showKnownDownload } from '@/entities/download';
+import { type Check, type FormMode, readPageCheck } from '@/entities/download';
 import {
   formatInterest,
   type KnownWatch,
@@ -24,11 +24,12 @@ import {
 import {
   type BannerState,
   type DownloadFrameMessage,
-  downloadedLabel,
-  queuedLabel,
+  PageMatchLinks,
+  PageVideoStatus,
   readBannerState,
   refreshBannerState,
   requestDownloadForm,
+  usePageMatches,
   watchBannerState,
 } from '@/features/download-banner';
 import { AttentionBanner } from '@/features/queue-attention';
@@ -46,6 +47,22 @@ export function DownloadBannerPage() {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<BannerState | null>(null);
   const [hint, setHint] = useState('');
+  const [check, setCheck] = useState<Check | null>(null);
+  const tabId = Number(params.get('tabId'));
+  const findMatches = usePageMatches();
+  const channelUrl = check?.video.channel_url;
+  useEffect(() => {
+    if (!tabId || channel) return;
+    const update = () =>
+      void readPageCheck(tabId, url)
+        .then((entry) => {
+          if (entry?.data && 'video' in entry.data) setCheck(entry.data);
+        })
+        .catch(console.error);
+    browser.storage.onChanged.addListener(update);
+    update();
+    return () => browser.storage.onChanged.removeListener(update);
+  }, [tabId, url, channel]);
   useEffect(() => {
     void readBannerState(url).then((stored) => setState((current) => current ?? stored));
     return watchBannerState(url, setState);
@@ -55,10 +72,7 @@ export function DownloadBannerPage() {
   async function openForm(mode: FormMode) {
     setHint((await requestDownloadForm(url, mode)) ? '' : 'Не открылось: нажмите Alt+Shift+D');
   }
-  async function showInFolder() {
-    setHint('');
-    await showKnownDownload(url).catch((e: unknown) => setHint(errorText(e)));
-  }
+
   // The iframe height follows the content.
   useEffect(() => {
     const el = box.current;
@@ -87,13 +101,21 @@ export function DownloadBannerPage() {
           {channel ? (
             <ChannelButtons subscribed={state?.subscriptionId != null} onOpen={(mode) => void openForm(mode)} />
           ) : (
-            <VideoButtons state={state} onOpen={() => void openForm('download')} onShow={() => void showInFolder()} />
+            <PageVideoStatus
+              url={url}
+              status={state?.status ?? null}
+              check={check}
+              onOpen={() => void openForm('download')}
+              onError={setHint}
+            />
           )}
         </Stack>
         <IconButton size="small" aria-label="Закрыть" onClick={() => post({ tabsurd: 'download-banner-close' })}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </Stack>
+      <PageMatchLinks matches={findMatches?.(url, tabId) ?? []} onError={setHint} />
+      {channelUrl && <PageMatchLinks matches={findMatches?.(channelUrl, tabId) ?? []} onError={setHint} />}
       {!channel && state?.watch && (
         <WatchInfo
           watch={state.watch}
@@ -187,55 +209,6 @@ function ChannelButtons({ subscribed, onOpen }: { subscribed: boolean; onOpen: (
       <ToggleButton value="download">Скачать</ToggleButton>
       <ToggleButton value="subscribe">Подписаться</ToggleButton>
     </ToggleButtonGroup>
-  );
-}
-
-/** The video: "Download", then the purple "In the queue", then the green "Downloaded" with "Download again". */
-function VideoButtons({
-  state,
-  onOpen,
-  onShow,
-}: {
-  state: BannerState | null;
-  onOpen: () => void;
-  onShow: () => void;
-}) {
-  if (state?.downloaded)
-    return (
-      <>
-        <Button
-          size="small"
-          variant="contained"
-          color="success"
-          title={state.downloaded}
-          onClick={onShow}
-          sx={{ minWidth: 0, justifyContent: 'flex-start', textTransform: 'none' }}
-        >
-          <Typography variant="button" noWrap sx={{ textTransform: 'none' }}>
-            Скачано: {downloadedLabel(state.downloaded)}
-          </Typography>
-        </Button>
-        <Button size="small" variant="contained" onClick={onOpen} sx={{ flexShrink: 0 }}>
-          Скачать ещё раз
-        </Button>
-      </>
-    );
-  if (state?.queued)
-    return (
-      // Not a button: nothing to press while the video waits.
-      <Typography
-        variant="button"
-        noWrap
-        title={state.queued}
-        sx={{ px: 1.5, py: 0.5, borderRadius: 1, color: 'common.white', bgcolor: purple[600], textTransform: 'none' }}
-      >
-        В очереди: {queuedLabel(state.queued)}
-      </Typography>
-    );
-  return (
-    <Button size="small" variant="contained" onClick={onOpen}>
-      Скачать
-    </Button>
   );
 }
 

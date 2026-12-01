@@ -34,7 +34,7 @@ export function startServiceEvents(onQueueChange: () => void): void {
   connection = connectToService(
     {
       onMessage: (message) => {
-        if ('downloads' in message || 'subscriptions' in message) onQueueChange();
+        if ('downloads' in message || 'recompress' in message || 'subscriptions' in message) onQueueChange();
         else void onServiceMessage(message);
       },
       onOnline: (online) => {

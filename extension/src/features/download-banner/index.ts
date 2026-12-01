@@ -17,4 +17,13 @@ export {
   watchBannerState,
 } from './model/banner-state';
 export { hideDownloadBanner, mountDownloadBanner } from './model/mount-banner';
-export { onBannerTabActivated, onBannerWindowFocused, scheduleBannerRefresh } from './model/refresh';
+export { type PageMatch, usePageMatches } from './model/page-matches';
+export {
+  onBannerTabActivated,
+  onBannerWindowFocused,
+  scheduleBannerRefresh,
+  watchPageQueueChanges,
+} from './model/refresh';
+export { downloadSiteMatches } from './model/site-rules';
+export { PageMatchLinks } from './ui/PageMatchLinks';
+export { PageVideoStatus } from './ui/PageVideoStatus';

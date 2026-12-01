@@ -23,6 +23,7 @@ export {
   type GroupAction,
   groupAction,
   type ItemAction,
+  isSupportedDownloadPage,
   type KnownDownload,
   knownDownload,
   knownSubscription,
@@ -50,6 +51,7 @@ export {
   type Subscription,
   searchModels,
   sendSiteCookies,
+  showChannelFolder,
   showKnownDownload,
   startRedownload,
   subscribe,
@@ -57,5 +59,6 @@ export {
   updateSubscription,
 } from './api/downloads';
 export { lastModelFolder, recentFolders, rememberFolder } from './model/last-folders';
+export { checkBannerPage, readPageCheck, requestPageCheck, startPageChecks } from './model/page-check';
 export { type FormMode, type PageKind, pageKind } from './model/pages';
 export { bitrateText, qualityText } from './model/quality';

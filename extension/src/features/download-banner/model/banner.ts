@@ -1,8 +1,9 @@
-import { type FormMode, type PageKind, pageKind } from '@/entities/download';
+import { checkBannerPage, type FormMode, isSupportedDownloadPage, type PageKind, pageKind } from '@/entities/download';
 import { connectedClient, getServerStatus, type ServerStatus, ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import { refreshBannerState } from './banner-state';
+import { downloadSiteMatches } from './site-rules';
 
 /**
  * The "Download" banner on video and channel pages of known sites (docs/extension/pages/site_page.md,
@@ -21,6 +22,7 @@ export const HIDE_BANNER_MESSAGE = 'tabsurd:hide-download-banner';
 
 export interface DownloadBannerInfo {
   kind: PageKind;
+  tabId: number;
 }
 
 export type DownloadFrameMessage =
@@ -83,8 +85,8 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
   if (!url || !/^https?:/i.test(url)) return;
   // No banner at all while the service is down (docs/extension/technologies.md, section 2.6.1).
   if ((await getServerStatus('local')) !== 'online') return;
-  const kind = pageKind(url);
-  if (!kind || !(await getSettings()).sitesDownloadBanner) return;
+  const settings = await getSettings();
+  if (!settings.sitesDownloadBanner) return;
   // An address change and load completion often come back to back: the banner is injected once.
   const key = `${tabId} ${url}`;
   if (recent.has(key)) return;
@@ -92,8 +94,12 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
   setTimeout(() => recent.delete(key), 2000);
   if (!(await hasSiteAccess()) || !(await connectedClient())) return;
   // The first answer is stored before the banner opens; without the service the banner still shows its button.
-  await refreshBannerState(url).catch(nullIfUnreachable);
-  const info: DownloadBannerInfo = { kind };
+  const custom = downloadSiteMatches(url, settings.downloadBannerSites);
+  if (!custom && !(await isSupportedDownloadPage(url).catch(nullIfUnreachable))) return;
+  const kind = pageKind(url) ?? 'video';
+  void refreshBannerState(url, kind).catch(console.error);
+  void checkBannerPage(tabId, url, kind).catch(console.error);
+  const info: DownloadBannerInfo = { kind, tabId };
   try {
     await browser.scripting.executeScript({
       target: { tabId },

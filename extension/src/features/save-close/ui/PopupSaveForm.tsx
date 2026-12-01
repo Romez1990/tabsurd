@@ -4,19 +4,32 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { type FormEvent, useEffect, useState } from 'react';
+import type { Browser } from '@/shared/browser';
 import { errorText } from '@/shared/lib';
 import { loadPopupSaveTarget, PopupTabsCloseError, saveAndClosePopupTabs } from '../model/save-close';
 
 /** Save the highlighted tabs or current window from the popup (docs/extension/pages/popup.md). */
-export function PopupSaveForm({ onDone }: { onDone: () => void }) {
+export function PopupSaveForm({
+  onDone,
+  onTabs,
+}: {
+  onDone: () => void;
+  onTabs?: (tabs: readonly Browser.tabs.Tab[]) => void;
+}) {
   const [target, setTarget] = useState<Awaited<ReturnType<typeof loadPopupSaveTarget>>>();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    void loadPopupSaveTarget().then(setTarget, (e: unknown) => setError(errorText(e)));
-  }, []);
+    void loadPopupSaveTarget().then(
+      (next) => {
+        setTarget(next);
+        onTabs?.(next?.tabs ?? []);
+      },
+      (e: unknown) => setError(errorText(e)),
+    );
+  }, [onTabs]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -210,6 +210,20 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
   const connected = Boolean(settings.localServiceKey);
   const toggle = (setting: SiteSetting, on: boolean) =>
     void guard.track(setting, () => updateSettings({ [setting]: on }));
+  const [site, setSite] = useState('');
+  const [siteError, setSiteError] = useState('');
+  const changeSites = (downloadBannerSites: string[]) =>
+    void guard.track('downloadBannerSites', () => updateSettings({ downloadBannerSites }));
+  function addSite() {
+    const rule = site.trim().toLowerCase();
+    if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s?#]*)?$/.test(rule)) {
+      setSiteError('Укажите домен или шаблон пути, например example.com/video/*');
+      return;
+    }
+    changeSites([...new Set([...settings.downloadBannerSites, rule])]);
+    setSite('');
+    setSiteError('');
+  }
   const allOff = !settings.sitesSavedBanner && !settings.sitesDownloadBanner && !settings.sitesWatchTracking;
   return (
     <Stack>
@@ -234,6 +248,34 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
       <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mt: -0.5 }}>
         Вместе с ней на сайтах пропадает и «Нужно ваше решение».
       </Typography>
+      <Stack spacing={1} sx={{ ml: 4, py: 1 }}>
+        <Typography variant="subtitle2">Сайты для плашки скачивания</Typography>
+        {settings.downloadBannerSites.map((rule) => (
+          <Stack key={rule} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Typography variant="body2">{rule}</Typography>
+            <Button
+              size="small"
+              onClick={() => changeSites(settings.downloadBannerSites.filter((value) => value !== rule))}
+            >
+              Удалить
+            </Button>
+          </Stack>
+        ))}
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+          <TextField
+            size="small"
+            label="Домен или путь"
+            placeholder="example.com/video/*"
+            value={site}
+            error={Boolean(siteError)}
+            helperText={siteError}
+            onChange={(event) => setSite(event.target.value)}
+          />
+          <Button size="small" onClick={addSite}>
+            Добавить сайт
+          </Button>
+        </Stack>
+      </Stack>
       <FormControlLabel
         control={
           <Checkbox

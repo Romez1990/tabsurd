@@ -22,8 +22,10 @@ import {
   linkModel,
   type PageKind,
   pageKind,
+  readPageCheck,
   rememberFolder,
   requestCookieAccess,
+  requestPageCheck,
   type Subscription,
   subscribe,
 } from '@/entities/download';
@@ -47,29 +49,33 @@ export function DownloadForm({
   url,
   mode = 'download',
   subscription,
+  tabId,
   onDone,
   onClose,
 }: {
   url: string;
   mode?: FormMode;
   subscription?: Subscription;
+  tabId?: number;
   onDone: (result: FormResult) => void;
   onClose: () => void;
 }) {
   if (mode === 'edit')
     return <SubscriptionEdit url={url} subscription={subscription} onDone={onDone} onClose={onClose} />;
-  return <NewDownload url={url} initialMode={mode} onDone={onDone} onClose={onClose} />;
+  return <NewDownload url={url} tabId={tabId} initialMode={mode} onDone={onDone} onClose={onClose} />;
 }
 
 /** A video or a channel that is not subscribed to yet: download it, or (a channel) subscribe. */
 function NewDownload({
   url,
   initialMode,
+  tabId,
   onDone,
   onClose,
 }: {
   url: string;
   initialMode: ChannelMode;
+  tabId: number | undefined;
   onDone: (result: FormResult) => void;
   onClose: () => void;
 }) {
@@ -96,10 +102,18 @@ function NewDownload({
 
   async function load(nextKind = kind) {
     setBusy(true);
-    setError('');
     setCheck(null);
     try {
-      setCheck(nextKind === 'video' ? await checkVideo(url) : await checkChannel(url));
+      const previous = tabId === undefined ? undefined : await readPageCheck(tabId, url, nextKind);
+      if (previous?.error) setError(previous.error);
+      const result =
+        tabId !== undefined
+          ? await requestPageCheck(tabId, url, true, nextKind)
+          : nextKind === 'video'
+            ? await checkVideo(url)
+            : await checkChannel(url);
+      setCheck(result);
+      setError('');
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -109,6 +123,20 @@ function NewDownload({
   // Recount on a filter change: the service keeps the channel list in memory and does not contact the site.
   useEffect(() => {
     if (kind !== 'channel' || !check || !('videos' in check)) return;
+    if (
+      !filters.from_end &&
+      !filters.music_only &&
+      !filters.keep_no_music &&
+      !filters.date_from &&
+      !filters.date_to &&
+      !filters.number_from &&
+      !filters.number_to &&
+      !filters.min_duration &&
+      !filters.max_duration
+    ) {
+      setMatching(check.matching);
+      return;
+    }
     let alive = true;
     setMatching(null);
     const timer = setTimeout(() => {
@@ -217,7 +245,21 @@ function NewDownload({
           </Button>
         </Stack>
         {busy && <LinearProgress />}
-        {error && <Alert severity="error">{error}</Alert>}
+        {error && (
+          <Alert
+            severity="error"
+            action={
+              !busy &&
+              !check && (
+                <Button size="small" color="inherit" onClick={() => void load()}>
+                  Повторить
+                </Button>
+              )
+            }
+          >
+            {error}
+          </Alert>
+        )}
         {video && (
           <Paper variant="outlined" sx={{ p: 1.5 }}>
             <Typography>{video.video.title}</Typography>

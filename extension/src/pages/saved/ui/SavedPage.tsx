@@ -234,6 +234,7 @@ export function SavedPage() {
                 opened={item.id === opened?.id}
                 selected={item.id === selected}
                 highlightUrl={item.id === opened?.id ? opened.tabUrl : undefined}
+                highlightIndex={item.id === opened?.id ? opened.occurrence : undefined}
                 onOpen={() => run(() => openSaved(item), 'Открыто.')}
                 onRemove={() => void trash(item)}
                 onRemoveTab={(index) => void trashTab(item, index)}
@@ -271,18 +272,23 @@ function useOpenedItem(): OpenedItem | undefined {
   return id;
 }
 
-type OpenedItem = { id: string; tabUrl?: string | undefined };
+type OpenedItem = { id: string; tabUrl?: string | undefined; occurrence?: number | undefined };
 
 function readOpenedItem(): OpenedItem | undefined {
-  const [section, id, tabUrl] = location.hash.slice(1).split('/');
+  const [section, id, tabUrl, occurrence] = location.hash.slice(1).split('/');
   if (section !== 'saved' || !id) return undefined;
-  return { id: decodeURIComponent(id), tabUrl: tabUrl ? decodeURIComponent(tabUrl) : undefined };
+  return {
+    id: decodeURIComponent(id),
+    tabUrl: tabUrl ? decodeURIComponent(tabUrl) : undefined,
+    occurrence: occurrence && /^\d+$/.test(occurrence) ? Number(occurrence) : undefined,
+  };
 }
 
 function SavedAccordion({
   item,
   opened,
   selected,
+  highlightIndex,
   highlightUrl,
   onOpen,
   onRemove,
@@ -292,6 +298,7 @@ function SavedAccordion({
   item: SavedItem;
   opened: boolean;
   selected: boolean;
+  highlightIndex?: number | undefined;
   highlightUrl?: string | undefined;
   onOpen: () => void;
   onRemove: () => void;
@@ -379,7 +386,10 @@ function SavedAccordion({
           <List dense disablePadding component="div">
             {item.window.tabs.map((t, i) => {
               if (!isLiveTab(t)) return null;
-              const highlighted = highlightKey !== undefined && pageKey(t.url) === highlightKey;
+              const highlighted =
+                highlightKey !== undefined &&
+                pageKey(t.url) === highlightKey &&
+                (highlightIndex === undefined || highlightIndex === i);
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: tabs have no id and an address may repeat; rows keep no state of their own
                 <SortableItem key={`${i}-${t.url}`} id={i + 1}>

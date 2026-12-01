@@ -1,4 +1,4 @@
-import { knownDownload, knownSubscription, type PageKind, pageKind } from '@/entities/download';
+import { type KnownDownload, knownDownload, knownSubscription, type PageKind, pageKind } from '@/entities/download';
 import { type KnownWatch, knownWatch } from '@/entities/watch';
 import { browser } from '@/shared/browser';
 import { displayPath } from '@/shared/lib';
@@ -10,6 +10,7 @@ import { displayPath } from '@/shared/lib';
  */
 export interface BannerState {
   kind: PageKind;
+  status?: KnownDownload;
   /** A video: where the downloaded file is now. */
   downloaded: string | null;
   /** A video: the number of the downloaded file, for «Play». */
@@ -43,8 +44,8 @@ function lastParts(path: string, count: number): string {
 }
 
 /** Asks the service about the page and stores the answer for its banner. Nothing is stored if the page is not a video or a channel. */
-export async function refreshBannerState(url: string): Promise<void> {
-  const kind = pageKind(url);
+export async function refreshBannerState(url: string, knownKind?: PageKind): Promise<void> {
+  const kind = knownKind ?? pageKind(url) ?? (await readBannerState(url))?.kind;
   if (!kind) return;
   const state: BannerState =
     kind === 'video'
@@ -67,17 +68,21 @@ export async function refreshBannerState(url: string): Promise<void> {
 }
 
 async function videoState(url: string): Promise<BannerState> {
-  const [{ downloaded, file_id: fileId = null, queued }, watch] = await Promise.all([
+  const [status, watch] = await Promise.all([
     knownDownload(url),
-    knownWatch(url),
+    knownWatch(url).catch((error: unknown) => {
+      console.error(error);
+      return null;
+    }),
   ]);
   return {
     kind: 'video',
-    downloaded,
-    fileId,
-    queued,
+    status,
+    downloaded: status.downloaded,
+    fileId: status.file_id ?? null,
+    queued: status.queued,
     subscriptionId: null,
-    watch: watch.video_id === null ? null : watch,
+    watch: watch?.video_id == null ? null : watch,
   };
 }
 

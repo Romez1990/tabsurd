@@ -1,3 +1,4 @@
+import { startPageChecks } from '@/entities/download';
 import { getSaved } from '@/entities/saved';
 import { AUTO_CLOSE_NOTIFICATION_PREFIX, runAutoClose } from '@/features/auto-close';
 import { onCheckMessage, resumeBackgroundCheck } from '@/features/background-check';
@@ -40,6 +41,7 @@ import { type Browser, browser } from '@/shared/browser';
 
 /** Background script handlers. Registered synchronously on every wake-up, otherwise Chrome does not call them. */
 export function startBackground(): void {
+  startPageChecks();
   browser.runtime.onInstalled.addListener(onExtensionInstalled);
   browser.runtime.onStartup.addListener(() => void cleanTrash().catch((e: unknown) => console.error(e)));
 
@@ -55,7 +57,7 @@ export function startBackground(): void {
     // Right when loading starts; once more when it completes, in case the tab still held the old document at the start.
     if (info.status === 'loading' || info.url) void showBannerIfSaved(id, tab.url, 'start');
     if (info.status === 'complete') void showBannerIfSaved(id, tab.url, 'complete');
-    if (info.status === 'complete' || info.url) void showDownloadBanner(id, tab.url);
+    if (info.status === 'complete' || info.url) void showDownloadBanner(id, tab.url).catch(console.error);
   });
   browser.tabs.onActivated.addListener((info) => void onBannerTabActivated(info));
   browser.windows.onFocusChanged.addListener((windowId) => void onBannerWindowFocused(windowId));

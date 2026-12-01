@@ -37,6 +37,7 @@ export interface LocalSettings {
   /** What the extension puts into sites on this computer (docs/extension/pages/settings.md, section 6). */
   sitesSavedBanner: boolean;
   sitesDownloadBanner: boolean;
+  downloadBannerSites: string[];
   sitesWatchTracking: boolean;
 }
 
@@ -59,6 +60,7 @@ const LOCAL_DEFAULTS: LocalSettings = {
   localServiceKey: '',
   sitesSavedBanner: true,
   sitesDownloadBanner: true,
+  downloadBannerSites: [],
   sitesWatchTracking: true,
 };
 const SYNC_KEY = 'settings';
@@ -84,6 +86,7 @@ export async function updateSettings(change: Partial<Settings>): Promise<void> {
     localServiceKey: next.localServiceKey,
     sitesSavedBanner: next.sitesSavedBanner,
     sitesDownloadBanner: next.sitesDownloadBanner,
+    downloadBannerSites: next.downloadBannerSites,
     sitesWatchTracking: next.sitesWatchTracking,
   };
   await Promise.all([
