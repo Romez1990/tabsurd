@@ -9,29 +9,24 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import ViewQuiltOutlinedIcon from '@mui/icons-material/ViewQuiltOutlined';
 import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
-import List from '@mui/material/List';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import { useAttention } from '@/entities/queue';
 import { findSavedByUrl, type SavedMatch, SavedMatches } from '@/entities/saved';
-import { useWindows, WindowRow } from '@/entities/window';
 import { type PendingForm, refreshBannerState, takePendingForm } from '@/features/download-banner';
 import { COMMAND_DOWNLOAD_FORM, useCommandKeys } from '@/features/global-hotkeys';
-import { SaveCloseButton } from '@/features/save-close';
+import { PopupSaveForm } from '@/features/save-close';
 import { openSavedItem } from '@/features/saved-banner';
 import { useServerStatus } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
-import { groupColor } from '@/shared/ui';
 import { DownloadForm } from '@/widgets/download-form';
 
 export function PopupPage() {
-  const { windows, reload } = useWindows();
   const [saved, setSaved] = useState<SavedMatch[]>([]);
   const [tabUrl, setTabUrl] = useState('');
   /** The form that is open (the address and the mode); null — the list of buttons. */
@@ -155,35 +150,12 @@ export function PopupPage() {
           </IconButton>
         </Tooltip>
       </Stack>
+      <PopupSaveForm onDone={() => window.close()} />
       {saved.length > 0 && (
         <Box sx={{ px: 2, pt: 1.5 }}>
           <SavedMatches matches={saved} onOpen={(id) => void openSavedItem(id, tabUrl).then(() => window.close())} />
         </Box>
       )}
-      <Typography variant="overline" sx={{ px: 2, pt: 1, color: 'text.secondary' }}>
-        Окна: {windows.length}
-      </Typography>
-      <List dense sx={{ overflowY: 'auto', pt: 0 }}>
-        {windows.map((w) => (
-          <Box key={w.id}>
-            <WindowRow window={w} actions={<SaveCloseButton windowId={w.id} onDone={reload} />} />
-            {w.groups.length > 0 && (
-              <Stack direction="row" spacing={0.5} sx={{ px: 2, pb: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
-                {w.groups.map((g) => (
-                  <Stack key={g.id} direction="row" sx={{ alignItems: 'center' }}>
-                    <Chip
-                      size="small"
-                      label={`${g.title || 'Без названия'} · ${g.size}`}
-                      sx={{ bgcolor: groupColor(g.color), color: '#fff' }}
-                    />
-                    <SaveCloseButton groupId={g.id} onDone={reload} size="small" />
-                  </Stack>
-                ))}
-              </Stack>
-            )}
-          </Box>
-        ))}
-      </List>
     </Box>
   );
 }

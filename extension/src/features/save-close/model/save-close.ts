@@ -1,8 +1,69 @@
 import { markClosingByExtension } from '@/entities/closed-tab';
 import { addSaved, type SavedItem } from '@/entities/saved';
-import { toSnapshotWindow } from '@/entities/snapshot';
+import { tabUrl, toSnapshotWindow } from '@/entities/snapshot';
 import { getWindowUids, newWindowUid } from '@/entities/window';
-import { browser } from '@/shared/browser';
+import { type Browser, browser } from '@/shared/browser';
+
+type PopupSaveTarget = NonNullable<ReturnType<typeof getPopupSaveTarget>>;
+
+/** Resolve the tabs and default title for the popup form (docs/extension/pages/popup.md). */
+export function getPopupSaveTarget(tabs: readonly Browser.tabs.Tab[]) {
+  const highlighted = tabs.filter((tab) => tab.highlighted);
+  const hasSelection = highlighted.length > 1;
+  const ordered = [...(hasSelection ? highlighted : tabs)].sort((a, b) => a.index - b.index);
+  const first = ordered[0];
+  if (!first) return null;
+  return { tabs: ordered, hasSelection, defaultTitle: first.title || tabUrl(first) || 'Окно' };
+}
+
+/** Read the popup's current window (docs/extension/pages/popup.md). */
+export async function loadPopupSaveTarget() {
+  return getPopupSaveTarget(await browser.tabs.query({ currentWindow: true }));
+}
+
+class PopupSaveTargetError extends Error {}
+
+/** The record was saved, so retrying the form would create a duplicate. */
+export class PopupTabsCloseError extends Error {}
+
+/** Save the popup target as a single group, then close its tabs (docs/extension/pages/popup.md). */
+export async function saveAndClosePopupTabs(target: PopupSaveTarget, name: string): Promise<SavedItem> {
+  const windowId = target.tabs[0]?.windowId;
+  const ids = target.tabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id]));
+  if (windowId === undefined || ids.length !== target.tabs.length) {
+    throw new PopupSaveTargetError('Не удалось определить вкладки для сохранения');
+  }
+  const [window, uids] = await Promise.all([browser.windows.get(windowId, { populate: true }), getWindowUids()]);
+  const current = getPopupSaveTarget(window.tabs ?? []);
+  if (
+    !current ||
+    current.hasSelection !== target.hasSelection ||
+    current.tabs.length !== ids.length ||
+    current.tabs.some((tab, index) => tab.id !== ids[index] || tabUrl(tab) !== tabUrl(target.tabs[index]!))
+  ) {
+    throw new PopupSaveTargetError('Вкладки изменились. Откройте popup заново');
+  }
+  const title = name.trim() || target.defaultTitle;
+  const snapshot = toSnapshotWindow(window, current.tabs, uids.get(windowId) ?? newWindowUid(), new Map());
+  snapshot.groups = [{ title, color: '', collapsed: false }];
+  for (const tab of snapshot.tabs) tab.group = 0;
+  const item: SavedItem = {
+    id: crypto.randomUUID(),
+    kind: 'group',
+    title,
+    savedAt: Date.now(),
+    reason: 'manual',
+    window: snapshot,
+  };
+  await addSaved(item);
+  try {
+    await markClosingByExtension(ids);
+    await browser.tabs.remove(ids);
+  } catch (cause) {
+    throw new PopupTabsCloseError('Группа сохранена, но Chrome не смог закрыть все её вкладки', { cause });
+  }
+  return item;
+}
 
 /** Save and close a window (docs/extension/pages/saved.md, section 1). */
 export async function saveAndCloseWindow(windowId: number, reason: SavedItem['reason'] = 'manual'): Promise<SavedItem> {
