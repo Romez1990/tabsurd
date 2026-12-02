@@ -440,3 +440,8 @@ export async function showChannelFolder(url: string, folder: string): Promise<vo
 export async function isSupportedDownloadPage(url: string): Promise<boolean> {
   return unwrap(await (await client()).POST('/api/downloads/supported-page', { body: { url } }));
 }
+
+/** Whether the installed yt-dlp already covers a user-entered domain or URL section. */
+export async function isStandardDownloadSiteRule(rule: string): Promise<boolean> {
+  return unwrap(await (await client()).POST('/api/downloads/supported-site-rule', { body: { rule } }));
+}

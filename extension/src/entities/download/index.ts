@@ -23,6 +23,7 @@ export {
   type GroupAction,
   groupAction,
   type ItemAction,
+  isStandardDownloadSiteRule,
   isSupportedDownloadPage,
   type KnownDownload,
   knownDownload,

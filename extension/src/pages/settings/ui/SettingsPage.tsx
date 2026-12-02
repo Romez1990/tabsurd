@@ -1,4 +1,5 @@
 import HelpOutline from '@mui/icons-material/HelpOutlineOutlined';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -25,6 +26,7 @@ import { type Settings, type SiteSetting, updateSettings, useSettings } from '@/
 import { formatBytes, getDbUsageBytes } from '@/shared/db';
 import { errorText } from '@/shared/lib';
 import { KeepLockButton, useSavingGuard } from '@/shared/ui';
+import { addDownloadSite } from '../lib/add-download-site';
 import { encodingSpeedText } from '../lib/encoding-speed';
 import { DataTransfer } from './DataTransfer';
 
@@ -212,17 +214,29 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
     void guard.track(setting, () => updateSettings({ [setting]: on }));
   const [site, setSite] = useState('');
   const [siteError, setSiteError] = useState('');
+  const [isStandardSite, setStandardSite] = useState(false);
+  const [checkingSite, setCheckingSite] = useState(false);
   const changeSites = (downloadBannerSites: string[]) =>
     void guard.track('downloadBannerSites', () => updateSettings({ downloadBannerSites }));
-  function addSite() {
+  async function addSite() {
+    if (checkingSite) return;
+    setStandardSite(false);
     const rule = site.trim().toLowerCase();
     if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s?#]*)?$/.test(rule)) {
       setSiteError('Укажите домен или шаблон пути, например example.com/video/*');
       return;
     }
-    changeSites([...new Set([...settings.downloadBannerSites, rule])]);
-    setSite('');
     setSiteError('');
+    setCheckingSite(true);
+    try {
+      const result = await addDownloadSite(rule, (write) => guard.track('downloadBannerSites', write));
+      if (result === 'standard') setStandardSite(true);
+      else setSite('');
+    } catch (error) {
+      setSiteError(errorText(error));
+    } finally {
+      setCheckingSite(false);
+    }
   }
   const allOff = !settings.sitesSavedBanner && !settings.sitesDownloadBanner && !settings.sitesWatchTracking;
   return (
@@ -255,6 +269,7 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
             <Typography variant="body2">{rule}</Typography>
             <Button
               size="small"
+              disabled={checkingSite}
               onClick={() => changeSites(settings.downloadBannerSites.filter((value) => value !== rule))}
             >
               Удалить
@@ -269,12 +284,18 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
             value={site}
             error={Boolean(siteError)}
             helperText={siteError}
-            onChange={(event) => setSite(event.target.value)}
+            disabled={checkingSite}
+            onChange={(event) => {
+              setSite(event.target.value);
+              setSiteError('');
+              setStandardSite(false);
+            }}
           />
-          <Button size="small" onClick={addSite}>
-            Добавить сайт
+          <Button size="small" disabled={checkingSite} onClick={() => void addSite()}>
+            {checkingSite ? 'Проверяем…' : 'Добавить сайт'}
           </Button>
         </Stack>
+        {isStandardSite && <Alert severity="warning">Этот сайт уже есть в стандартном списке yt-dlp</Alert>}
       </Stack>
       <FormControlLabel
         control={
