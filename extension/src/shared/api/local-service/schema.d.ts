@@ -326,6 +326,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/downloads/supported-site-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supported Download Site Rule
+         * @description Check whether yt-dlp already handles this domain or URL section.
+         */
+        post: operations["supported_download_site_rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/downloads/known": {
         parameters: {
             query?: never;
@@ -642,58 +662,6 @@ export interface paths {
          */
         post: operations["show_message_video"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/channel-scans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Channel Scans */
-        get: operations["list_channel_scans"];
-        put?: never;
-        /** Start Channel Scan */
-        post: operations["start_channel_scan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/channel-scans/{scan_id}/trash": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set Channel Scan Trash */
-        put: operations["set_channel_scan_trash"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/channel-scans/{scan_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Channel Scan */
-        delete: operations["delete_channel_scan"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1915,16 +1883,6 @@ export interface components {
             /** Url */
             url: string;
             /**
-             * Scan Id
-             * @description Saved successful channel scan
-             */
-            scan_id?: number | null;
-            /**
-             * Video Urls
-             * @description Canonical Twitter post URLs supplied by Tabsurd
-             */
-            video_urls?: string[] | null;
-            /**
              * Cookies
              * @default []
              */
@@ -1957,8 +1915,6 @@ export interface components {
             found_by: string | null;
             /** Folder */
             folder: string | null;
-            /** Posts To Check */
-            posts_to_check?: number | null;
         };
         /** ChannelErrorModel */
         ChannelErrorModel: {
@@ -1993,16 +1949,6 @@ export interface components {
         ChannelRequest: {
             /** Url */
             url: string;
-            /**
-             * Scan Id
-             * @description Saved successful channel scan
-             */
-            scan_id?: number | null;
-            /**
-             * Video Urls
-             * @description Canonical Twitter post URLs supplied by Tabsurd
-             */
-            video_urls?: string[] | null;
             /**
              * Cookies
              * @default []
@@ -3582,36 +3528,6 @@ export interface components {
              */
             reuploads: components["schemas"]["ReuploadModel"][];
         };
-        /** ScanResponse */
-        ScanResponse: {
-            /** Id */
-            id: number;
-            /** Site */
-            site: string;
-            /** Channel */
-            channel: string;
-            /** Url */
-            url: string;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "queued" | "running" | "completed" | "failed";
-            /** Found */
-            found: number;
-            /** Queued At */
-            queued_at: string;
-            /** Started At */
-            started_at: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            /** Error */
-            error: string | null;
-            /** Deleted At */
-            deleted_at: string | null;
-            /** Download Group Id */
-            download_group_id: number | null;
-        };
         /** ScoreModel */
         ScoreModel: {
             /** Engagement */
@@ -3745,12 +3661,6 @@ export interface components {
              * @description The queues go strictly in order: an error or missing cookies pause the whole queue
              */
             strict_order: boolean;
-            /**
-             * Scan Limit
-             * @description Maximum concurrent channel scans
-             * @default 1
-             */
-            scan_limit: number;
             /** @description Coefficients of the interest score of the viewing statistics */
             interest: components["schemas"]["InterestModel"];
             /** @description Thresholds of the reports of the viewing pages */
@@ -3780,12 +3690,6 @@ export interface components {
              * @description The queues go strictly in order: an error or missing cookies pause the whole queue
              */
             strict_order: boolean;
-            /**
-             * Scan Limit
-             * @description Maximum concurrent channel scans
-             * @default 1
-             */
-            scan_limit: number;
             /** @description Coefficients of the interest score of the viewing statistics */
             interest: components["schemas"]["InterestModel"];
             /** @description Thresholds of the reports of the viewing pages */
@@ -3831,6 +3735,11 @@ export interface components {
              */
             title: string;
         };
+        /** SiteRuleRequest */
+        SiteRuleRequest: {
+            /** Rule */
+            rule: string;
+        };
         /** SiteSecondsModel */
         SiteSecondsModel: {
             /**
@@ -3863,13 +3772,6 @@ export interface components {
              * @enum {string}
              */
             source: "open" | "saved" | "archive" | "closed" | "snapshot";
-        };
-        /** StartScanRequest */
-        StartScanRequest: {
-            /** Url */
-            url: string;
-            /** Cookies */
-            cookies?: components["schemas"]["Cookie"][];
         };
         /** SubfolderModel */
         SubfolderModel: {
@@ -6385,6 +6287,53 @@ export interface operations {
             };
         };
     };
+    supported_download_site_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     known_download: {
         parameters: {
             query?: never;
@@ -7281,131 +7230,6 @@ export interface operations {
             };
             /** @description No such message with an archive video, or the video is gone */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_channel_scans: {
-        parameters: {
-            query?: {
-                trashed?: boolean;
-                channel_url?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScanResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_channel_scan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartScanRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScanResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_channel_scan_trash: {
-        parameters: {
-            query: {
-                trashed: boolean;
-            };
-            header?: never;
-            path: {
-                scan_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_channel_scan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                scan_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
                 headers: {
                     [name: string]: unknown;
                 };
