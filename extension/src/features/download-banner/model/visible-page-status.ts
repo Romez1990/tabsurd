@@ -92,17 +92,20 @@ export function startVisiblePageStatuses(updateSubscription: (urls: string[], su
     port.onMessage.addListener((message: unknown) => {
       const page = message as Partial<Page> | undefined;
       if (typeof page?.url !== 'string' || (page.kind !== 'video' && page.kind !== 'channel')) return;
+      const { url } = page;
       const alreadyShown =
         initialized.has(page.url) && [...consumers].some((other) => other !== consumer && other.page?.url === page.url);
       consumer.page = { url: page.url, kind: page.kind };
-      if (alreadyShown) {
-        void readBannerState(page.url)
+      if (alreadyShown || page.kind === 'channel') {
+        // Refreshing a channel can leave session storage unchanged, so reply to the new consumer directly.
+        const ready = page.kind === 'channel' ? refreshDisplayedPage(page.url) : Promise.resolve();
+        void ready
+          .then(() => readBannerState(url))
           .then((state) => {
-            if (state && consumers.has(consumer)) port.postMessage(state);
+            if (state && consumers.has(consumer) && consumer.page?.url === url) port.postMessage(state);
           })
           .catch(console.error);
       }
-      if (page.kind === 'channel') void refreshDisplayedPage(page.url).catch(console.error);
       scheduleSubscription();
     });
     port.onDisconnect.addListener(() => {

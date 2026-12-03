@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyPageStatus, refreshBannerState } from './banner-state';
+import { applyPageStatus, readBannerState, refreshBannerState } from './banner-state';
 
 const { connect } = vi.hoisted(() => ({ connect: vi.fn() }));
 
@@ -11,21 +11,26 @@ vi.mock('@/shared/browser', () => ({
     },
   },
 }));
-vi.mock('./banner-state', () => ({ applyPageStatus: vi.fn(async () => {}), refreshBannerState: vi.fn() }));
+vi.mock('./banner-state', () => ({
+  applyPageStatus: vi.fn(async () => {}),
+  readBannerState: vi.fn(),
+  refreshBannerState: vi.fn(),
+}));
 
 const url = 'https://example.com/video';
 const other = 'https://example.com/other';
 const status = { downloaded: null, queued: 'New', paused: false, no_music: false };
 
-function openPage(address: string): () => void {
+function openPage(address: string, kind = 'video', postMessage = vi.fn()): () => void {
   const receive = vi.fn();
   const disconnect = vi.fn();
   connect.mock.lastCall?.[0]({
     name: 'tabsurd:visible-page-status',
+    postMessage,
     onMessage: { addListener: receive },
     onDisconnect: { addListener: disconnect },
   });
-  receive.mock.lastCall?.[0]({ url: address, kind: 'video' });
+  receive.mock.lastCall?.[0]({ url: address, kind });
   return () => disconnect.mock.lastCall?.[0]();
 }
 
@@ -58,6 +63,26 @@ describe('visible page statuses', () => {
     onPageStatusSignal({ subscription_id: 1, changed: [{ url, status }] });
     await vi.runAllTimersAsync();
     expect(refreshBannerState).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends channel status to a new banner even without a storage change', async () => {
+    const { startVisiblePageStatuses } = await import('./visible-page-status');
+    const state = {
+      kind: 'channel' as const,
+      downloaded: null,
+      fileId: null,
+      queued: null,
+      subscriptionId: 3,
+      channelFolders: ['Archive'],
+      channelHasAll: true,
+      watch: null,
+    };
+    vi.mocked(readBannerState).mockResolvedValueOnce(state);
+    startVisiblePageStatuses(vi.fn());
+    const postMessage = vi.fn();
+    openPage(url, 'channel', postMessage);
+    await vi.runAllTimersAsync();
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith(state);
   });
 
   it('applies the pushed status without another HTTP request during initial loading', async () => {
