@@ -48,7 +48,7 @@ export function PopupTabAnalysis({
               key={`${tab.id}:${tab.url}`}
               id={tab.id}
               url={tab.url}
-              title={tab.title || tab.url}
+              title={tabs.length > 1 ? tab.title || tab.url : undefined}
               online={online}
               find={find}
               selection={ids}
@@ -69,7 +69,7 @@ function TabAnalysis({
 }: {
   id: number;
   url: string;
-  title: string;
+  title: string | undefined;
   online: boolean;
   find: ReturnType<typeof usePageMatches>;
   selection: ReadonlySet<number>;
@@ -125,9 +125,11 @@ function TabAnalysis({
   const channelUrl = check?.video.channel_url;
   return (
     <Box>
-      <Typography variant="subtitle2" sx={{ overflowWrap: 'anywhere' }}>
-        {title}
-      </Typography>
+      {title && (
+        <Typography variant="subtitle2" sx={{ overflowWrap: 'anywhere' }}>
+          {title}
+        </Typography>
+      )}
       <PageMatchLinks matches={find?.(url, id, selection) ?? []} onError={setError} />
       {online && isHttp && <PageVideoStatus url={url} status={status} check={check} onError={setError} />}
       {channelUrl && <PageMatchLinks matches={find?.(channelUrl, id, selection) ?? []} onError={setError} />}
