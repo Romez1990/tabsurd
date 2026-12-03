@@ -383,6 +383,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/downloads/channel/file-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Channel File Status
+         * @description Read the channel's local folder status without fetching the channel.
+         */
+        post: operations["channel_file_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/downloads/channel/show": {
         parameters: {
             query?: never;
@@ -1922,6 +1942,13 @@ export interface components {
             url: string;
             /** Error */
             error: string;
+        };
+        /** ChannelFileStatus */
+        ChannelFileStatus: {
+            /** Folders */
+            folders: string[];
+            /** Has All */
+            has_all: boolean;
         };
         /** ChannelFolderRequest */
         ChannelFolderRequest: {
@@ -6446,6 +6473,53 @@ export interface operations {
             };
             /** @description Not downloaded or no file */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    channel_file_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnownRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelFileStatus"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -817,6 +817,38 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/downloads/channel/file-status:
+    post:
+      tags:
+      - downloads
+      summary: Channel File Status
+      description: Read the channel's local folder status without fetching the channel.
+      operationId: channel_file_status
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnownRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelFileStatus'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/downloads/channel/show:
     post:
       tags:
@@ -4288,6 +4320,21 @@ components:
       - url
       - error
       title: ChannelErrorModel
+    ChannelFileStatus:
+      properties:
+        folders:
+          items:
+            type: string
+          type: array
+          title: Folders
+        has_all:
+          type: boolean
+          title: Has All
+      type: object
+      required:
+      - folders
+      - has_all
+      title: ChannelFileStatus
     ChannelFolderRequest:
       properties:
         url:
