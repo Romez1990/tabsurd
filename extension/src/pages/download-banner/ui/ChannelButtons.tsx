@@ -29,7 +29,10 @@ export function ChannelButtons({
         size="small"
         variant="contained"
         aria-label="Действия с каналом"
-        sx={{ '& .MuiButtonGroup-firstButton': { borderColor: 'rgba(255,255,255,0.5)' } }}
+        sx={{
+          '& .MuiButtonGroup-grouped': { padding: '8px', textTransform: 'uppercase' },
+          '& .MuiButtonGroup-firstButton': { borderColor: 'rgba(255,255,255,0.5)' },
+        }}
       >
         <Button color={hasDownloaded ? 'success' : 'primary'} onClick={() => onOpen('download')}>
           {hasDownloaded ? 'Скачать ещё' : 'Скачать'}
