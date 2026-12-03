@@ -65,6 +65,24 @@ describe('shared page check', () => {
     expect(checkVideo).toHaveBeenCalledTimes(1);
   });
 
+  it('promotes an existing queued check ahead of passive checks when the popup opens', async () => {
+    const finish: ((value: Check) => void)[] = [];
+    vi.mocked(checkVideo).mockImplementation(() => new Promise((resolve) => finish.push(resolve)));
+    const passive = [1, 2, 3, 4, 5].map((id) => checkBannerPage(id, url, 'video'));
+    await vi.waitFor(() => expect(session.size).toBe(5));
+    expect(finish).toHaveLength(3);
+    const interactive = requestPageCheck(5, url, true);
+    finish[0]!(data);
+    await vi.waitFor(() => expect(finish).toHaveLength(4));
+    expect((await readPageCheck(5, url))?.queued).toBeUndefined();
+    expect((await readPageCheck(4, url))?.queued).toBe(true);
+    finish[3]!(data);
+    await expect(interactive).resolves.toBe(data);
+    await vi.waitFor(() => expect(finish).toHaveLength(5));
+    for (const complete of finish) complete(data);
+    await Promise.all(passive);
+  });
+
   it('does not reuse a result after ten minutes', async () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
     vi.mocked(checkVideo).mockResolvedValue(data);

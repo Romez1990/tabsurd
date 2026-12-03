@@ -10,17 +10,17 @@ import {
   type Check,
   isSupportedDownloadPage,
   type KnownDownload,
-  knownDownload,
   pageKind,
   readPageCheck,
   requestPageCheck,
+  watchPageCheck,
 } from '@/entities/download';
 import {
   downloadSiteMatches,
   PageMatchLinks,
   PageVideoStatus,
   usePageMatches,
-  watchPageQueueChanges,
+  watchVisiblePageStatus,
 } from '@/features/download-banner';
 import type { Browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
@@ -78,6 +78,7 @@ function TabAnalysis({
   const [status, setStatus] = useState<KnownDownload | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [queued, setQueued] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [supported, setSupported] = useState(false);
   const isHttp = /^https?:/i.test(url) && pageKind(url) !== 'channel';
@@ -86,8 +87,11 @@ function TabAnalysis({
     if (!online || !isHttp) return;
     let active = true;
     setBusy(true);
+    setQueued(false);
+    const unwatch = watchPageCheck(id, url, (entry) => setQueued(entry?.queued === true));
     void (async () => {
       const previous = await readPageCheck(id, url);
+      if (active) setQueued(previous?.queued === true);
       if (!previous) {
         const { downloadBannerSites } = await getSettings();
         if (!downloadSiteMatches(url, downloadBannerSites) && !(await isSupportedDownloadPage(url))) return;
@@ -109,31 +113,13 @@ function TabAnalysis({
       });
     return () => {
       active = false;
+      unwatch();
     };
   }, [id, url, online, isHttp, attempt]);
 
   useEffect(() => {
     if (!online || !supported) return;
-    let active = true;
-    let pending = false;
-    const refresh = () => {
-      if (pending) return;
-      pending = true;
-      void knownDownload(url)
-        .then((value) => {
-          if (active) setStatus(value);
-        })
-        .catch(console.error)
-        .finally(() => {
-          pending = false;
-        });
-    };
-    refresh();
-    const unwatch = watchPageQueueChanges(refresh);
-    return () => {
-      active = false;
-      unwatch();
-    };
+    return watchVisiblePageStatus(url, 'video', (state) => setStatus(state.status ?? null));
   }, [url, online, supported]);
 
   const channelUrl = check?.video.channel_url;
@@ -161,7 +147,12 @@ function TabAnalysis({
           {error}
         </Alert>
       )}
-      {busy && <LinearProgress aria-label="Проверяем страницу" />}
+      {online && busy && (
+        <>
+          <Typography variant="caption">{queued ? 'В очереди' : 'Проверяем страницу'}</Typography>
+          <LinearProgress aria-label={queued ? 'В очереди' : 'Проверяем страницу'} />
+        </>
+      )}
     </Box>
   );
 }

@@ -26,15 +26,18 @@ const DOWNLOADED_PREFIX = `${SUBSCRIPTION_NOTIFICATION_PREFIX}downloaded:`;
 let connection: ServiceConnection | null = null;
 
 /**
- * Open the connection once per wake-up of the background script. `onQueueChange` is called when the queue or the
- * subscriptions changed: only a signal to recheck the banners, the snapshots themselves are not kept.
+ * Open the connection once per wake-up of the background script (queues.md, section 6).
  */
-export function startServiceEvents(onQueueChange: () => void): void {
+export function startServiceEvents(
+  onPageStatus: (change: Extract<ServiceMessage, { page_status: unknown }>['page_status']) => void,
+  onSubscriptionsChanged: () => void,
+): void {
   if (connection) return;
   connection = connectToService(
     {
       onMessage: (message) => {
-        if ('downloads' in message || 'recompress' in message || 'subscriptions' in message) onQueueChange();
+        if ('page_status' in message) onPageStatus(message.page_status);
+        else if ('subscriptions' in message) onSubscriptionsChanged();
         else void onServiceMessage(message);
       },
       onOnline: (online) => {
@@ -51,11 +54,16 @@ export function startServiceEvents(onQueueChange: () => void): void {
     () => FIRST_RETRY_MS,
   );
   setLocalRecheck(() => connection?.reopen());
-  connection.subscribe({
+  subscribeToPageStatuses([], 0);
+}
+
+/** Replace the shown video addresses on the existing background connection (queues.md, section 6). */
+export function subscribeToPageStatuses(urls: string[], subscriptionId: number): void {
+  connection?.subscribe({
     attention: true,
-    downloads: { filter: ['active'], offset: 0, limit: 50 },
     subscriptions: true,
     prime_time: true,
+    page_status: urls.length ? { urls, subscription_id: subscriptionId } : null,
   });
 }
 

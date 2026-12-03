@@ -9,7 +9,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
-import { type Check, type FormMode, readPageCheck } from '@/entities/download';
+import { type Check, type FormMode, readPageCheck, watchPageCheck } from '@/entities/download';
 import {
   formatInterest,
   type KnownWatch,
@@ -26,15 +26,15 @@ import {
   type DownloadFrameMessage,
   PageMatchLinks,
   PageVideoStatus,
-  readBannerState,
-  refreshBannerState,
   requestDownloadForm,
+  requestVisiblePageStatus,
   usePageMatches,
-  watchBannerState,
+  watchVisiblePageStatus,
 } from '@/features/download-banner';
 import { AttentionBanner } from '@/features/queue-attention';
 import { browser } from '@/shared/browser';
 import { errorText } from '@/shared/lib';
+import { useVisibleState } from '@/shared/ui';
 
 /**
  * The "Download" banner in an iframe on a site (docs/extension/pages/site_page.md, section 3); the address and the
@@ -45,28 +45,23 @@ export function DownloadBannerPage() {
   const url = params.get('url') ?? '';
   const channel = params.get('kind') === 'channel';
   const box = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<BannerState | null>(null);
+  const [state, setState] = useVisibleState<BannerState | null>(null);
   const [hint, setHint] = useState('');
-  const [check, setCheck] = useState<Check | null>(null);
+  const [check, setCheck] = useVisibleState<Check | null>(null);
   const tabId = Number(params.get('tabId'));
   const findMatches = usePageMatches();
   const channelUrl = check?.video.channel_url;
   useEffect(() => {
     if (!tabId || channel) return;
-    const update = () =>
-      void readPageCheck(tabId, url)
-        .then((entry) => {
-          if (entry?.data && 'video' in entry.data) setCheck(entry.data);
-        })
-        .catch(console.error);
-    browser.storage.onChanged.addListener(update);
-    update();
-    return () => browser.storage.onChanged.removeListener(update);
-  }, [tabId, url, channel]);
+    const showCheck = (entry: Awaited<ReturnType<typeof readPageCheck>>) => {
+      if (entry?.data && 'video' in entry.data) setCheck(entry.data);
+    };
+    void readPageCheck(tabId, url).then(showCheck).catch(console.error);
+    return watchPageCheck(tabId, url, showCheck);
+  }, [tabId, url, channel, setCheck]);
   useEffect(() => {
-    void readBannerState(url).then((stored) => setState((current) => current ?? stored));
-    return watchBannerState(url, setState);
-  }, [url]);
+    return watchVisiblePageStatus(url, channel ? 'channel' : 'video', setState);
+  }, [url, channel, setState]);
 
   /** The form opens in the popup; if the browser cannot open it from here, the banner points to the key. */
   async function openForm(mode: FormMode) {
@@ -121,7 +116,7 @@ export function DownloadBannerPage() {
           watch={state.watch}
           fileId={state.fileId}
           onError={setHint}
-          onChanged={() => void refreshBannerState(url).catch((e: unknown) => setHint(errorText(e)))}
+          onChanged={() => void requestVisiblePageStatus(url).catch((e: unknown) => setHint(errorText(e)))}
         />
       )}
     </Paper>

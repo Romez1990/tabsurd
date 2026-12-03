@@ -28,6 +28,7 @@ const STATES_KEY = 'tabsurd.downloadBannerStates';
 const MAX_STATES = 50;
 
 type States = Record<string, BannerState>;
+let storageWork: Promise<void> = Promise.resolve();
 
 /** "Model/Tag" of the folder a video is queued to. */
 export function queuedLabel(folder: string): string {
@@ -58,13 +59,17 @@ export async function refreshBannerState(url: string, knownKind?: PageKind): Pro
           subscriptionId: await knownSubscription(url),
           watch: null,
         };
-  const states = await readStates();
-  // Insertion order is the age: the address is put to the end again.
-  delete states[url];
-  states[url] = state;
-  const urls = Object.keys(states);
-  for (const old of urls.slice(0, Math.max(0, urls.length - MAX_STATES))) delete states[old];
-  await browser.storage.session.set({ [STATES_KEY]: states });
+  const store = storageWork.then(async () => {
+    const states = await readStates();
+    // Insertion order is the age: the address is put to the end again.
+    delete states[url];
+    states[url] = state;
+    const urls = Object.keys(states);
+    for (const old of urls.slice(0, Math.max(0, urls.length - MAX_STATES))) delete states[old];
+    await browser.storage.session.set({ [STATES_KEY]: states });
+  });
+  storageWork = store.catch(() => undefined);
+  await store;
 }
 
 async function videoState(url: string): Promise<BannerState> {

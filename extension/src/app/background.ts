@@ -3,19 +3,24 @@ import { getSaved } from '@/entities/saved';
 import { AUTO_CLOSE_NOTIFICATION_PREFIX, runAutoClose } from '@/features/auto-close';
 import { onCheckMessage, resumeBackgroundCheck } from '@/features/background-check';
 import {
-  onBannerTabActivated,
-  onBannerWindowFocused,
   onDownloadFormMessage,
   onLocalServerStatus,
+  onPageStatusSignal,
+  onVisibleChannelSubscriptionsChanged,
   openDownloadForm,
-  scheduleBannerRefresh,
   showDownloadBanner,
+  startVisiblePageStatuses,
 } from '@/features/download-banner';
 import { runGlobalCommand } from '@/features/global-hotkeys';
 import { restoreTabs, restoreWindows, returnSaved } from '@/features/restore-windows';
 import { saveAndCloseGroup, saveAndCloseWindow } from '@/features/save-close';
 import { showBannerIfSaved } from '@/features/saved-banner';
-import { onSubscriptionButton, SUBSCRIPTION_NOTIFICATION_PREFIX, startServiceEvents } from '@/features/service-events';
+import {
+  onSubscriptionButton,
+  SUBSCRIPTION_NOTIFICATION_PREFIX,
+  startServiceEvents,
+  subscribeToPageStatuses,
+} from '@/features/service-events';
 import {
   clearLastLoss,
   ensureHistoryAlarm,
@@ -59,8 +64,17 @@ export function startBackground(): void {
     if (info.status === 'complete') void showBannerIfSaved(id, tab.url, 'complete');
     if (info.status === 'complete' || info.url) void showDownloadBanner(id, tab.url).catch(console.error);
   });
-  browser.tabs.onActivated.addListener((info) => void onBannerTabActivated(info));
-  browser.windows.onFocusChanged.addListener((windowId) => void onBannerWindowFocused(windowId));
+  browser.tabs.onActivated.addListener(({ tabId }) => void showDownloadBanner(tabId).catch(console.error));
+  browser.windows.onFocusChanged.addListener((windowId) => {
+    if (windowId !== browser.windows.WINDOW_ID_NONE) void showWindowBanner(windowId).catch(console.error);
+  });
+  const minimizedWindows = new Set<number>();
+  browser.windows.onBoundsChanged.addListener(({ id, state }) => {
+    if (id === undefined) return;
+    if (state === 'minimized') minimizedWindows.add(id);
+    else if (minimizedWindows.delete(id)) void showWindowBanner(id).catch(console.error);
+  });
+  browser.windows.onRemoved.addListener((id) => minimizedWindows.delete(id));
   browser.tabs.onRemoved.addListener((id, info) => void onTabRemoved(id, info));
   browser.windows.onCreated.addListener(changed);
   browser.windows.onRemoved.addListener(changed);
@@ -131,10 +145,16 @@ export function startBackground(): void {
     // The observations that waited for Tidy Reel go now.
     if (server === 'local' && status === 'online') scheduleSend();
   });
-  startServiceEvents(scheduleBannerRefresh);
+  startVisiblePageStatuses(subscribeToPageStatuses);
+  startServiceEvents(onPageStatusSignal, onVisibleChannelSubscriptionsChanged);
   void resumeBackgroundCheck();
   syncWatch();
   void startTracking();
+}
+
+async function showWindowBanner(windowId: number): Promise<void> {
+  const [tab] = await browser.tabs.query({ active: true, windowId });
+  if (tab?.id !== undefined) await showDownloadBanner(tab.id, tab.url);
 }
 
 /** After installation the "First run" page opens (docs/extension/pages/onboarding.md). */

@@ -16,7 +16,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import { useAttention } from '@/entities/queue';
 
-import { type PendingForm, refreshBannerState, takePendingForm } from '@/features/download-banner';
+import { type PendingForm, requestVisiblePageStatus, takePendingForm } from '@/features/download-banner';
 import { COMMAND_DOWNLOAD_FORM, useCommandKeys } from '@/features/global-hotkeys';
 import { PopupSaveForm } from '@/features/save-close';
 
@@ -77,7 +77,7 @@ export function PopupPage() {
           {...(tabId !== undefined && tabUrl === form.url ? { tabId } : {})}
           // The banner of the page learns the new state at once, not at the next queue event.
           onDone={() =>
-            void refreshBannerState(form.url)
+            void requestVisiblePageStatus(form.url)
               .catch((e: unknown) => console.error(e))
               .then(() => window.close())
           }

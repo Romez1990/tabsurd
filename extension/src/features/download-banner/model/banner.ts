@@ -2,7 +2,6 @@ import { checkBannerPage, type FormMode, isSupportedDownloadPage, type PageKind,
 import { connectedClient, getServerStatus, type ServerStatus, ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
-import { refreshBannerState } from './banner-state';
 import { downloadSiteMatches } from './site-rules';
 
 /**
@@ -81,8 +80,9 @@ export function onDownloadFormMessage(message: unknown, sendResponse: (opened: b
   return true;
 }
 
-export async function showDownloadBanner(tabId: number, url: string | undefined): Promise<void> {
-  if (!url || !/^https?:/i.test(url)) return;
+export async function showDownloadBanner(tabId: number, expectedUrl?: string): Promise<void> {
+  const url = await visiblePageUrl(tabId);
+  if (!url || (expectedUrl && expectedUrl !== url)) return;
   // No banner at all while the service is down (docs/extension/technologies.md, section 2.6.1).
   if ((await getServerStatus('local')) !== 'online') return;
   const settings = await getSettings();
@@ -93,11 +93,13 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
   recent.add(key);
   setTimeout(() => recent.delete(key), 2000);
   if (!(await hasSiteAccess()) || !(await connectedClient())) return;
-  // The first answer is stored before the banner opens; without the service the banner still shows its button.
   const custom = downloadSiteMatches(url, settings.downloadBannerSites);
   if (!custom && !(await isSupportedDownloadPage(url).catch(nullIfUnreachable))) return;
+  if ((await visiblePageUrl(tabId)) !== url) {
+    recent.delete(key);
+    return;
+  }
   const kind = pageKind(url) ?? 'video';
-  void refreshBannerState(url, kind).catch(console.error);
   void checkBannerPage(tabId, url, kind).catch(console.error);
   const info: DownloadBannerInfo = { kind, tabId };
   try {
@@ -115,6 +117,13 @@ export async function showDownloadBanner(tabId: number, url: string | undefined)
   } catch {
     // The page closed or scripts cannot be injected into it.
   }
+}
+
+async function visiblePageUrl(tabId: number): Promise<string | undefined> {
+  const tab = await browser.tabs.get(tabId).catch(() => undefined);
+  if (!tab?.active || !tab.url || !/^https?:/i.test(tab.url)) return undefined;
+  const window = await browser.windows.get(tab.windowId).catch(() => undefined);
+  return window && window.state !== 'minimized' ? tab.url : undefined;
 }
 
 /** The banner still shows when the service is down, just without the state of the page. */

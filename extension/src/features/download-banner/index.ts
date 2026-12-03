@@ -13,17 +13,17 @@ export {
   downloadedLabel,
   queuedLabel,
   readBannerState,
-  refreshBannerState,
   watchBannerState,
 } from './model/banner-state';
 export { hideDownloadBanner, mountDownloadBanner } from './model/mount-banner';
 export { type PageMatch, usePageMatches } from './model/page-matches';
-export {
-  onBannerTabActivated,
-  onBannerWindowFocused,
-  scheduleBannerRefresh,
-  watchPageQueueChanges,
-} from './model/refresh';
 export { downloadSiteMatches } from './model/site-rules';
+export {
+  onPageStatusSignal,
+  onVisibleChannelSubscriptionsChanged,
+  requestVisiblePageStatus,
+  startVisiblePageStatuses,
+  watchVisiblePageStatus,
+} from './model/visible-page-status';
 export { PageMatchLinks } from './ui/PageMatchLinks';
 export { PageVideoStatus } from './ui/PageVideoStatus';

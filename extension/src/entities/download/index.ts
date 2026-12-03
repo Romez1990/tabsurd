@@ -60,6 +60,6 @@ export {
   updateSubscription,
 } from './api/downloads';
 export { lastModelFolder, recentFolders, rememberFolder } from './model/last-folders';
-export { checkBannerPage, readPageCheck, requestPageCheck, startPageChecks } from './model/page-check';
+export { checkBannerPage, readPageCheck, requestPageCheck, startPageChecks, watchPageCheck } from './model/page-check';
 export { type FormMode, type PageKind, pageKind } from './model/pages';
 export { bitrateText, qualityText } from './model/quality';

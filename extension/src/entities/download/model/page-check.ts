@@ -14,15 +14,16 @@ type PageCheck = {
   kind: PageKind;
   expiresAt: number;
   pending?: true;
+  queued?: true;
   error?: string;
   data?: Check | ChannelCheck;
 };
 
-type Job = { url: string; kind: PageKind; result: Promise<PageCheck> };
+type Job = { url: string; kind: PageKind; interactive: boolean; result: Promise<PageCheck> };
 const running = new Map<number, Job>();
 let storageWork: Promise<unknown> = Promise.resolve();
 let activeChecks = 0;
-const waiting: (() => void)[] = [];
+const waiting: { job: Job; ready: () => void }[] = [];
 
 /** Read the shared result before requesting work, so clients can retain the previous error while retrying. */
 export async function readPageCheck(
@@ -33,6 +34,18 @@ export async function readPageCheck(
   const key = PREFIX + tabId;
   const entry = (await browser.storage.session.get(key))[key] as PageCheck | undefined;
   return entry?.url === url && entry.kind === kind && entry.expiresAt > Date.now() ? entry : undefined;
+}
+
+/** Follow only this page's progress (site_page.md, section 4). */
+export function watchPageCheck(tabId: number, url: string, update: (entry: PageCheck | undefined) => void): () => void {
+  const key = PREFIX + tabId;
+  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+    if (area !== 'session' || !changes[key]) return;
+    const entry = changes[key].newValue as PageCheck | undefined;
+    update(entry?.url === url ? entry : undefined);
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
 }
 
 /** Request the single background check for a tab and its current page. */
@@ -53,19 +66,28 @@ export async function requestPageCheck(tabId: number, url: string, retry: boolea
 
 /** Start the same check from the background when a site banner is about to be displayed. */
 export function checkBannerPage(tabId: number, url: string, kind: PageKind): Promise<PageCheck> {
-  return ensureCheck(tabId, url, kind, false);
+  return ensureCheck(tabId, url, kind, false, false);
 }
 
-function ensureCheck(tabId: number, url: string, kind: PageKind, retry: boolean): Promise<PageCheck> {
+function ensureCheck(
+  tabId: number,
+  url: string,
+  kind: PageKind,
+  retry: boolean,
+  interactive: boolean,
+): Promise<PageCheck> {
   const previous = running.get(tabId);
-  if (previous?.url === url && previous.kind === kind) return previous.result;
+  if (previous?.url === url && previous.kind === kind) {
+    previous.interactive ||= interactive;
+    return previous.result;
+  }
 
   const result: Promise<PageCheck> = Promise.resolve()
     .then(() => runCheck(tabId, job, retry))
     .finally(() => {
       if (running.get(tabId) === job) running.delete(tabId);
     });
-  const job: Job = { url, kind, result };
+  const job: Job = { url, kind, interactive, result };
   running.set(tabId, job);
   return result;
 }
@@ -89,6 +111,7 @@ async function runCheck(tabId: number, job: Job, retry: boolean): Promise<PageCh
         kind,
         expiresAt: Date.now() + TTL_MS,
         pending: true,
+        queued: true,
         ...(entry?.error ? { error: entry.error } : {}),
       },
     });
@@ -96,8 +119,12 @@ async function runCheck(tabId: number, job: Job, retry: boolean): Promise<PageCh
   });
   if (reusable) return reusable;
 
-  const outcome = await withCheckSlot(async () => {
-    if (running.get(tabId) !== job) throw new Error('Вкладка перешла на другую страницу');
+  const outcome = await withCheckSlot(job, async () => {
+    await serializeStorage(async () => {
+      if (running.get(tabId) !== job) throw new Error('Вкладка перешла на другую страницу');
+      const entry = await readPageCheck(tabId, url, kind);
+      if (entry) await browser.storage.session.set({ [key]: { ...entry, queued: undefined } });
+    });
     try {
       return { data: kind === 'video' ? await checkVideo(url) : await checkChannel(url) };
     } catch (error) {
@@ -111,14 +138,15 @@ async function runCheck(tabId: number, job: Job, retry: boolean): Promise<PageCh
   return result;
 }
 
-async function withCheckSlot<T>(work: () => Promise<T>): Promise<T> {
+async function withCheckSlot<T>(job: Job, work: () => Promise<T>): Promise<T> {
   if (activeChecks < MAX_CONCURRENT_CHECKS) activeChecks++;
-  else await new Promise<void>((ready) => waiting.push(ready));
+  else await new Promise<void>((ready) => waiting.push({ job, ready }));
   try {
     return await work();
   } finally {
-    const next = waiting.shift();
-    if (next) next();
+    const priority = waiting.findIndex(({ job }) => job.interactive);
+    const [next] = waiting.splice(Math.max(0, priority), 1);
+    if (next) next.ready();
     else activeChecks--;
   }
 }
@@ -135,8 +163,9 @@ export function startPageChecks(): void {
     const request = message as { type?: string; tabId?: number; url?: string; kind?: PageKind; retry?: boolean } | null;
     if (request?.type !== MESSAGE || typeof request.tabId !== 'number' || typeof request.url !== 'string') return false;
     const kind = request.kind === 'channel' ? 'channel' : 'video';
-    void ensureCheck(request.tabId, request.url, kind, request.retry === true).then(sendResponse, (error: unknown) =>
-      sendResponse({ error: errorText(error) }),
+    void ensureCheck(request.tabId, request.url, kind, request.retry === true, true).then(
+      sendResponse,
+      (error: unknown) => sendResponse({ error: errorText(error) }),
     );
     return true;
   });
