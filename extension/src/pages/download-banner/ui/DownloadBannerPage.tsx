@@ -97,14 +97,16 @@ export function DownloadBannerPage() {
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Stack direction="row" spacing={1} sx={{ flex: 1, minWidth: 0 }}>
           {channel ? (
-            <ChannelButtons
-              url={url}
-              subscribed={state?.subscriptionId != null}
-              hasAll={state?.channelHasAll === true}
-              folders={state?.channelFolders ?? []}
-              onOpen={(mode) => void openForm(mode)}
-              onError={setHint}
-            />
+            state?.kind === 'channel' && (
+              <ChannelButtons
+                url={url}
+                subscribed={state.subscriptionId != null}
+                hasAll={state.channelHasAll === true}
+                folders={state.channelFolders ?? []}
+                onOpen={(mode) => void openForm(mode)}
+                onError={setHint}
+              />
+            )
           ) : checkError || state?.error ? (
             <Stack>
               <Typography color="error" variant="body2">
