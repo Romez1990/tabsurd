@@ -2,6 +2,7 @@ export {
   type ChannelCheck,
   type ChannelsMatch,
   type Check,
+  channelFileStatus,
   checkChannel,
   checkSubscriptionsNow,
   checkVideo,

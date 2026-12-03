@@ -1,4 +1,11 @@
-import { type KnownDownload, knownDownload, knownSubscription, type PageKind, pageKind } from '@/entities/download';
+import {
+  channelFileStatus,
+  type KnownDownload,
+  knownDownload,
+  knownSubscription,
+  type PageKind,
+  pageKind,
+} from '@/entities/download';
 import { type KnownWatch, knownWatch } from '@/entities/watch';
 import { browser } from '@/shared/browser';
 import { displayPath } from '@/shared/lib';
@@ -20,6 +27,8 @@ export interface BannerState {
   queued: string | null;
   /** A channel: the id of the subscription. */
   subscriptionId: number | null;
+  channelFolders?: string[];
+  channelHasAll?: boolean;
   /** A video: what the viewing statistics know of it (site_page.md, section 2); null — never opened. */
   watch: KnownWatch | null;
 }
@@ -49,17 +58,7 @@ function lastParts(path: string, count: number): string {
 export async function refreshBannerState(url: string, knownKind?: PageKind, current = () => true): Promise<void> {
   const kind = knownKind ?? pageKind(url) ?? (await readBannerState(url))?.kind;
   if (!kind) return;
-  const state: BannerState =
-    kind === 'video'
-      ? await videoState(url)
-      : {
-          kind,
-          downloaded: null,
-          fileId: null,
-          queued: null,
-          subscriptionId: await knownSubscription(url),
-          watch: null,
-        };
+  const state: BannerState = kind === 'video' ? await videoState(url) : await channelState(url);
   await storeBannerState(url, (previous) =>
     current() ? state : previous && kind === 'video' ? { ...previous, watch: state.watch } : undefined,
   );
@@ -95,6 +94,20 @@ function storeBannerState(url: string, getState: (previous?: BannerState) => Ban
   });
   storageWork = store.catch(() => undefined);
   return store;
+}
+
+async function channelState(url: string): Promise<BannerState> {
+  const [subscriptionId, fileStatus] = await Promise.all([knownSubscription(url), channelFileStatus(url)]);
+  return {
+    kind: 'channel',
+    downloaded: null,
+    fileId: null,
+    queued: null,
+    subscriptionId,
+    channelFolders: fileStatus.folders,
+    channelHasAll: fileStatus.has_all,
+    watch: null,
+  };
 }
 
 async function videoState(url: string): Promise<BannerState> {

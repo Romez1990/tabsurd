@@ -5,8 +5,6 @@ import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
 import { type Check, type FormMode, readPageCheck, requestPageCheck, watchPageCheck } from '@/entities/download';
@@ -35,6 +33,7 @@ import { AttentionBanner } from '@/features/queue-attention';
 import { browser } from '@/shared/browser';
 import { errorText } from '@/shared/lib';
 import { useVisibleState } from '@/shared/ui';
+import { ChannelButtons } from './ChannelButtons';
 
 /**
  * The "Download" banner in an iframe on a site (docs/extension/pages/site_page.md, section 3); the address and the
@@ -98,7 +97,14 @@ export function DownloadBannerPage() {
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Stack direction="row" spacing={1} sx={{ flex: 1, minWidth: 0 }}>
           {channel ? (
-            <ChannelButtons subscribed={state?.subscriptionId != null} onOpen={(mode) => void openForm(mode)} />
+            <ChannelButtons
+              url={url}
+              subscribed={state?.subscriptionId != null}
+              hasAll={state?.channelHasAll === true}
+              folders={state?.channelFolders ?? []}
+              onOpen={(mode) => void openForm(mode)}
+              onError={setHint}
+            />
           ) : checkError || state?.error ? (
             <Stack>
               <Typography color="error" variant="body2">
@@ -197,34 +203,6 @@ function WatchInfo({
         />
       )}
     </Stack>
-  );
-}
-
-/** The channel: the switch "Download" / "Subscribe", or "Download" and the green "Subscribed" for a subscribed one. */
-function ChannelButtons({ subscribed, onOpen }: { subscribed: boolean; onOpen: (mode: FormMode) => void }) {
-  if (subscribed)
-    return (
-      <>
-        <Button size="small" variant="contained" onClick={() => onOpen('download')}>
-          Скачать
-        </Button>
-        <Button size="small" variant="contained" color="success" onClick={() => onOpen('edit')}>
-          Подписан
-        </Button>
-      </>
-    );
-  return (
-    // No button stays selected: each one opens the form and the banner keeps its look.
-    <ToggleButtonGroup
-      size="small"
-      exclusive
-      value={null}
-      onChange={(_, mode: FormMode | null) => mode && onOpen(mode)}
-      sx={{ '& .MuiToggleButton-root': { color: 'primary.contrastText', bgcolor: 'primary.main' } }}
-    >
-      <ToggleButton value="download">Скачать</ToggleButton>
-      <ToggleButton value="subscribe">Подписаться</ToggleButton>
-    </ToggleButtonGroup>
   );
 }
 

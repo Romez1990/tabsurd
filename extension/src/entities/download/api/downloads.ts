@@ -432,6 +432,11 @@ export async function startRedownload(
 }
 
 /** Open a model folder that is linked to the channel. */
+export async function channelFileStatus(url: string) {
+  return unwrap(await (await client()).POST('/api/downloads/channel/file-status', { body: { url } }));
+}
+
+/** Open an existing folder linked to the channel. */
 export async function showChannelFolder(url: string, folder: string): Promise<void> {
   done(await (await client()).POST('/api/downloads/channel/show', { body: { url, folder } }));
 }
