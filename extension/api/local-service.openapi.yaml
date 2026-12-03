@@ -685,25 +685,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
   /api/downloads/supported-page:
-    post:
+    get:
       tags:
       - downloads
       summary: Supported Download Page
-      description: Whether a specialized yt-dlp extractor recognizes the URL, without fetching it.
+      description: Classify a supported page without fetching it.
       operationId: supported_download_page
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/KnownRequest'
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: url
+        in: query
         required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          title: Url
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                type: boolean
+                anyOf:
+                - $ref: '#/components/schemas/PageKind'
+                - type: 'null'
                 title: Response Supported Download Page
         '401':
           description: Wrong key
@@ -715,8 +722,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
   /api/downloads/supported-site-rule:
     post:
       tags:
@@ -750,7 +755,7 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/downloads/known:
+  /api/downloads/file-status:
     post:
       tags:
       - downloads
@@ -844,7 +849,7 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/downloads/check:
+  /api/downloads/video-metadata:
     post:
       tags:
       - downloads
@@ -5977,6 +5982,11 @@ components:
       - flat
       - external
       title: Origin
+    PageKind:
+      type: string
+      enum:
+      - video
+      - channel
     PageQueueStage:
       type: string
       enum:
@@ -7957,6 +7967,18 @@ components:
       - muted
       title: CaseModel
       type: object
+    ChangedPageStatus:
+      properties:
+        url:
+          title: Url
+          type: string
+        status:
+          $ref: '#/components/schemas/KnownResponse'
+      required:
+      - url
+      - status
+      title: ChangedPageStatus
+      type: object
     CountersModel:
       description: 'The counters at the top of a queue: open messages by kind.'
       properties:
@@ -8671,7 +8693,7 @@ components:
           type: integer
         changed:
           items:
-            type: string
+            $ref: '#/components/schemas/ChangedPageStatus'
           title: Changed
           type: array
       required:

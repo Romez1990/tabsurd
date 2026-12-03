@@ -313,13 +313,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
          * Supported Download Page
-         * @description Whether a specialized yt-dlp extractor recognizes the URL, without fetching it.
+         * @description Classify a supported page without fetching it.
          */
-        post: operations["supported_download_page"];
+        get: operations["supported_download_page"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -346,7 +346,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/known": {
+    "/api/downloads/file-status": {
         parameters: {
             query?: never;
             header?: never;
@@ -403,7 +403,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/check": {
+    "/api/downloads/video-metadata": {
         parameters: {
             query?: never;
             header?: never;
@@ -3047,6 +3047,8 @@ export interface components {
          */
         Origin: "archive" | "flat" | "external";
         /** @enum {string} */
+        PageKind: "video" | "channel";
+        /** @enum {string} */
         PageQueueStage: "download" | "compression" | "original_waiting";
         /** PauseRequest */
         PauseRequest: {
@@ -4338,6 +4340,12 @@ export interface components {
              */
             muted: boolean;
         };
+        /** ChangedPageStatus */
+        ChangedPageStatus: {
+            /** Url */
+            url: string;
+            status: components["schemas"]["KnownResponse"];
+        };
         /**
          * CountersModel
          * @description The counters at the top of a queue: open messages by kind.
@@ -4792,7 +4800,7 @@ export interface components {
             /** Subscription Id */
             subscription_id: number;
             /** Changed */
-            changed: string[];
+            changed: components["schemas"]["ChangedPageStatus"][];
         };
         /** PageStatusMessage */
         PageStatusMessage: {
@@ -6265,16 +6273,14 @@ export interface operations {
     };
     supported_download_page: {
         parameters: {
-            query?: never;
+            query: {
+                url: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KnownRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -6282,7 +6288,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": boolean;
+                    "application/json": components["schemas"]["PageKind"] | null;
                 };
             };
             /** @description Wrong key */
