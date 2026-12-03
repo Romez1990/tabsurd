@@ -4787,6 +4787,27 @@ export interface components {
              */
             preview: string | null;
         };
+        /** PageStatusChange */
+        PageStatusChange: {
+            /** Subscription Id */
+            subscription_id: number;
+            /** Changed */
+            changed: string[];
+        };
+        /** PageStatusMessage */
+        PageStatusMessage: {
+            page_status: components["schemas"]["PageStatusChange"];
+        };
+        /** PageStatusTopic */
+        PageStatusTopic: {
+            /** Urls */
+            urls: string[];
+            /**
+             * Subscription Id
+             * @default 0
+             */
+            subscription_id: number;
+        };
         /** PauseModel */
         PauseModel: {
             /**
@@ -5065,6 +5086,8 @@ export interface components {
             encoding_speed: boolean;
             /** @default null */
             watch_map: components["schemas"]["WatchMapTopic"] | null;
+            /** @default null */
+            page_status: components["schemas"]["PageStatusTopic"] | null;
         };
         /** TrashMessage */
         TrashMessage: {

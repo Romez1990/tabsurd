@@ -8664,6 +8664,47 @@ components:
       - preview
       title: NowPlayingVideo
       type: object
+    PageStatusChange:
+      properties:
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        changed:
+          items:
+            type: string
+          title: Changed
+          type: array
+      required:
+      - subscription_id
+      - changed
+      title: PageStatusChange
+      type: object
+    PageStatusMessage:
+      properties:
+        page_status:
+          $ref: '#/components/schemas/PageStatusChange'
+      required:
+      - page_status
+      title: PageStatusMessage
+      type: object
+    PageStatusTopic:
+      properties:
+        urls:
+          items:
+            maxLength: 2000
+            minLength: 1
+            type: string
+          title: Urls
+          type: array
+        subscription_id:
+          default: 0
+          minimum: 0
+          title: Subscription Id
+          type: integer
+      required:
+      - urls
+      title: PageStatusTopic
+      type: object
     PauseModel:
       properties:
         reason:
@@ -9044,6 +9085,11 @@ components:
         watch_map:
           anyOf:
           - $ref: '#/components/schemas/WatchMapTopic'
+          - type: 'null'
+          default: null
+        page_status:
+          anyOf:
+          - $ref: '#/components/schemas/PageStatusTopic'
           - type: 'null'
           default: null
       title: Topics
