@@ -295,7 +295,7 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
             {checkingSite ? 'Проверяем…' : 'Добавить сайт'}
           </Button>
         </Stack>
-        {isStandardSite && <Alert severity="warning">Этот сайт уже есть в стандартном списке yt-dlp</Alert>}
+        {isStandardSite && <Alert severity="warning">Это правило уже поддерживается Tidy Reel</Alert>}
       </Stack>
       <FormControlLabel
         control={

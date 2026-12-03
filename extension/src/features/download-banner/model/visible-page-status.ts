@@ -1,6 +1,14 @@
 import type { ServiceMessage } from '@/shared/api';
 import { type Browser, browser } from '@/shared/browser';
-import { type BannerState, readBannerState, refreshBannerState, watchBannerState } from './banner-state';
+import { errorText } from '@/shared/lib';
+import {
+  applyPageStatus,
+  type BannerState,
+  publishPageStatusError,
+  readBannerState,
+  refreshBannerState,
+  watchBannerState,
+} from './banner-state';
 
 const PORT = 'tabsurd:visible-page-status';
 const REFRESH = 'tabsurd:refresh-page-status';
@@ -11,8 +19,10 @@ type Page = { url: string; kind: PageKind };
 type Consumer = { page?: Page };
 
 const consumers = new Set<Consumer>();
-const expected = new Set<string>();
+const expected = new Map<string, number>();
 const initialized = new Set<string>();
+const revisions = new Map<string, number>();
+let acknowledged = 0;
 const pending = new Set<string>();
 const refreshing = new Map<string, { again: boolean; done: Promise<void> }>();
 let subscribe: ((urls: string[], subscriptionId: number) => void) | undefined;
@@ -28,11 +38,6 @@ export function watchVisiblePageStatus(url: string, kind: PageKind, update: (sta
     receivedUpdate = true;
     update(state);
   });
-  void readBannerState(url)
-    .then((state) => {
-      if (state && active && !receivedUpdate) update(state);
-    })
-    .catch(console.error);
   let port: Browser.runtime.Port | undefined;
   let reconnect: ReturnType<typeof setTimeout> | undefined;
   const sync = () => {
@@ -43,6 +48,10 @@ export function watchVisiblePageStatus(url: string, kind: PageKind, update: (sta
     } else if (active && !port) {
       const connected = browser.runtime.connect({ name: PORT });
       port = connected;
+      receivedUpdate = false;
+      connected.onMessage.addListener((state: BannerState) => {
+        if (active && port === connected && !receivedUpdate) update(state);
+      });
       connected.onDisconnect.addListener(() => {
         if (port !== connected) return;
         port = undefined;
@@ -83,7 +92,16 @@ export function startVisiblePageStatuses(updateSubscription: (urls: string[], su
     port.onMessage.addListener((message: unknown) => {
       const page = message as Partial<Page> | undefined;
       if (typeof page?.url !== 'string' || (page.kind !== 'video' && page.kind !== 'channel')) return;
+      const alreadyShown =
+        initialized.has(page.url) && [...consumers].some((other) => other !== consumer && other.page?.url === page.url);
       consumer.page = { url: page.url, kind: page.kind };
+      if (alreadyShown) {
+        void readBannerState(page.url)
+          .then((state) => {
+            if (state && consumers.has(consumer)) port.postMessage(state);
+          })
+          .catch(console.error);
+      }
       if (page.kind === 'channel') void refreshDisplayedPage(page.url).catch(console.error);
       scheduleSubscription();
     });
@@ -108,20 +126,24 @@ export function startVisiblePageStatuses(updateSubscription: (urls: string[], su
 
 /** Refresh only subscribed addresses signalled by Tidy Reel. */
 export function onPageStatusSignal(signal: StatusSignal): void {
-  if (signal.subscription_id !== subscriptionId) return;
+  if (signal.subscription_id > subscriptionId) return;
   if (signal.changed.length === 0) {
-    for (const url of expected) {
-      if (initialized.has(url)) pending.add(url);
-      else {
-        initialized.add(url);
-        void refreshDisplayedPage(url).catch(console.error);
-      }
+    if (signal.subscription_id !== subscriptionId) return;
+    if (acknowledged === subscriptionId) initialized.clear();
+    acknowledged = subscriptionId;
+    for (const url of expected.keys()) {
+      if (initialized.has(url)) continue;
+      initialized.add(url);
+      void refreshDisplayedPage(url).catch(console.error);
     }
-    scheduleRefresh();
     return;
   }
-  for (const url of signal.changed) if (expected.has(url)) pending.add(url);
-  scheduleRefresh();
+  for (const { url, status } of signal.changed) {
+    const subscribedSince = expected.get(url);
+    if (subscribedSince === undefined || signal.subscription_id < subscribedSince) continue;
+    revisions.set(url, (revisions.get(url) ?? 0) + 1);
+    void applyPageStatus(url, status).catch(console.error);
+  }
 }
 
 /** Refresh the subscriptions of displayed channels after a change to the subscriptions list. */
@@ -139,9 +161,10 @@ function scheduleSubscription(): void {
     for (const { page } of consumers) if (page?.kind === 'video') urls.add(page.url);
     if (urls.size === expected.size && [...urls].every((url) => expected.has(url))) return;
     for (const url of initialized) if (!urls.has(url)) initialized.delete(url);
-    expected.clear();
-    for (const url of urls) expected.add(url);
-    subscribe?.([...expected], ++subscriptionId);
+    ++subscriptionId;
+    for (const url of expected.keys()) if (!urls.has(url)) expected.delete(url);
+    for (const url of urls) if (!expected.has(url)) expected.set(url, subscriptionId);
+    subscribe?.([...expected.keys()], subscriptionId);
   }, 0);
 }
 
@@ -164,10 +187,17 @@ function refreshDisplayedPage(url: string, changed = false): Promise<void> {
     return current.done;
   }
   const task = { again: false, done: Promise.resolve() };
-  task.done = refreshBannerState(url, page.kind).finally(async () => {
-    refreshing.delete(url);
-    if (task.again) await refreshDisplayedPage(url);
-  });
+  const revision = revisions.get(url);
+  const currentRevision = () => revisions.get(url) === revision;
+  task.done = refreshBannerState(url, page.kind, currentRevision)
+    .catch(async (error: unknown) => {
+      if (page.kind === 'video' && currentRevision()) await publishPageStatusError(url, errorText(error));
+      else console.error(error);
+    })
+    .finally(async () => {
+      refreshing.delete(url);
+      if (task.again) await refreshDisplayedPage(url);
+    });
   refreshing.set(url, task);
   return task.done;
 }

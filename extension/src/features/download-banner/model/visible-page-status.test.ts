@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { refreshBannerState } from './banner-state';
+import { applyPageStatus, refreshBannerState } from './banner-state';
 
 const { connect } = vi.hoisted(() => ({ connect: vi.fn() }));
 
@@ -11,10 +11,11 @@ vi.mock('@/shared/browser', () => ({
     },
   },
 }));
-vi.mock('./banner-state', () => ({ refreshBannerState: vi.fn() }));
+vi.mock('./banner-state', () => ({ applyPageStatus: vi.fn(async () => {}), refreshBannerState: vi.fn() }));
 
 const url = 'https://example.com/video';
 const other = 'https://example.com/other';
+const status = { downloaded: null, queued: 'New', paused: false, no_music: false };
 
 function openPage(address: string): () => void {
   const receive = vi.fn();
@@ -46,7 +47,7 @@ describe('visible page statuses', () => {
     await vi.runAllTimersAsync();
     expect(subscribe.mock.calls).toEqual([[[url], 1]]);
     onPageStatusSignal({ subscription_id: 1, changed: [] });
-    expect(refreshBannerState).toHaveBeenCalledExactlyOnceWith(url, 'video');
+    expect(refreshBannerState).toHaveBeenCalledExactlyOnceWith(url, 'video', expect.any(Function));
 
     closePopup();
     await vi.runAllTimersAsync();
@@ -54,12 +55,12 @@ describe('visible page statuses', () => {
     closeBanner();
     await vi.runAllTimersAsync();
     expect(subscribe.mock.lastCall).toEqual([[], 2]);
-    onPageStatusSignal({ subscription_id: 1, changed: [url] });
+    onPageStatusSignal({ subscription_id: 1, changed: [{ url, status }] });
     await vi.runAllTimersAsync();
     expect(refreshBannerState).toHaveBeenCalledTimes(1);
   });
 
-  it('runs one follow-up when the visible address changes during a request', async () => {
+  it('applies the pushed status without another HTTP request during initial loading', async () => {
     const { startVisiblePageStatuses, onPageStatusSignal } = await import('./visible-page-status');
     startVisiblePageStatuses(vi.fn());
     openPage(url);
@@ -72,15 +73,21 @@ describe('visible page statuses', () => {
         }),
     );
     onPageStatusSignal({ subscription_id: 1, changed: [] });
-    onPageStatusSignal({ subscription_id: 1, changed: [url, other] });
-    onPageStatusSignal({ subscription_id: 1, changed: [url] });
+    onPageStatusSignal({
+      subscription_id: 1,
+      changed: [
+        { url, status },
+        { url: other, status },
+      ],
+    });
+    onPageStatusSignal({ subscription_id: 1, changed: [{ url, status }] });
     await vi.runAllTimersAsync();
     expect(refreshBannerState).toHaveBeenCalledTimes(1);
     finish();
     await vi.runAllTimersAsync();
-    expect(vi.mocked(refreshBannerState).mock.calls).toEqual([
-      [url, 'video'],
-      [url, 'video'],
-    ]);
+    expect(refreshBannerState).toHaveBeenCalledTimes(1);
+    expect(applyPageStatus).toHaveBeenCalledWith(url, status);
+    expect(applyPageStatus).not.toHaveBeenCalledWith(other, status);
+    expect(vi.mocked(refreshBannerState).mock.calls[0]?.[2]?.()).toBe(false);
   });
 });

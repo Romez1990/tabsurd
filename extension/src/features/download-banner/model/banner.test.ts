@@ -34,7 +34,7 @@ describe('automatic banner checks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     checkPage.mockResolvedValue(undefined);
-    supported.mockResolvedValue(true);
+    supported.mockResolvedValue('video');
     vi.useFakeTimers();
   });
 

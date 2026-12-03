@@ -78,7 +78,7 @@ export function requestCookieAccess(url: string): Promise<boolean> {
 export type KnownDownload = S['KnownResponse'];
 
 export async function knownDownload(url: string): Promise<KnownDownload> {
-  return unwrap(await (await client()).POST('/api/downloads/known', { body: { url } }));
+  return unwrap(await (await client()).POST('/api/downloads/file-status', { body: { url } }));
 }
 
 /** Shows the downloaded video of the page in Explorer; the service refuses if there is no file. */
@@ -105,7 +105,7 @@ async function client(): Promise<LocalServiceClient> {
 
 export async function checkVideo(url: string): Promise<Check> {
   return unwrap(
-    await (await client()).POST('/api/downloads/check', { body: { url, cookies: await siteCookies(url) } }),
+    await (await client()).POST('/api/downloads/video-metadata', { body: { url, cookies: await siteCookies(url) } }),
   );
 }
 
@@ -437,8 +437,8 @@ export async function showChannelFolder(url: string, folder: string): Promise<vo
 }
 
 /** Whether an extractor knows this URL without fetching the page. */
-export async function isSupportedDownloadPage(url: string): Promise<boolean> {
-  return unwrap(await (await client()).POST('/api/downloads/supported-page', { body: { url } }));
+export async function isSupportedDownloadPage(url: string): Promise<'video' | 'channel' | null> {
+  return unwrap(await (await client()).GET('/api/downloads/supported-page', { params: { query: { url } } }));
 }
 
 /** Whether the installed yt-dlp already covers a user-entered domain or URL section. */

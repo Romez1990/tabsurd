@@ -9,7 +9,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
-import { type Check, type FormMode, readPageCheck, watchPageCheck } from '@/entities/download';
+import { type Check, type FormMode, readPageCheck, requestPageCheck, watchPageCheck } from '@/entities/download';
 import {
   formatInterest,
   type KnownWatch,
@@ -48,6 +48,7 @@ export function DownloadBannerPage() {
   const [state, setState] = useVisibleState<BannerState | null>(null);
   const [hint, setHint] = useState('');
   const [check, setCheck] = useVisibleState<Check | null>(null);
+  const [checkError, setCheckError] = useVisibleState('');
   const tabId = Number(params.get('tabId'));
   const findMatches = usePageMatches();
   const channelUrl = check?.video.channel_url;
@@ -55,17 +56,20 @@ export function DownloadBannerPage() {
     if (!tabId || channel) return;
     const showCheck = (entry: Awaited<ReturnType<typeof readPageCheck>>) => {
       if (entry?.data && 'video' in entry.data) setCheck(entry.data);
+      setCheckError(entry?.pending ? '' : (entry?.error ?? ''));
     };
     void readPageCheck(tabId, url).then(showCheck).catch(console.error);
     return watchPageCheck(tabId, url, showCheck);
-  }, [tabId, url, channel, setCheck]);
+  }, [tabId, url, channel, setCheck, setCheckError]);
   useEffect(() => {
     return watchVisiblePageStatus(url, channel ? 'channel' : 'video', setState);
   }, [url, channel, setState]);
 
   /** The form opens in the popup; if the browser cannot open it from here, the banner points to the key. */
   async function openForm(mode: FormMode) {
-    setHint((await requestDownloadForm(url, mode)) ? '' : 'Не открылось: нажмите Alt+Shift+D');
+    setHint(
+      (await requestDownloadForm(url, mode, channel ? 'channel' : 'video')) ? '' : 'Не открылось: нажмите Alt+Shift+D',
+    );
   }
 
   // The iframe height follows the content.
@@ -95,6 +99,23 @@ export function DownloadBannerPage() {
         <Stack direction="row" spacing={1} sx={{ flex: 1, minWidth: 0 }}>
           {channel ? (
             <ChannelButtons subscribed={state?.subscriptionId != null} onOpen={(mode) => void openForm(mode)} />
+          ) : checkError || state?.error ? (
+            <Stack>
+              <Typography color="error" variant="body2">
+                {checkError || state?.error}
+              </Typography>
+              <Button
+                size="small"
+                onClick={() => {
+                  if (checkError)
+                    void requestPageCheck(tabId, url, true).catch((error: unknown) => setCheckError(errorText(error)));
+                  if (state?.error)
+                    void requestVisiblePageStatus(url).catch((error: unknown) => setHint(errorText(error)));
+                }}
+              >
+                Повторить
+              </Button>
+            </Stack>
           ) : (
             <PageVideoStatus
               url={url}

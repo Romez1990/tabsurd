@@ -16,7 +16,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import { useAttention } from '@/entities/queue';
 
-import { type PendingForm, requestVisiblePageStatus, takePendingForm } from '@/features/download-banner';
+import { type PendingForm, takePendingForm } from '@/features/download-banner';
 import { COMMAND_DOWNLOAD_FORM, useCommandKeys } from '@/features/global-hotkeys';
 import { PopupSaveForm } from '@/features/save-close';
 
@@ -30,6 +30,7 @@ import { PopupTabAnalysis } from './PopupTabAnalysis';
 export function PopupPage() {
   const [tabUrl, setTabUrl] = useState('');
   const [tabId, setTabId] = useState<number>();
+  const [support, setSupport] = useState<'video' | 'channel' | null>();
   const [isTabLoaded, setTabLoaded] = useState(false);
   /** The form that is open (the address and the mode); null — the list of buttons. */
   const [form, setForm] = useState<PendingForm | null>(null);
@@ -74,13 +75,9 @@ export function PopupPage() {
         <DownloadForm
           url={form.url}
           mode={form.mode}
+          initialKind={form.kind}
           {...(tabId !== undefined && tabUrl === form.url ? { tabId } : {})}
-          // The banner of the page learns the new state at once, not at the next queue event.
-          onDone={() =>
-            void requestVisiblePageStatus(form.url)
-              .catch((e: unknown) => console.error(e))
-              .then(() => window.close())
-          }
+          onDone={() => window.close()}
           onClose={() => window.close()}
         />
       </Box>
@@ -93,7 +90,7 @@ export function PopupPage() {
         <Typography variant="h6" sx={{ fontWeight: 700, flex: 1 }}>
           Tabsurd
         </Typography>
-        {connected && /^https?:/i.test(tabUrl) && (
+        {connected && /^https?:/i.test(tabUrl) && (!localOnline || support === null || support === 'channel') && (
           <Tooltip
             title={
               localOnline
@@ -104,7 +101,10 @@ export function PopupPage() {
             }
           >
             <span>
-              <IconButton disabled={!localOnline} onClick={() => setForm({ url: tabUrl, mode: 'download' })}>
+              <IconButton
+                disabled={!localOnline}
+                onClick={() => setForm({ url: tabUrl, mode: 'download', kind: support ?? undefined })}
+              >
                 <DownloadIcon />
               </IconButton>
             </span>
@@ -162,7 +162,13 @@ export function PopupPage() {
       <PopupSaveForm
         onDone={() => window.close()}
         renderAnalysis={(tabs, saveTabs) => (
-          <PopupTabAnalysis tabs={tabs} saveTabs={saveTabs} online={connected && localOnline} />
+          <PopupTabAnalysis
+            tabs={tabs}
+            saveTabs={saveTabs}
+            online={connected && localOnline}
+            onActiveSupport={setSupport}
+            onOpen={(url) => setForm({ url, mode: 'download', kind: 'video' })}
+          />
         )}
       />
     </Box>

@@ -39,14 +39,15 @@ const PENDING_FORM_TTL = 15_000;
 export interface PendingForm {
   url: string;
   mode: FormMode;
+  kind?: PageKind | undefined;
 }
 
 /**
  * Opens the popup straight with the form (docs/extension/pages/downloads.md, section 0): the background script
  * leaves a mark for the popup in `storage.session` and opens it. False if the browser did not open the popup.
  */
-export async function openDownloadForm(url: string, mode: FormMode = 'download'): Promise<boolean> {
-  await browser.storage.session.set({ [PENDING_FORM_KEY]: { url, mode, at: Date.now() } });
+export async function openDownloadForm(url: string, mode: FormMode = 'download', kind?: PageKind): Promise<boolean> {
+  await browser.storage.session.set({ [PENDING_FORM_KEY]: { url, mode, kind, at: Date.now() } });
   try {
     await browser.action.openPopup();
     return true;
@@ -64,19 +65,19 @@ export async function takePendingForm(): Promise<PendingForm | null> {
     | undefined;
   if (!stored) return null;
   await browser.storage.session.remove(PENDING_FORM_KEY);
-  return Date.now() - stored.at <= PENDING_FORM_TTL ? { url: stored.url, mode: stored.mode } : null;
+  return Date.now() - stored.at <= PENDING_FORM_TTL ? { url: stored.url, mode: stored.mode, kind: stored.kind } : null;
 }
 
 /** From the banner (an extension page in a frame): the background script opens the popup with the form. */
-export async function requestDownloadForm(url: string, mode: FormMode = 'download'): Promise<boolean> {
-  return Boolean(await browser.runtime.sendMessage({ type: OPEN_FORM_MESSAGE, url, mode }));
+export async function requestDownloadForm(url: string, mode: FormMode = 'download', kind?: PageKind): Promise<boolean> {
+  return Boolean(await browser.runtime.sendMessage({ type: OPEN_FORM_MESSAGE, url, mode, kind }));
 }
 
 /** Background script: answers `requestDownloadForm`. */
 export function onDownloadFormMessage(message: unknown, sendResponse: (opened: boolean) => void): boolean {
-  const request = message as { type?: string; url?: string; mode?: FormMode } | undefined;
+  const request = message as { type?: string; url?: string; mode?: FormMode; kind?: PageKind } | undefined;
   if (request?.type !== OPEN_FORM_MESSAGE || !request.url) return false;
-  void openDownloadForm(request.url, request.mode).then(sendResponse);
+  void openDownloadForm(request.url, request.mode, request.kind).then(sendResponse);
   return true;
 }
 
@@ -94,12 +95,15 @@ export async function showDownloadBanner(tabId: number, expectedUrl?: string): P
   setTimeout(() => recent.delete(key), 2000);
   if (!(await hasSiteAccess()) || !(await connectedClient())) return;
   const custom = downloadSiteMatches(url, settings.downloadBannerSites);
-  if (!custom && !(await isSupportedDownloadPage(url).catch(nullIfUnreachable))) return;
+  const supportedKind = custom
+    ? (pageKind(url) ?? 'video')
+    : await isSupportedDownloadPage(url).catch(nullIfUnreachable);
+  if (!supportedKind) return;
   if ((await visiblePageUrl(tabId)) !== url) {
     recent.delete(key);
     return;
   }
-  const kind = pageKind(url) ?? 'video';
+  const kind = supportedKind;
   void checkBannerPage(tabId, url, kind).catch(console.error);
   const info: DownloadBannerInfo = { kind, tabId };
   try {

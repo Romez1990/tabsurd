@@ -48,6 +48,7 @@ import { SubscriptionEdit } from './SubscriptionEdit';
 export function DownloadForm({
   url,
   mode = 'download',
+  initialKind,
   subscription,
   tabId,
   onDone,
@@ -55,6 +56,7 @@ export function DownloadForm({
 }: {
   url: string;
   mode?: FormMode;
+  initialKind?: PageKind | undefined;
   subscription?: Subscription;
   tabId?: number;
   onDone: (result: FormResult) => void;
@@ -62,24 +64,35 @@ export function DownloadForm({
 }) {
   if (mode === 'edit')
     return <SubscriptionEdit url={url} subscription={subscription} onDone={onDone} onClose={onClose} />;
-  return <NewDownload url={url} tabId={tabId} initialMode={mode} onDone={onDone} onClose={onClose} />;
+  return (
+    <NewDownload
+      url={url}
+      tabId={tabId}
+      initialMode={mode}
+      initialKind={initialKind}
+      onDone={onDone}
+      onClose={onClose}
+    />
+  );
 }
 
 /** A video or a channel that is not subscribed to yet: download it, or (a channel) subscribe. */
 function NewDownload({
   url,
   initialMode,
+  initialKind,
   tabId,
   onDone,
   onClose,
 }: {
   url: string;
   initialMode: ChannelMode;
+  initialKind: PageKind | undefined;
   tabId: number | undefined;
   onDone: (result: FormResult) => void;
   onClose: () => void;
 }) {
-  const [kind, setKind] = useState<PageKind>(() => pageKind(url) ?? 'video');
+  const [kind, setKind] = useState<PageKind>(() => initialKind ?? pageKind(url) ?? 'video');
   const [mode, setMode] = useState<ChannelMode>(initialMode);
   const [check, setCheck] = useState<Check | ChannelCheck | null>(null);
   const [busy, setBusy] = useState(false);

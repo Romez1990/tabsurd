@@ -1,7 +1,7 @@
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import Button from '@mui/material/Button';
 import { purple } from '@mui/material/colors';
-import Link from '@mui/material/Link';
+import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { type Check, type KnownDownload, showChannelFolder, showKnownDownload } from '@/entities/download';
@@ -21,8 +21,9 @@ export function PageVideoStatus({
   onOpen?: () => void;
   onError: (message: string) => void;
 }) {
-  const stage = status?.queue_stage;
-  const downloaded = status ? status.downloaded : check?.downloaded;
+  if (!status || !check) return <LinearProgress aria-label="Загружаем данные видео" />;
+  const stage = status.queue_stage;
+  const downloaded = status.downloaded;
   const channelUrl = check?.video.channel_url;
   const run = (action: Promise<void>) => void action.catch((error: unknown) => onError(errorText(error)));
   const label =
@@ -60,22 +61,19 @@ export function PageVideoStatus({
             {status?.paused && ' · На паузе'}
           </Typography>
         )}
-        {downloaded && !inQueue && (
+        {downloaded && (
           <Button size="small" startIcon={<FolderOpenIcon />} onClick={() => run(showKnownDownload(url))}>
             Показать в папке
           </Button>
         )}
-        {!label && status && onOpen && (
+        {!label && onOpen && (
           <Button size="small" variant="contained" onClick={onOpen}>
             Скачать видео
           </Button>
         )}
       </Stack>
-      {channelUrl && (
+      {!downloaded && channelUrl && check.channel_folders.length > 0 && (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <Link href={channelUrl} target="_blank" rel="noreferrer">
-            {check.video.channel || channelUrl}
-          </Link>
           {check.channel_folders.map((folder) => (
             <Button
               key={folder}

@@ -10,6 +10,7 @@ import { displayPath } from '@/shared/lib';
  */
 export interface BannerState {
   kind: PageKind;
+  error?: string;
   status?: KnownDownload;
   /** A video: where the downloaded file is now. */
   downloaded: string | null;
@@ -45,7 +46,7 @@ function lastParts(path: string, count: number): string {
 }
 
 /** Asks the service about the page and stores the answer for its banner. Nothing is stored if the page is not a video or a channel. */
-export async function refreshBannerState(url: string, knownKind?: PageKind): Promise<void> {
+export async function refreshBannerState(url: string, knownKind?: PageKind, current = () => true): Promise<void> {
   const kind = knownKind ?? pageKind(url) ?? (await readBannerState(url))?.kind;
   if (!kind) return;
   const state: BannerState =
@@ -59,8 +60,32 @@ export async function refreshBannerState(url: string, knownKind?: PageKind): Pro
           subscriptionId: await knownSubscription(url),
           watch: null,
         };
+  await storeBannerState(url, (previous) =>
+    current() ? state : previous && kind === 'video' ? { ...previous, watch: state.watch } : undefined,
+  );
+}
+
+/** Publish a failed initial status lookup to the popup and banner. */
+export async function publishPageStatusError(url: string, error: string): Promise<void> {
+  await storeBannerState(url, (previous) => ({
+    ...videoBannerState(
+      previous?.status ?? { downloaded: null, queued: null, paused: false, no_music: false },
+      previous?.watch ?? null,
+    ),
+    error,
+  }));
+}
+
+/** Store the status delivered by the queue subscription without another HTTP request. */
+export async function applyPageStatus(url: string, status: KnownDownload): Promise<void> {
+  await storeBannerState(url, (previous) => videoBannerState(status, previous?.watch ?? null));
+}
+
+function storeBannerState(url: string, getState: (previous?: BannerState) => BannerState | undefined): Promise<void> {
   const store = storageWork.then(async () => {
     const states = await readStates();
+    const state = getState(states[url]);
+    if (!state) return;
     // Insertion order is the age: the address is put to the end again.
     delete states[url];
     states[url] = state;
@@ -69,7 +94,7 @@ export async function refreshBannerState(url: string, knownKind?: PageKind): Pro
     await browser.storage.session.set({ [STATES_KEY]: states });
   });
   storageWork = store.catch(() => undefined);
-  await store;
+  return store;
 }
 
 async function videoState(url: string): Promise<BannerState> {
@@ -80,6 +105,10 @@ async function videoState(url: string): Promise<BannerState> {
       return null;
     }),
   ]);
+  return videoBannerState(status, watch?.video_id == null ? null : watch);
+}
+
+function videoBannerState(status: KnownDownload, watch: KnownWatch | null): BannerState {
   return {
     kind: 'video',
     status,
@@ -87,7 +116,7 @@ async function videoState(url: string): Promise<BannerState> {
     fileId: status.file_id ?? null,
     queued: status.queued,
     subscriptionId: null,
-    watch: watch?.video_id == null ? null : watch,
+    watch,
   };
 }
 
