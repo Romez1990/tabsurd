@@ -1,6 +1,8 @@
 @import "../../shared/ui/site-banner.css";
 
 #root {
+  box-sizing: border-box;
+  min-height: 26px;
   padding: 10px 44px 10px 12px;
   position: relative;
 }
@@ -52,9 +54,36 @@ input {
 }
 
 .close {
+  display: grid;
+  font-size: 0;
+  height: 24px;
+  width: 24px;
+  line-height: 1;
+  min-width: 0;
+  padding: 0;
+  place-items: center;
   position: absolute;
   right: 6px;
-  top: 5px;
+  top: 2px;
+}
+
+.close::before,
+.close::after {
+  background: currentColor;
+  content: "";
+  grid-area: 1 / 1;
+  height: 2px;
+  position: relative;
+  top: 5.5px;
+  width: 14px;
+}
+
+.close::before {
+  transform: rotate(45deg);
+}
+
+.close::after {
+  transform: rotate(-45deg);
 }
 
 .folder-button {
