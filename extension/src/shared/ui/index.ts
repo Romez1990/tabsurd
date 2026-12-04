@@ -1,6 +1,6 @@
+export { groupColor } from '@/shared/group-colors';
 export { CheckAllRow, CheckRow } from './CheckRow';
 export { Favicon, faviconUrl } from './Favicon';
-export { groupColor } from './group-colors';
 export { HotkeyHint } from './HotkeyHint';
 export { HotkeysHelp } from './HotkeysHelp';
 export { HeaderSlot } from './header-slot';

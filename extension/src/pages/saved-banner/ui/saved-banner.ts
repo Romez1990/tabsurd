@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import type { SavedMatch } from '@/entities/saved';
+import { groupColor } from '@/shared/group-colors';
 import { savedItemPageUrl } from '@/shared/saved-item-link';
 import type { BannerFrameMessage } from '@/shared/site-banner-messages';
 
@@ -39,7 +40,7 @@ export function mountSavedBannerPage(root: HTMLElement): void {
     if (match.color) {
       const color = document.createElement('span');
       color.className = 'group-color';
-      color.style.backgroundColor = match.color;
+      color.style.backgroundColor = groupColor(match.color);
       row.append(color);
     }
     row.append(link, details);
