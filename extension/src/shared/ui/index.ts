@@ -12,6 +12,7 @@ export { DragHandle, type DragHandleProps, SortableItem, SortableList, type Sort
 export { ServiceDown } from './service-down';
 export { Thumbnail } from './Thumbnail';
 export { theme } from './theme';
+export { TabTitleContext, useBrowserTabTitle } from './use-browser-tab-title';
 export { type CheckList, useCheckList } from './use-check-list';
 export { type ListPrefs, useListPrefs } from './use-list-prefs';
 export { useLoadMore } from './use-load-more';

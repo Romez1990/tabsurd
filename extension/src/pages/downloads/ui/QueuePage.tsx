@@ -58,6 +58,7 @@ import {
   SortableItem,
   SortableList,
   selectionHotkeys,
+  useBrowserTabTitle,
   usePageHotkeys,
   useRowSelection,
   useUndo,
@@ -143,6 +144,7 @@ export function QueuePage() {
 
   /** Counter click: the page with the next such video under the current filters, wrapping around; the filter does not change. */
   const [redownload, setRedownload] = useState(false);
+  useBrowserTabTitle({ detail: redownload ? 'Перескачивание' : 'Очередь' });
   const jump = (kind: CounterKind) =>
     run(async () => {
       const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters);

@@ -65,6 +65,7 @@ import {
   SortableItem,
   SortableList,
   selectionHotkeys,
+  useBrowserTabTitle,
   usePageHotkeys,
   usePaging,
   useRowSelection,
@@ -120,6 +121,7 @@ export function SavedPage() {
   }, [linkFolder, opened]);
   const selectedFolder =
     linkFolder ?? (folders.some((folder) => folder.id === selection.id) ? selection.id : ROOT_FOLDER_ID);
+  useBrowserTabTitle({ detail: folders.find((folder) => folder.id === selectedFolder)?.name });
   const recursive = linkFolder === undefined && (selectedFolder !== selection.id || selection.recursive);
   const shown = useMemo(() => {
     const branch = recursive ? folderBranch(folders, selectedFolder) : new Set([selectedFolder]);

@@ -32,6 +32,7 @@ import {
   SMART_SEARCH_HINT,
   SmartHint,
   selectionHotkeys,
+  useBrowserTabTitle,
   usePageHotkeys,
   usePaging,
   useRowSelection,
@@ -56,12 +57,14 @@ import { ResultRow } from './ResultRow';
 /** "Search" (docs/extension/pages/search.md): tabs and archive in one list, "smart search" on Enter. */
 export function SearchPage() {
   const [input, setInput] = useState('');
+  const [titleQuery, setTitleQuery] = useState(() => stateOfAddress().query);
   const [history, setHistory] = useState<SearchQuery[]>([]);
   const [sources, setSources] = useState<Source[]>(EMPTY_STATE.sources);
   const [connected, setConnected] = useState(false);
   const [sort, setSort] = useState<Sort>('relevance');
   const [direction, setDirection] = useState<Direction>('desc');
   const [ran, setRan] = useState<SearchState | null>(null);
+  useBrowserTabTitle({ query: titleQuery });
   const [results, setResults] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -86,6 +89,8 @@ export function SearchPage() {
     setSort(state.sort);
     setDirection(state.direction);
     if (state.query === null) {
+      setTitleQuery(null);
+      setBusy(false);
       setRan(null);
       setResults([]);
       setDisabled([]);
@@ -101,6 +106,7 @@ export function SearchPage() {
     }
     const active = state.sources.filter((s) => s !== 'archive' || (connectedRef.current && onlineRef.current));
     setDisabled(mentionedSources(condition).filter((s) => !active.includes(s)));
+    setTitleQuery(state.query);
     setBusy(true);
     try {
       const outcome = await search(condition, active, state.sort, state.direction, state.query);

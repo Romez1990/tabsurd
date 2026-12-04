@@ -1,6 +1,7 @@
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import { useState } from 'react';
+import { useBrowserTabTitle } from '@/shared/ui';
 import { QueuePage } from './QueuePage';
 import { SubscriptionsPage } from './SubscriptionsPage';
 
@@ -15,7 +16,12 @@ export function DownloadsPage() {
         <Tab value="queue" label="Очередь" />
         <Tab value="subscriptions" label="Подписки" />
       </Tabs>
-      {tab === 'queue' ? <QueuePage /> : <SubscriptionsPage />}
+      {tab === 'queue' ? <QueuePage /> : <SubscriptionsTab />}
     </>
   );
+}
+
+function SubscriptionsTab() {
+  useBrowserTabTitle({ detail: 'Подписки' });
+  return <SubscriptionsPage />;
 }

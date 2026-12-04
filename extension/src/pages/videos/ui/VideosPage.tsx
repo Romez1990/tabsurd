@@ -22,7 +22,7 @@ import {
 } from '@/entities/watch';
 import { useServerStatus } from '@/shared/api';
 import { useSettings } from '@/shared/config';
-import { ServiceDown } from '@/shared/ui';
+import { ServiceDown, useBrowserTabTitle } from '@/shared/ui';
 import {
   filterOf,
   readVideosState,
@@ -43,6 +43,7 @@ export function VideosPage() {
   const settings = useSettings();
   const online = useServerStatus('local') === 'online';
   const [state, setState] = useState(stateOfAddress);
+  useBrowserTabTitle({ detail: settings?.localServiceKey ? TAB_TITLES[state.tab] : undefined });
   const [message, setMessage] = useState('');
   useEffect(() => {
     const onHash = () => setState(stateOfAddress());

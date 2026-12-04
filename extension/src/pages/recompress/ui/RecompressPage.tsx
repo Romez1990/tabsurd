@@ -63,7 +63,14 @@ import { PresetSection, presetName, usePresets } from '@/features/recompress-pre
 import { NO_RUN_PRESET, type RunPreset, serviceOrigin, setQueueGroupPriority, useQueueWindow } from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
-import { DragHandle, type DragHandleProps, ServiceDown, SortableItem, SortableList } from '@/shared/ui';
+import {
+  DragHandle,
+  type DragHandleProps,
+  ServiceDown,
+  SortableItem,
+  SortableList,
+  useBrowserTabTitle,
+} from '@/shared/ui';
 
 import { fileName, fileView, JOB_STATES } from '../model/file-view';
 
@@ -73,6 +80,7 @@ const ACTIONS: Record<string, string> = { recompress: 'сжать', sound: 'то
 
 /** "Compression queue" (docs/extension/pages/recompress.md): groups in order, the files of the window by filters. */
 export function RecompressPage() {
+  useBrowserTabTitle();
   const [address, setAddress] = useQueueAddress('recompress');
   const settings = useSettings();
   const origin = settings ? serviceOrigin(settings.localServicePort) : '';

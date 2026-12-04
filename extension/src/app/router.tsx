@@ -6,6 +6,7 @@ import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { type ComponentType, useEffect, useState } from 'react';
+import { useAttention } from '@/entities/queue';
 import { AttentionBanner } from '@/features/queue-attention';
 import { ServerLamps } from '@/features/server-lamps';
 import { DownloadsPage } from '@/pages/downloads';
@@ -18,7 +19,7 @@ import { SettingsPage } from '@/pages/settings';
 import { TrashPage } from '@/pages/trash';
 import { VideosPage } from '@/pages/videos';
 import { WindowsPage } from '@/pages/windows';
-import { HeaderSlot, usePageHotkeys } from '@/shared/ui';
+import { HeaderSlot, TabTitleContext, useBrowserTabTitle, usePageHotkeys } from '@/shared/ui';
 import { Player } from '@/widgets/player';
 
 /** Sections of the extension main page, by the address after `#`. */
@@ -34,6 +35,7 @@ const sections: Record<string, { title: string; page: ComponentType; hidden?: bo
   trash: { title: 'Корзина', page: TrashPage },
   settings: { title: 'Настройки', page: SettingsPage },
 };
+const SECTIONS_WITH_OWN_TITLE = new Set(['search', 'saved', 'videos', 'downloads', 'recompress', 'recovery']);
 const DEFAULT_SECTION = 'windows';
 
 export function AppRouter() {
@@ -43,7 +45,9 @@ export function AppRouter() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  const Page = sections[section]?.page ?? WindowsPage;
+  const { page: Page, title } = sections[section] ?? sections[DEFAULT_SECTION]!;
+  const queue = section === 'downloads' ? 'download' : section === 'recompress' ? 'recompress' : undefined;
+  const needsDecision = useAttention()?.cases.some((item) => item.queue === queue) ?? false;
   // The common keys `/`, `Esc` and `?` work on every page; a page with keys of its own handles them first.
   const { help } = usePageHotkeys([]);
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
@@ -76,7 +80,10 @@ export function AppRouter() {
         {/* "Needs your decision" sits on top of every page (docs/extension/queues.md, section 4). */}
         <AttentionBanner onOpen={(name) => (location.hash = name)} />
         <HeaderSlot.Provider value={headerSlot}>
-          <Page />
+          <TabTitleContext.Provider value={{ section: title, needsDecision }}>
+            {!SECTIONS_WITH_OWN_TITLE.has(section) && <DefaultTabTitle />}
+            <Page />
+          </TabTitleContext.Provider>
         </HeaderSlot.Provider>
       </Container>
       {help}
@@ -86,7 +93,12 @@ export function AppRouter() {
   );
 }
 
+function DefaultTabTitle() {
+  useBrowserTabTitle();
+  return null;
+}
+
 function currentSection(): string {
   const name = location.hash.slice(1).split(/[/?]/)[0] ?? '';
-  return name in sections ? name : DEFAULT_SECTION;
+  return Object.hasOwn(sections, name) ? name : DEFAULT_SECTION;
 }

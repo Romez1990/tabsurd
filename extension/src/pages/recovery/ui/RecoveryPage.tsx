@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { type ClosedTab, listClosedTabs } from '@/entities/closed-tab';
 import { countTabs, listHistory, type Snapshot } from '@/entities/snapshot';
 import { errorText, formatDateTime } from '@/shared/lib';
+import { useBrowserTabTitle } from '@/shared/ui';
 import { ClosedTabsList } from './ClosedTabsList';
 import { SnapshotDetails } from './SnapshotDetails';
 
@@ -45,6 +46,7 @@ export function RecoveryPage() {
   };
 
   const selected = history.find((s) => s.id === selectedId);
+  useBrowserTabTitle({ detail: tab === 'snapshots' && selected ? formatDateTime(selected.takenAt) : undefined });
 
   return (
     <>
