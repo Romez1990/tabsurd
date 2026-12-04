@@ -2007,11 +2007,11 @@ export interface components {
              */
             keep_original: boolean;
             /**
-             * Start
-             * @description False — the queue is paused (user), recompress.md section 6.3
-             * @default true
+             * Paused
+             * @description Create the group on pause
+             * @default false
              */
-            start: boolean;
+            paused: boolean;
         };
         /** CheckNowRequest */
         CheckNowRequest: {
@@ -2242,11 +2242,11 @@ export interface components {
              */
             keep_original: boolean;
             /**
-             * Start
-             * @description False — the queue is paused (user), recompress.md section 6.3
-             * @default true
+             * Paused
+             * @description Create the group on pause
+             * @default false
              */
-            start: boolean;
+            paused: boolean;
         };
         /** FamilyVersionModel */
         FamilyVersionModel: {
@@ -2654,11 +2654,11 @@ export interface components {
              */
             confirmed?: string[];
             /**
-             * Start
-             * @description False — the queue is paused (user), recompress.md section 6.3
-             * @default true
+             * Paused
+             * @description Create the group on pause
+             * @default false
              */
-            start: boolean;
+            paused: boolean;
         };
         /**
          * Kind

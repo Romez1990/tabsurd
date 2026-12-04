@@ -4432,11 +4432,11 @@ components:
           title: Keep Original
           description: downloader.md, section 2.2
           default: false
-        start:
+        paused:
           type: boolean
-          title: Start
-          description: False — the queue is paused (user), recompress.md section 6.3
-          default: true
+          title: Paused
+          description: Create the group on pause
+          default: false
       type: object
       required:
       - url
@@ -4780,11 +4780,11 @@ components:
           title: Keep Original
           description: downloader.md, section 2.2
           default: false
-        start:
+        paused:
           type: boolean
-          title: Start
-          description: False — the queue is paused (user), recompress.md section 6.3
-          default: true
+          title: Paused
+          description: Create the group on pause
+          default: false
       type: object
       required:
       - url
@@ -5392,11 +5392,11 @@ components:
           type: array
           title: Confirmed
           description: Paths of the files whose warnings the user accepted
-        start:
+        paused:
           type: boolean
-          title: Start
-          description: False — the queue is paused (user), recompress.md section 6.3
-          default: true
+          title: Paused
+          description: Create the group on pause
+          default: false
       type: object
       required:
       - folder
