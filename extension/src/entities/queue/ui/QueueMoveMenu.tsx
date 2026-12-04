@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { type MouseEvent, type ReactNode, useState } from 'react';
+import { QUEUE_PRIORITIES } from './QueuePriority';
 
 /** Why an item cannot be moved now (docs/extension/queues.md, section 9): only the whole queue shows its order. */
 export const MOVE_HINT = 'Выключите фильтр, чтобы менять порядок';
@@ -12,6 +13,8 @@ export interface QueueMove {
   disabled: boolean;
   toStart: () => void;
   toEnd: () => void;
+  priority?: { value: number; change: (value: number) => void };
+  groupPause?: { paused: boolean; toggle: () => void };
 }
 
 /** «Вниз списка» and «Вверх списка» of the menu on the right button. */
@@ -20,7 +23,23 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
     onClose();
     action();
   };
+  const priority = move.priority;
+  const pause = move.groupPause;
   return [
+    ...(pause
+      ? [
+          <MenuItem key="group-pause" onClick={act(pause.toggle)}>
+            {pause.paused ? 'Продолжить группу' : 'Поставить группу на паузу'}
+          </MenuItem>,
+        ]
+      : []),
+    ...(priority
+      ? QUEUE_PRIORITIES.map((value) => (
+          <MenuItem key={value} selected={priority.value === value} onClick={act(() => priority.change(value))}>
+            Приоритет {value}
+          </MenuItem>
+        ))
+      : []),
     <MenuItem key="start" disabled={move.disabled} onClick={act(move.toStart)}>
       Вниз списка
     </MenuItem>,

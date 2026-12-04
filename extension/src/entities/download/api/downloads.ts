@@ -55,6 +55,7 @@ export class NotConnectedError extends Error {
 export interface EnqueueOptions {
   keepOriginal: boolean;
   paused: boolean;
+  priority: number;
   musicOnly?: boolean;
   /** Downloads videos without music into `New/No music` instead of deleting them (downloader.md, section 8). */
   keepNoMusic?: boolean;
@@ -153,6 +154,7 @@ export async function enqueueVideo(
     keep_no_music: options.keepNoMusic ?? false,
     keep_original: options.keepOriginal,
     paused: options.paused,
+    priority: options.priority,
     inside_model: options.insideModel ?? true,
   };
   return unwrap(await (await client()).POST('/api/downloads', { body }));
@@ -174,6 +176,7 @@ export async function enqueueChannel(
     cookies: await siteCookies(url),
     keep_original: options.keepOriginal,
     paused: options.paused,
+    priority: options.priority,
   };
   return unwrap(await (await client()).POST('/api/downloads/channel', { body }));
 }
@@ -413,13 +416,20 @@ export type RedownloadItem = S['RedownloadItemModel'];
 export async function startRedownload(
   items: RedownloadItem[],
   preset: RunPreset,
-  flags: { keepOriginal: boolean; thumbnailOnly: boolean },
+  flags: { keepOriginal: boolean; thumbnailOnly: boolean; priority: number },
 ): Promise<void> {
   const cookies: Record<string, Cookie[]> = {};
   for (const { url } of items) cookies[url] = await siteCookies(url);
   done(
     await (await client()).POST('/api/redownload', {
-      body: { items, cookies, ...preset, keep_original: flags.keepOriginal, thumbnail_only: flags.thumbnailOnly },
+      body: {
+        items,
+        cookies,
+        ...preset,
+        keep_original: flags.keepOriginal,
+        thumbnail_only: flags.thumbnailOnly,
+        priority: flags.priority,
+      },
     }),
   );
 }

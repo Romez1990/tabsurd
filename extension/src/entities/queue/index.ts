@@ -17,5 +17,6 @@ export {
   QueuePanel,
   type QueuePause,
 } from './ui/QueuePanel';
+export { DEFAULT_QUEUE_PRIORITY, QueuePriorityBadge, QueuePriorityField } from './ui/QueuePriority';
 export { queueRowSx } from './ui/queue-row-sx';
 export { useQueueAddress, useScrollTarget } from './ui/useQueueAddress';

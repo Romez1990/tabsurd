@@ -17,6 +17,7 @@ import { pickFolder } from '@/entities/download';
 import {
   type CounterKind,
   CreateFooter,
+  DEFAULT_QUEUE_PRIORITY,
   dropMoves,
   formatDuration,
   formatSize,
@@ -30,6 +31,8 @@ import {
   type QueueMove,
   type QueueMoving,
   QueuePanel,
+  QueuePriorityBadge,
+  QueuePriorityField,
   queueColor,
   queueRowSx,
   readyShare,
@@ -57,7 +60,7 @@ import {
 } from '@/entities/recompress';
 import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
 import { PresetSection, presetName, usePresets } from '@/features/recompress-presets';
-import { NO_RUN_PRESET, type RunPreset, serviceOrigin, useQueueWindow } from '@/shared/api';
+import { NO_RUN_PRESET, type RunPreset, serviceOrigin, setQueueGroupPriority, useQueueWindow } from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
 import { DragHandle, type DragHandleProps, ServiceDown, SortableItem, SortableList } from '@/shared/ui';
@@ -175,6 +178,7 @@ function NewJob({ run }: { run: Run }) {
   const [check, setCheck] = useState<JobCheck | null>(null);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [paused, setPaused] = useState(false);
+  const [priority, setPriority] = useState(DEFAULT_QUEUE_PRIORITY);
   const [busy, setBusy] = useState(false);
   const files = useFolderTree(folder, indexedOnly);
   const runOf = useRef(run);
@@ -269,6 +273,7 @@ function NewJob({ run }: { run: Run }) {
           <PresetSection value={preset} onChange={setPreset} bySite={false} />
           {check && <Summary files={chosen.map((path) => byPath.get(path) as FileCheck)} />}
           <CreateFooter paused={paused} onPaused={setPaused}>
+            <QueuePriorityField value={priority} onChange={setPriority} />
             <Button
               variant="contained"
               disabled={!check || busy || chosen.length === 0}
@@ -280,6 +285,7 @@ function NewJob({ run }: { run: Run }) {
                     [...confirmed].filter((path) => files.checked.has(path)),
                     chosen,
                     paused,
+                    priority,
                   );
                   setFolder('');
                   setConfirmed(new Set());
@@ -370,6 +376,10 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, 
   const jobHint = canMove ? undefined : MOVE_HINT;
   const jobMove: QueueMove = {
     disabled: !canMove,
+    priority: {
+      value: job.priority,
+      change: (priority) => run(() => setQueueGroupPriority('recompress', job.id, priority)),
+    },
     toStart: () => run(() => sendMoves(moveGroup, [[job.id, null]])),
     toEnd: () => run(() => sendMoves(moveGroup, [[job.id, 'end']])),
   };
@@ -378,6 +388,39 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, 
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
   });
+  if (job.total === 1 && files.length === 1) {
+    const file = files[0]!;
+    return (
+      <QueueItems view={view} cardSize={cardSize}>
+        <FileItem
+          file={file}
+          origin={origin}
+          progress={file.state === 'running' ? job.progress : null}
+          etaSeconds={file.state === 'running' ? job.eta_seconds : null}
+          target={target === file.id}
+          run={run}
+          view={view}
+          handle={
+            <>
+              <DragHandle handle={handle} hint={jobHint} />
+              <QueuePriorityBadge value={job.priority} />
+            </>
+          }
+          move={
+            live
+              ? {
+                  ...jobMove,
+                  groupPause: {
+                    paused: job.state === 'paused',
+                    toggle: () => act(job.state === 'paused' ? 'resume' : 'pause'),
+                  },
+                }
+              : jobMove
+          }
+        />
+      </QueueItems>
+    );
+  }
   return (
     <QueueGroupMenu move={jobMove}>
       <Accordion disableGutters variant="outlined" defaultExpanded>
@@ -385,6 +428,7 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, 
         <AccordionSummary component="div" sx={queueRowSx(queueColor(job.state), readyShare(job.done, job.total))}>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
             <DragHandle handle={handle} hint={jobHint} />
+            <QueuePriorityBadge value={job.priority} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap title={displayPath(job.folder)}>
                 {displayPath(job.folder)}

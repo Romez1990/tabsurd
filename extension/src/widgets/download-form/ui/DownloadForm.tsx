@@ -29,7 +29,7 @@ import {
   type Subscription,
   subscribe,
 } from '@/entities/download';
-import { CreateFooter } from '@/entities/queue';
+import { CreateFooter, DEFAULT_QUEUE_PRIORITY, QueuePriorityField } from '@/entities/queue';
 import { PresetSection } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
@@ -109,6 +109,7 @@ function NewDownload({
   const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [priority, setPriority] = useState(DEFAULT_QUEUE_PRIORITY);
   /** How many pass the filters; `null` means still counting (tidy-reel/docs/downloader.md, section 6.0). */
   const [matching, setMatching] = useState<number | null>(null);
 
@@ -193,6 +194,7 @@ function NewDownload({
       const options = {
         keepOriginal,
         paused,
+        priority,
         musicOnly: filters.music_only,
         keepNoMusic: filters.music_only && filters.keep_no_music,
         insideModel,
@@ -370,6 +372,7 @@ function NewDownload({
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
           {video && (
             <CreateFooter paused={paused} onPaused={setPaused}>
+              <QueuePriorityField value={priority} onChange={setPriority} />
               <Button variant="contained" disabled={!folder || busy} onClick={() => void submit()}>
                 {video.downloaded ? 'Скачать ещё раз' : 'Скачать'}
               </Button>
@@ -385,6 +388,8 @@ function NewDownload({
                 onOnlyNew={setOnlyNew}
                 paused={paused}
                 onPaused={setPaused}
+                priority={priority}
+                onPriority={setPriority}
                 disabled={!canSubmit}
                 onSubmit={() => void submit()}
               />

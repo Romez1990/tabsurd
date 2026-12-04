@@ -14,6 +14,7 @@ export {
   type QueueName,
   queueGroupAction,
   queueItemAction,
+  setQueueGroupPriority,
   setQueuePause,
 } from './local-service/queue-actions';
 export type { QueueWindow } from './local-service/queue-window';

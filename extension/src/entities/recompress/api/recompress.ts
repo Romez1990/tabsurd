@@ -49,9 +49,10 @@ export async function createJob(
   confirmed: string[],
   files: string[],
   paused: boolean,
+  priority: number,
 ): Promise<Job> {
   return unwrap(
-    await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, files, paused } }),
+    await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, files, paused, priority } }),
   );
 }
 

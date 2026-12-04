@@ -23,6 +23,7 @@ import {
   redownloadFiles,
   startRedownload,
 } from '@/entities/download';
+import { DEFAULT_QUEUE_PRIORITY, QueuePriorityField } from '@/entities/queue';
 import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
 import { PresetSection } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
@@ -58,6 +59,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
   const [onChannels, setOnChannels] = useState<ReadonlySet<string>>(new Set());
   const [channelErrors, setChannelErrors] = useState<Map<string, string>>(new Map());
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
+  const [priority, setPriority] = useState(DEFAULT_QUEUE_PRIORITY);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [thumbnailOnly, setThumbnailOnly] = useState(false);
   const [error, setError] = useState('');
@@ -175,6 +177,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
             />
             <PresetSection value={preset} onChange={setPreset} bySite />
             <Box>
+              <QueuePriorityField value={priority} onChange={setPriority} />
               <FormControlLabel
                 control={<Checkbox checked={keepOriginal} onChange={(_, on) => setKeepOriginal(on)} />}
                 label="Временно сохранить оригинал"
@@ -197,7 +200,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
                 onClick={() =>
                   void run(async () => {
                     if (!items) return;
-                    await startRedownload(items, preset, { keepOriginal, thumbnailOnly });
+                    await startRedownload(items, preset, { keepOriginal, thumbnailOnly, priority });
                     setFolder('');
                     onDone();
                   })

@@ -4,7 +4,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import { GroupPauseBox } from '@/entities/queue';
+import { GroupPauseBox, QueuePriorityField } from '@/entities/queue';
 
 export type ChannelMode = 'download' | 'subscribe';
 
@@ -19,6 +19,8 @@ export function ChannelActions({
   onOnlyNew,
   paused,
   onPaused,
+  priority,
+  onPriority,
   disabled,
   onSubmit,
 }: {
@@ -28,6 +30,8 @@ export function ChannelActions({
   onOnlyNew: (onlyNew: boolean) => void;
   paused: boolean;
   onPaused: (paused: boolean) => void;
+  priority: number;
+  onPriority: (priority: number) => void;
   disabled: boolean;
   onSubmit: () => void;
 }) {
@@ -51,7 +55,10 @@ export function ChannelActions({
           label="Только новое"
         />
       ) : (
-        <GroupPauseBox paused={paused} onPaused={onPaused} />
+        <>
+          <QueuePriorityField value={priority} onChange={onPriority} />
+          <GroupPauseBox paused={paused} onPaused={onPaused} />
+        </>
       )}
     </Stack>
   );

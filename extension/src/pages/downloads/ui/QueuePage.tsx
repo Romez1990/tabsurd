@@ -39,6 +39,7 @@ import {
   type QueueMove,
   type QueueMoving,
   QueuePanel,
+  QueuePriorityBadge,
   queueColor,
   queueRowSx,
   readyShare,
@@ -48,7 +49,7 @@ import {
   useQueueSlice,
   useScrollTarget,
 } from '@/entities/queue';
-import { restoreTrashedGroup, useQueueWindow } from '@/shared/api';
+import { restoreTrashedGroup, setQueueGroupPriority, useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
 import { errorText, type Hotkey } from '@/shared/lib';
 import {
@@ -247,6 +248,10 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
   const groupMove: QueueMove = {
     disabled: !canMove,
+    priority: {
+      value: group.priority,
+      change: (priority) => run(() => setQueueGroupPriority('downloads', group.id, priority)),
+    },
     toStart: () => run(() => sendMoves(moveGroup, [[group.id, null]])),
     toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
   };
@@ -256,7 +261,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
   });
   // A group of one video looks like a plain row (tidy-reel/docs/downloader.md, section 2.1): it moves as the group.
-  if (group.kind === 'video' && group.videos === 1 && items.length === 1) {
+  if (group.videos === 1 && items.length === 1) {
     const only = (
       <VideoItem
         download={items[0]!}
@@ -264,8 +269,20 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
         selected={selected === items[0]!.id}
         run={run}
         view={view}
-        handle={handle}
-        move={groupMove}
+        handle={
+          <>
+            {handle}
+            <QueuePriorityBadge value={group.priority} />
+          </>
+        }
+        move={
+          live
+            ? {
+                ...groupMove,
+                groupPause: { paused: group.paused, toggle: () => act(group.paused ? 'resume' : 'pause') },
+              }
+            : groupMove
+        }
       />
     );
     return view === 'grid' ? (
@@ -286,6 +303,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
         >
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
             {handle}
+            <QueuePriorityBadge value={group.priority} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap component="div">
                 {/* The videos of a redownload replace archive files (docs/extension/pages/downloads.md, section 3). */}

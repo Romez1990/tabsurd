@@ -30,6 +30,12 @@ export async function queueGroupAction(queue: QueueName, id: number, action: Gro
   done(await c.DELETE('/api/{queue}/groups/{group_id}', { params }));
 }
 
+/** Set a group's priority without moving it in the list. */
+export async function setQueueGroupPriority(queue: QueueName, id: number, priority: number): Promise<void> {
+  const params = { path: { queue, group_id: id } };
+  done(await (await client()).PUT('/api/{queue}/groups/{group_id}/priority', { params, body: { priority } }));
+}
+
 /** Puts a group after another one (docs/extension/queues.md, section 9); the subscribers get a snapshot. */
 export async function moveQueueGroup(queue: QueueName, id: number, after: QueueAfter): Promise<void> {
   const params = { path: { queue, group_id: id } };
