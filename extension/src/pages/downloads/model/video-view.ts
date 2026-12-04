@@ -11,6 +11,7 @@ export const STATES: Record<string, { label: string; color: 'default' | 'primary
     downloading: { label: 'качается', color: 'primary' },
     checking_music: { label: 'проверяется музыка', color: 'primary' },
     checking_duplicates: { label: 'проверка на дубликаты', color: 'primary' },
+    compression_queued: { label: 'В очереди сжатия', color: 'default' },
     compressing: { label: 'сжимается', color: 'primary' },
     original_waiting: { label: 'ожидается удаление оригинала', color: 'warning' },
     decision_waiting: { label: 'ждёт решения', color: 'warning' },
@@ -28,6 +29,7 @@ const CAPTIONS: Record<string, string> = {
   downloading: 'Скачивается',
   checking_music: 'Проверка музыки',
   checking_duplicates: 'Проверка на дубликаты',
+  compression_queued: 'В очереди сжатия',
   compressing: 'Сжимается',
   original_waiting: 'Ждёт «Готово»',
   decision_waiting: 'Ждёт решения',
@@ -43,12 +45,28 @@ const ACTIVE = new Set([
   'downloading',
   'checking_music',
   'checking_duplicates',
+  'compression_queued',
   'compressing',
 ]);
 /** A video that waits, is paused or is at work: it can be paused and cancelled (tidy-reel/docs/local_service/local_service.md, 7.5.0). */
-const LIVE = new Set(['queued', 'paused', 'downloading', 'checking_music', 'checking_duplicates', 'compressing']);
+const LIVE = new Set([
+  'queued',
+  'paused',
+  'downloading',
+  'checking_music',
+  'checking_duplicates',
+  'compression_queued',
+  'compressing',
+]);
 /** The video has a file the folder button can show: the result, or the downloaded one while it is compressed. */
-const HAS_FILE = new Set(['done', 'original_waiting', 'decision_waiting', 'compressing', 'checking_duplicates']);
+const HAS_FILE = new Set([
+  'done',
+  'original_waiting',
+  'decision_waiting',
+  'compression_queued',
+  'compressing',
+  'checking_duplicates',
+]);
 /** The video has a result to play and to show in the folder. */
 export const PLAYABLE = new Set(['done', 'original_waiting']);
 /** The new video is compressed: its path is final, "Keep the new one" is available (tidy-reel/docs/downloader.md, section 5.1). */

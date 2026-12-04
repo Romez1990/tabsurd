@@ -5,6 +5,7 @@ describe('queueColor', () => {
   it.each([
     ['queued', 'waiting'],
     ['downloading', 'working'],
+    ['compression_queued', 'waiting'],
     ['compressing', 'working'],
     ['running', 'working'],
     ['done', 'done'],

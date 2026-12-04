@@ -12,6 +12,7 @@ const COLORS: Record<string, QueueColor> = {
   downloading: 'working',
   checking_music: 'working',
   checking_duplicates: 'working',
+  compression_queued: 'waiting',
   compressing: 'working',
   // The compressed video is ready, but the original waits for the user to confirm.
   original_waiting: 'keeping',
