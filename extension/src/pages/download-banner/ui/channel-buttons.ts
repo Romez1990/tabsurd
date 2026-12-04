@@ -34,7 +34,7 @@ function channelButton(label: string, success: boolean, open: () => void): HTMLB
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = label;
-  button.className = success ? 'status success' : 'primary';
+  button.className = success ? 'primary success' : 'primary';
   button.onclick = open;
   return button;
 }

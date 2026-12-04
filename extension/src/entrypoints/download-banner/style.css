@@ -67,9 +67,6 @@ progress {
 }
 
 .button-group {
-  --group-border: color-mix(in srgb, var(--banner-text) 50%, transparent);
-  border: 1px solid var(--group-border);
-  border-radius: var(--banner-radius);
   display: inline-flex;
 }
 
@@ -81,23 +78,27 @@ progress {
 }
 
 .button-group > button:first-child {
-  border-end-start-radius: calc(var(--banner-radius) - 1px);
-  border-start-start-radius: calc(var(--banner-radius) - 1px);
+  border-end-start-radius: var(--banner-radius);
+  border-start-start-radius: var(--banner-radius);
 }
 
 .button-group > button:last-child {
-  border-end-end-radius: calc(var(--banner-radius) - 1px);
-  border-inline-start: 1px solid var(--group-border);
-  border-start-end-radius: calc(var(--banner-radius) - 1px);
+  border-end-end-radius: var(--banner-radius);
+  border-inline-start: 1px solid color-mix(in srgb, var(--banner-on-fill) 40%, transparent);
+  border-start-end-radius: var(--banner-radius);
 }
 
 .primary {
-  background: var(--banner-primary);
-  color: var(--banner-on-primary);
+  background: var(--button-accent);
+  color: var(--banner-on-fill);
 }
 
 .primary:hover {
-  background: color-mix(in srgb, var(--banner-primary) 83%, var(--banner-text));
+  background: color-mix(in srgb, var(--button-accent) 83%, var(--banner-text));
+}
+
+.video-download {
+  font-size: 14px;
 }
 
 .queued {
@@ -128,10 +129,6 @@ p.status {
   margin: 0 0 6px;
 }
 
-button.success {
+.primary.success {
   --button-accent: var(--banner-success);
-}
-
-button.success:hover {
-  background: color-mix(in srgb, var(--button-accent) 22%, var(--banner-surface));
 }

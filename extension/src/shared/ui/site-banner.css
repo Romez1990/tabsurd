@@ -7,7 +7,7 @@
   --banner-queued: #9c27b0;
   --banner-surface: light-dark(#fff, #121212);
   --banner-text: light-dark(rgba(0, 0, 0, 0.87), #fff);
-  --banner-on-primary: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --banner-on-fill: light-dark(#fff, rgba(0, 0, 0, 0.87));
   --banner-radius: 10px;
   font:
     16px / 1.4 system-ui,

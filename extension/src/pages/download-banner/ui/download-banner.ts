@@ -174,11 +174,11 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       items.push(text);
     } else {
       const download = button('Скачать', () => openForm('download'));
-      download.className = 'primary';
+      download.className = 'primary video-download';
       items.push(download);
     }
     if (status.downloaded) {
-      items.push(button('Показать в папке', () => action({ kind: 'show-file', url })));
+      items.push(folderIconButton(() => action({ kind: 'show-file', url })));
     } else {
       const channelUrl = check.video.channel_url;
       if (channelUrl) items.push(...check.channel_folders.map((folder) => folderButton(channelUrl, folder)));
@@ -186,19 +186,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     return items;
   }
   function folderButton(address: string, folder: string): HTMLButtonElement {
-    const item = button(kind === 'channel' ? '' : 'Показать в папке', () =>
-      action({ kind: 'show-folder', url: address, folder }),
-    );
-    if (kind === 'channel') {
-      item.className = 'folder-button';
-      const icon = document.createElement('span');
-      icon.className = 'folder-icon';
-      icon.setAttribute('aria-hidden', 'true');
-      item.append(icon);
-    }
-    item.setAttribute('aria-label', 'Показать в папке');
-    item.title = folder;
-    return item;
+    return folderIconButton(() => action({ kind: 'show-folder', url: address, folder }), folder);
   }
   function renderAttention(): HTMLElement[] {
     const cases = queue?.cases ?? [];
@@ -349,6 +337,18 @@ function button(label: string, run: () => void): HTMLButtonElement {
   node.textContent = label;
   node.onclick = run;
   return node;
+}
+
+function folderIconButton(run: () => void, title = 'Показать в папке'): HTMLButtonElement {
+  const item = button('', run);
+  item.className = 'folder-button';
+  item.setAttribute('aria-label', 'Показать в папке');
+  item.title = title;
+  const icon = document.createElement('span');
+  icon.className = 'folder-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  item.append(icon);
+  return item;
 }
 
 function post(message: DownloadFrameMessage): void {
