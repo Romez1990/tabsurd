@@ -33,6 +33,39 @@ progress {
   top: 5px;
 }
 
+.folder-button {
+  border-radius: 8px;
+  display: inline-grid;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  width: 32px;
+}
+
+.folder-icon {
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  box-sizing: border-box;
+  color: #fff;
+  display: inline-block;
+  filter: drop-shadow(0 0 1px light-dark(#121212, transparent));
+  height: 12px;
+  position: relative;
+  vertical-align: middle;
+  width: 18px;
+}
+
+.folder-icon::before {
+  background: currentColor;
+  border-radius: 2px 2px 0 0;
+  content: "";
+  height: 3px;
+  left: -2px;
+  position: absolute;
+  top: -4px;
+  width: 8px;
+}
+
 .button-group {
   --group-border: color-mix(in srgb, var(--banner-text) 50%, transparent);
   border: 1px solid var(--group-border);

@@ -186,9 +186,16 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     return items;
   }
   function folderButton(address: string, folder: string): HTMLButtonElement {
-    const item = button(kind === 'channel' ? '📁' : 'Показать в папке', () =>
+    const item = button(kind === 'channel' ? '' : 'Показать в папке', () =>
       action({ kind: 'show-folder', url: address, folder }),
     );
+    if (kind === 'channel') {
+      item.className = 'folder-button';
+      const icon = document.createElement('span');
+      icon.className = 'folder-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      item.append(icon);
+    }
     item.setAttribute('aria-label', 'Показать в папке');
     item.title = folder;
     return item;
