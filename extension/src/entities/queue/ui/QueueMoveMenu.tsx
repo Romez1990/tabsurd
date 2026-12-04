@@ -1,6 +1,9 @@
+import DeleteOutline from '@mui/icons-material/DeleteOutlined';
 import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import Tooltip from '@mui/material/Tooltip';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 import { QUEUE_PRIORITIES } from './QueuePriority';
 
@@ -14,6 +17,7 @@ export interface QueueMove {
   toStart: () => void;
   toEnd: () => void;
   priority?: { value: number; change: (value: number) => void };
+  trash?: () => void;
   groupPause?: { paused: boolean; toggle: () => void };
 }
 
@@ -26,6 +30,13 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
   const priority = move.priority;
   const pause = move.groupPause;
   return [
+    ...(move.trash
+      ? [
+          <MenuItem key="trash" onClick={act(move.trash)}>
+            В корзину
+          </MenuItem>,
+        ]
+      : []),
     ...(pause
       ? [
           <MenuItem key="group-pause" onClick={act(pause.toggle)}>
@@ -47,6 +58,23 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
       Вверх списка
     </MenuItem>,
   ];
+}
+
+export function QueueTrashButton({ onTrash }: { onTrash: () => void }) {
+  return (
+    <Tooltip title="В корзину">
+      <IconButton
+        size="small"
+        aria-label="В корзину"
+        onClick={(event) => {
+          event.stopPropagation();
+          onTrash();
+        }}
+      >
+        <DeleteOutline fontSize="small" />
+      </IconButton>
+    </Tooltip>
+  );
 }
 
 /** The header of a group with the menu on the right button: «Вниз списка», «Вверх списка». */

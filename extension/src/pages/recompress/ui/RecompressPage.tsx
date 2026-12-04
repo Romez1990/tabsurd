@@ -33,6 +33,7 @@ import {
   QueuePanel,
   QueuePriorityBadge,
   QueuePriorityField,
+  QueueTrashButton,
   queueColor,
   queueRowSx,
   readyShare,
@@ -383,6 +384,7 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
   const state = JOB_STATES[group.state] ?? { label: group.state, color: 'default' as const };
   const groupHint = canMove ? undefined : MOVE_HINT;
   const groupMove: QueueMove = {
+    ...(group.state === 'cancelled' ? { trash: () => act('delete') } : {}),
     disabled: !canMove,
     priority: {
       value: group.priority,
@@ -464,6 +466,7 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
                   Отменить
                 </Button>
               )}
+              {groupMove.trash && <QueueTrashButton onTrash={groupMove.trash} />}
             </Stack>
           </Stack>
         </AccordionSummary>

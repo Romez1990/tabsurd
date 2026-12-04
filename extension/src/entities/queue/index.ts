@@ -7,7 +7,7 @@ export { dropMoves, type QueueMoving, sendMoves } from './model/move';
 export { MessageKindIcon, MessageLine, type QueueMessage } from './ui/MessageLine';
 export { QueueFooter, type QueueSlice, useQueueSlice } from './ui/QueueFooter';
 export { QueueItem, type QueueItemProps, QueueItems, type QueueItemView } from './ui/QueueItem';
-export { MOVE_HINT, QueueGroupMenu, type QueueMove } from './ui/QueueMoveMenu';
+export { MOVE_HINT, QueueGroupMenu, type QueueMove, QueueTrashButton } from './ui/QueueMoveMenu';
 export {
   type CounterKind,
   CreateFooter,

@@ -21,7 +21,7 @@ import { hotkeyTitle } from '@/shared/lib';
 import { LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
 import { MessageKindIcon, MessageLine, type QueueMessage } from './MessageLine';
-import { MoveMenuItems, type QueueMove } from './QueueMoveMenu';
+import { MoveMenuItems, type QueueMove, QueueTrashButton } from './QueueMoveMenu';
 import { queueRowSx } from './queue-row-sx';
 
 /**
@@ -120,7 +120,7 @@ export function QueueItems({ view, cardSize, children }: { view: ListView; cardS
   );
 }
 
-function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActions, handle }: QueueItemProps) {
+function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActions, handle, move }: QueueItemProps) {
   const play = item.open;
   return (
     <Box
@@ -154,6 +154,7 @@ function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActi
         ))}
         <Chip size="small" color={item.stateTone} label={item.stateLabel} />
         <Stack direction="row" onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
+          {move?.trash && <QueueTrashButton onTrash={move.trash} />}
           {item.isLive && (
             <Tooltip title={withKey(item.isPaused ? 'Продолжить' : 'Пауза', keys?.pause)}>
               <IconButton
@@ -198,7 +199,7 @@ function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActi
   );
 }
 
-function QueueCard({ item, target, onAction, onRead, decisions, messageActions, handle }: QueueItemProps) {
+function QueueCard({ item, target, onAction, onRead, decisions, messageActions, handle, move }: QueueItemProps) {
   return (
     <Box
       onClick={item.open}
@@ -219,6 +220,11 @@ function QueueCard({ item, target, onAction, onRead, decisions, messageActions, 
         {handle && (
           <Box sx={{ position: 'absolute', top: 4, left: 4, bgcolor: 'background.paper', borderRadius: 1 }}>
             {handle}
+          </Box>
+        )}
+        {move?.trash && (
+          <Box sx={{ position: 'absolute', bottom: 4, right: 4, bgcolor: 'background.paper', borderRadius: 1 }}>
+            <QueueTrashButton onTrash={move.trash} />
           </Box>
         )}
         <MessageBadge

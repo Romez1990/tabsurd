@@ -40,6 +40,7 @@ import {
   type QueueMoving,
   QueuePanel,
   QueuePriorityBadge,
+  QueueTrashButton,
   queueColor,
   queueRowSx,
   readyShare,
@@ -130,7 +131,12 @@ export function QueuePage() {
           run(() => downloadAction(chosen.item.id, 'retry'));
       },
     },
-    { keys: ['Delete'], shown: 'Del', label: 'убрать группу в корзину', run: () => chosen && trashGroup(chosen.group) },
+    {
+      keys: ['Delete'],
+      shown: 'Del',
+      label: 'убрать группу в корзину',
+      run: () => chosen?.group.state === 'cancelled' && trashGroup(chosen.group),
+    },
     { keys: ['ArrowLeft'], shown: '← →', label: 'страницы', run: () => slice.turnPage(-1, queue?.total ?? 0) },
     {
       keys: ['ArrowRight'],
@@ -249,6 +255,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
   const groupMove: QueueMove = {
+    ...(group.state === 'cancelled' ? { trash: onTrash } : {}),
     disabled: !canMove,
     priority: {
       value: group.priority,
@@ -328,9 +335,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
                   Отменить
                 </Button>
               )}
-              <Button size="small" color="inherit" onClick={onTrash}>
-                В корзину
-              </Button>
+              {groupMove.trash && <QueueTrashButton onTrash={groupMove.trash} />}
             </Stack>
           </Stack>
         </AccordionSummary>
