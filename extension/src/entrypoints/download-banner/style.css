@@ -34,9 +34,28 @@ progress {
 }
 
 .button-group {
+  --group-border: color-mix(in srgb, var(--banner-text) 50%, transparent);
+  border: 1px solid var(--group-border);
+  border-radius: var(--banner-radius);
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
+}
+
+.button-group > button {
+  border-radius: 0;
+  font-size: 13px;
+  padding: 8px;
+  text-transform: uppercase;
+}
+
+.button-group > button:first-child {
+  border-end-start-radius: calc(var(--banner-radius) - 1px);
+  border-start-start-radius: calc(var(--banner-radius) - 1px);
+}
+
+.button-group > button:last-child {
+  border-end-end-radius: calc(var(--banner-radius) - 1px);
+  border-inline-start: 1px solid var(--group-border);
+  border-start-end-radius: calc(var(--banner-radius) - 1px);
 }
 
 .primary {
