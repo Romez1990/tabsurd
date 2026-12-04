@@ -158,7 +158,9 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     }
     const status = state?.status;
     if (!status || !check) {
-      const progress = document.createElement('progress');
+      const progress = document.createElement('div');
+      progress.className = 'loading';
+      progress.setAttribute('role', 'progressbar');
       progress.setAttribute('aria-label', 'Загружаем данные видео');
       return [progress];
     }
