@@ -31,6 +31,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
   const actions = document.createElement('section');
   const attention = document.createElement('section');
   const hint = document.createElement('p');
+  hint.className = 'status error';
   hint.setAttribute('role', 'status');
   const matches = document.createElement('section');
   const watch = document.createElement('section');
@@ -144,8 +145,11 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     }
     const error = checkError || state?.error;
     if (error) {
+      const message = document.createElement('span');
+      message.className = 'status error';
+      message.textContent = error;
       return [
-        error,
+        message,
         button('Повторить', () => {
           if (checkError) void requestPageCheck(tabId, url, true).catch(showError);
           if (state?.error) void requestVisiblePageStatus(url).catch(showError);
@@ -164,12 +168,14 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       const text = document.createElement('span');
       text.textContent = status.paused ? `${label} · На паузе` : label;
       text.title = status.queued ?? status.downloaded ?? '';
-      if (label === 'В очереди' || label === 'В очереди сжатия') text.className = 'queued';
-      if (label === 'Уже скачано') text.className = 'success';
-      if (label === 'Ожидается удаление оригинала') text.className = 'warning';
+      if (status.paused || label === 'Ожидается удаление оригинала') text.className = 'status warning';
+      else if (label === 'В очереди' || label === 'В очереди сжатия') text.className = 'status queued';
+      else if (label === 'Уже скачано') text.className = 'status success';
       items.push(text);
     } else {
-      items.push(button('Скачать видео', () => openForm('download')));
+      const download = button('Скачать видео', () => openForm('download'));
+      download.className = 'primary';
+      items.push(download);
     }
     if (status.downloaded) {
       items.push(button('Показать в папке', () => action({ kind: 'show-file', url })));

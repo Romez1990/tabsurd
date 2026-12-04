@@ -19,6 +19,7 @@ export function mountSavedBannerPage(root: HTMLElement): void {
   title.textContent = 'Уже сохранено';
   const close = document.createElement('button');
   close.type = 'button';
+  close.className = 'close';
   close.textContent = '×';
   close.setAttribute('aria-label', 'Закрыть');
   close.onclick = () => post({ tabsurd: 'banner-close' });

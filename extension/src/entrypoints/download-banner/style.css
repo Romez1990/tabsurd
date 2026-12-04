@@ -1,18 +1,7 @@
-:root {
-  color-scheme: light dark;
-  font:
-    14px system-ui,
-    sans-serif;
-}
-
-body {
-  margin: 0;
-}
+@import "../../shared/ui/site-banner.css";
 
 #root {
-  background: Canvas;
-  color: CanvasText;
-  padding: 8px 36px 8px 12px;
+  padding: 10px 44px 10px 12px;
   position: relative;
 }
 
@@ -24,29 +13,21 @@ section,
   gap: 6px;
 }
 
-section + section:not(:empty) {
+section:not(:empty) ~ section:not(:empty) {
   margin-top: 6px;
 }
 
 section:empty,
-p:empty,
-[hidden] {
+p:empty {
   display: none;
 }
 
-button {
-  background: ButtonFace;
-  border: 1px solid ButtonBorder;
-  border-radius: 4px;
-  color: ButtonText;
-  cursor: pointer;
-  font: inherit;
-  padding: 3px 6px;
+input,
+progress {
+  accent-color: var(--banner-primary);
 }
 
 .close {
-  background: transparent;
-  border: 0;
   position: absolute;
   right: 6px;
   top: 5px;
@@ -54,23 +35,51 @@ button {
 
 .button-group {
   display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
 }
-.button-group > :first-child {
-  border-radius: 4px 0 0 4px;
+
+.primary {
+  background: var(--banner-primary);
+  color: var(--banner-on-primary);
 }
-.button-group > :last-child {
-  border-left: 0;
-  border-radius: 0 4px 4px 0;
+
+.primary:hover {
+  background: color-mix(in srgb, var(--banner-primary) 83%, var(--banner-text));
 }
+
 .queued {
-  color: light-dark(#7b1fa2, #df9ff2);
+  --status-accent: var(--banner-queued);
 }
+
 .warning {
-  color: light-dark(#ad4b00, #ffae67);
+  --status-accent: var(--banner-warning);
 }
+
 .success {
-  color: light-dark(#186837, #82daa3);
+  --status-accent: var(--banner-success);
 }
+
+.error {
+  --status-accent: var(--banner-error);
+}
+
+.status {
+  background: color-mix(in srgb, var(--status-accent) 12%, var(--banner-surface));
+  border-radius: var(--banner-radius);
+  color: color-mix(in srgb, var(--status-accent) 60%, var(--banner-text));
+  overflow-wrap: anywhere;
+  padding: 4px 8px;
+}
+
+p.status {
+  margin: 0 0 6px;
+}
+
 button.success {
-  background: light-dark(#e2f5e8, #143821);
+  --button-accent: var(--banner-success);
+}
+
+button.success:hover {
+  background: color-mix(in srgb, var(--button-accent) 22%, var(--banner-surface));
 }

@@ -1,0 +1,54 @@
+:root {
+  color-scheme: light dark;
+  --banner-primary: light-dark(#3b5bdb, #90caf9);
+  --banner-success: light-dark(#2e7d32, #66bb6a);
+  --banner-warning: light-dark(#ed6c02, #ffa726);
+  --banner-error: light-dark(#d32f2f, #f44336);
+  --banner-queued: #9c27b0;
+  --banner-surface: light-dark(#fff, #121212);
+  --banner-text: light-dark(rgba(0, 0, 0, 0.87), #fff);
+  --banner-on-primary: light-dark(#fff, rgba(0, 0, 0, 0.87));
+  --banner-radius: 10px;
+  font:
+    16px / 1.4 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  background: var(--banner-surface);
+  color: var(--banner-text);
+}
+
+[hidden] {
+  display: none;
+}
+
+button {
+  --button-accent: var(--banner-primary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--banner-radius);
+  color: color-mix(in srgb, var(--button-accent) 75%, var(--banner-text));
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  padding: 5px 10px;
+}
+
+button:hover {
+  background: color-mix(in srgb, var(--button-accent) 14%, var(--banner-surface));
+}
+
+:is(button, input):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.close {
+  color: var(--banner-text);
+  min-width: 32px;
+}
