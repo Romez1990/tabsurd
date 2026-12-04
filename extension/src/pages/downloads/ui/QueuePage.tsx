@@ -246,13 +246,11 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
   const groupMove: QueueMove = {
-    within: 'queue',
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveGroup, [[group.id, null]])),
     toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
   };
   const itemMove = (id: number): QueueMove => ({
-    within: 'group',
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),

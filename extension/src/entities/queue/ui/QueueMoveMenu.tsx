@@ -8,37 +8,29 @@ export const MOVE_HINT = 'Выключите фильтр, чтобы менят
 
 /** The far moves of an item or a group, for the menu on the right button. */
 export interface QueueMove {
-  /** A video or a file moves within its group, a group within the queue. */
-  within: 'group' | 'queue';
   /** With a filter on, the items are there but turned off. */
   disabled: boolean;
   toStart: () => void;
   toEnd: () => void;
 }
 
-const MOVE_LABELS = {
-  group: { start: 'В начало группы', end: 'В конец группы' },
-  queue: { start: 'В начало очереди', end: 'В конец очереди' },
-};
-
-/** «В начало…» and «В конец…» of the menu on the right button. */
+/** «Вниз списка» and «Вверх списка» of the menu on the right button. */
 export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () => void }) {
-  const { start, end } = MOVE_LABELS[move.within];
   const act = (action: () => void) => () => {
     onClose();
     action();
   };
   return [
     <MenuItem key="start" disabled={move.disabled} onClick={act(move.toStart)}>
-      {start}
+      Вниз списка
     </MenuItem>,
     <MenuItem key="end" disabled={move.disabled} onClick={act(move.toEnd)}>
-      {end}
+      Вверх списка
     </MenuItem>,
   ];
 }
 
-/** The header of a group or a job with the menu on the right button: «В начало очереди», «В конец очереди». */
+/** The header of a group or a job with the menu on the right button: «Вниз списка», «Вверх списка». */
 export function QueueGroupMenu({ move, children }: { move: QueueMove; children: ReactNode }) {
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   return (

@@ -80,7 +80,7 @@ export interface QueueItemProps {
   messageActions?: ((message: QueueMessage) => ReactNode) | undefined;
   /** The handle ⋮⋮ (docs/extension/queues.md, section 9): on the left of a row, in the corner of a card. */
   handle?: ReactNode | undefined;
-  /** «В начало…» and «В конец…» in the menu. */
+  /** «Вниз списка» and «Вверх списка» in the menu. */
   move?: QueueMove | undefined;
 }
 

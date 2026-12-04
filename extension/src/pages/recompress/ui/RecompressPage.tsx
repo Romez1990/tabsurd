@@ -372,13 +372,11 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, 
   const state = JOB_STATES[job.state] ?? { label: job.state, color: 'default' as const };
   const jobHint = canMove ? undefined : MOVE_HINT;
   const jobMove: QueueMove = {
-    within: 'queue',
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveGroup, [[job.id, null]])),
     toEnd: () => run(() => sendMoves(moveGroup, [[job.id, 'end']])),
   };
   const fileMove = (id: number): QueueMove => ({
-    within: 'group',
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
