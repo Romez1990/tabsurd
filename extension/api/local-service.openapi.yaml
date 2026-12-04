@@ -1004,7 +1004,7 @@ paths:
           description: Wrong folder, filter or preset edit
       security:
       - HTTPBearer: []
-  /api/downloads/items/next:
+  /api/downloads/jobs/next:
     get:
       tags:
       - downloads
@@ -1114,7 +1114,7 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/downloads/items/{download_id}/play:
+  /api/downloads/jobs/{job_id}/play:
     post:
       tags:
       - downloads
@@ -1123,12 +1123,12 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
-      - name: download_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Download Id
+          title: Job Id
       responses:
         '204':
           description: Successful Response
@@ -1146,7 +1146,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/items/{download_id}/original/play:
+  /api/downloads/jobs/{job_id}/original/play:
     post:
       tags:
       - downloads
@@ -1155,12 +1155,12 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
-      - name: download_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Download Id
+          title: Job Id
       responses:
         '204':
           description: Successful Response
@@ -1178,7 +1178,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/items/{download_id}/original/done:
+  /api/downloads/jobs/{job_id}/original/done:
     post:
       tags:
       - downloads
@@ -1188,12 +1188,12 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
-      - name: download_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Download Id
+          title: Job Id
       responses:
         '204':
           description: Successful Response
@@ -1211,7 +1211,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/items/{download_id}/duplicate:
+  /api/downloads/jobs/{job_id}/duplicate:
     post:
       tags:
       - downloads
@@ -1221,12 +1221,12 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
-      - name: download_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Download Id
+          title: Job Id
       requestBody:
         required: true
         content:
@@ -1250,7 +1250,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/items/{download_id}/redownload-mismatch:
+  /api/downloads/jobs/{job_id}/redownload-mismatch:
     post:
       tags:
       - downloads
@@ -1261,12 +1261,12 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
-      - name: download_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Download Id
+          title: Job Id
       requestBody:
         required: true
         content:
@@ -1828,7 +1828,7 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/recompress/items/next:
+  /api/recompress/jobs/next:
     get:
       tags:
       - recompress
@@ -2172,7 +2172,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/{queue}/items/{item_id}/move:
+  /api/{queue}/jobs/{job_id}/move:
     post:
       tags:
       - queues
@@ -2190,12 +2190,12 @@ paths:
           - recompress
           type: string
           title: Queue
-      - name: item_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Item Id
+          title: Job Id
       requestBody:
         required: true
         content:
@@ -2219,7 +2219,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/{queue}/items/{item_id}/pause:
+  /api/{queue}/jobs/{job_id}/pause:
     post:
       tags:
       - queues
@@ -2239,12 +2239,12 @@ paths:
           - recompress
           type: string
           title: Queue
-      - name: item_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Item Id
+          title: Job Id
       requestBody:
         required: true
         content:
@@ -2268,7 +2268,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/{queue}/items/{item_id}/cancel:
+  /api/{queue}/jobs/{job_id}/cancel:
     post:
       tags:
       - queues
@@ -2286,12 +2286,12 @@ paths:
           - recompress
           type: string
           title: Queue
-      - name: item_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Item Id
+          title: Job Id
       responses:
         '204':
           description: Successful Response
@@ -2309,7 +2309,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/{queue}/items/{item_id}/retry:
+  /api/{queue}/jobs/{job_id}/retry:
     post:
       tags:
       - queues
@@ -2329,12 +2329,12 @@ paths:
           - recompress
           type: string
           title: Queue
-      - name: item_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Item Id
+          title: Job Id
       responses:
         '204':
           description: Successful Response
@@ -2352,7 +2352,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/{queue}/items/{item_id}/skip:
+  /api/{queue}/jobs/{job_id}/skip:
     post:
       tags:
       - queues
@@ -2371,12 +2371,12 @@ paths:
           - recompress
           type: string
           title: Queue
-      - name: item_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Item Id
+          title: Job Id
       responses:
         '204':
           description: Successful Response
@@ -2394,7 +2394,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/{queue}/items/{item_id}/show:
+  /api/{queue}/jobs/{job_id}/show:
     post:
       tags:
       - queues
@@ -2414,12 +2414,12 @@ paths:
           - recompress
           type: string
           title: Queue
-      - name: item_id
+      - name: job_id
         in: path
         required: true
         schema:
           type: integer
-          title: Item Id
+          title: Job Id
       - name: which
         in: query
         required: false

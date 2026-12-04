@@ -495,7 +495,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/items/next": {
+    "/api/downloads/jobs/next": {
         parameters: {
             query?: never;
             header?: never;
@@ -553,7 +553,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/items/{download_id}/play": {
+    "/api/downloads/jobs/{job_id}/play": {
         parameters: {
             query?: never;
             header?: never;
@@ -570,7 +570,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/items/{download_id}/original/play": {
+    "/api/downloads/jobs/{job_id}/original/play": {
         parameters: {
             query?: never;
             header?: never;
@@ -587,7 +587,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/items/{download_id}/original/done": {
+    "/api/downloads/jobs/{job_id}/original/done": {
         parameters: {
             query?: never;
             header?: never;
@@ -607,7 +607,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/items/{download_id}/duplicate": {
+    "/api/downloads/jobs/{job_id}/duplicate": {
         parameters: {
             query?: never;
             header?: never;
@@ -627,7 +627,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/items/{download_id}/redownload-mismatch": {
+    "/api/downloads/jobs/{job_id}/redownload-mismatch": {
         parameters: {
             query?: never;
             header?: never;
@@ -924,7 +924,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/recompress/items/next": {
+    "/api/recompress/jobs/next": {
         parameters: {
             query?: never;
             header?: never;
@@ -1076,7 +1076,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/{queue}/items/{item_id}/move": {
+    "/api/{queue}/jobs/{job_id}/move": {
         parameters: {
             query?: never;
             header?: never;
@@ -1093,7 +1093,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/{queue}/items/{item_id}/pause": {
+    "/api/{queue}/jobs/{job_id}/pause": {
         parameters: {
             query?: never;
             header?: never;
@@ -1113,7 +1113,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/{queue}/items/{item_id}/cancel": {
+    "/api/{queue}/jobs/{job_id}/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -1130,7 +1130,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/{queue}/items/{item_id}/retry": {
+    "/api/{queue}/jobs/{job_id}/retry": {
         parameters: {
             query?: never;
             header?: never;
@@ -1150,7 +1150,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/{queue}/items/{item_id}/skip": {
+    "/api/{queue}/jobs/{job_id}/skip": {
         parameters: {
             query?: never;
             header?: never;
@@ -1170,7 +1170,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/{queue}/items/{item_id}/show": {
+    "/api/{queue}/jobs/{job_id}/show": {
         parameters: {
             query?: never;
             header?: never;
@@ -7015,7 +7015,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                download_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -7072,7 +7072,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                download_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -7129,7 +7129,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                download_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -7186,7 +7186,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                download_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -7247,7 +7247,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                download_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -8557,7 +8557,7 @@ export interface operations {
             header?: never;
             path: {
                 queue: "downloads" | "recompress";
-                item_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -8619,7 +8619,7 @@ export interface operations {
             header?: never;
             path: {
                 queue: "downloads" | "recompress";
-                item_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -8681,7 +8681,7 @@ export interface operations {
             header?: never;
             path: {
                 queue: "downloads" | "recompress";
-                item_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -8739,7 +8739,7 @@ export interface operations {
             header?: never;
             path: {
                 queue: "downloads" | "recompress";
-                item_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -8797,7 +8797,7 @@ export interface operations {
             header?: never;
             path: {
                 queue: "downloads" | "recompress";
-                item_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
@@ -8857,7 +8857,7 @@ export interface operations {
             header?: never;
             path: {
                 queue: "downloads" | "recompress";
-                item_id: number;
+                job_id: number;
             };
             cookie?: never;
         };
