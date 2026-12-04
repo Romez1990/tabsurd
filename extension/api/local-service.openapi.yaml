@@ -1805,7 +1805,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/JobRequest'
+              $ref: '#/components/schemas/RecompressGroupRequest'
         required: true
       responses:
         '201':
@@ -5323,58 +5323,6 @@ components:
       - b
       title: InterestModel
       description: Coefficients of the interest score (watch_stats.md, section 5.3).
-    JobRequest:
-      properties:
-        folder:
-          type: string
-          minLength: 3
-          title: Folder
-          description: Full path of the folder
-        preset_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Preset Id
-          description: The chosen preset; none — «По умолчанию» (recompress.md, 3)
-        preset_edits:
-          anyOf:
-          - $ref: '#/components/schemas/PresetFields'
-          - type: 'null'
-        mode:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Mode
-          description: Normalization mode
-        files:
-          anyOf:
-          - items:
-              type: string
-            type: array
-          - type: 'null'
-          title: Files
-          description: Full paths of the files checked in the tree; none — the whole folder
-        confirmed:
-          items:
-            type: string
-          type: array
-          title: Confirmed
-          description: Paths of the files whose warnings the user accepted
-        paused:
-          type: boolean
-          title: Paused
-          description: Create the group on pause
-          default: false
-        priority:
-          type: integer
-          maximum: 9.0
-          minimum: 1.0
-          title: Priority
-          default: 5
-      type: object
-      required:
-      - folder
-      title: JobRequest
     Kind:
       type: string
       enum:
@@ -6373,6 +6321,58 @@ components:
       title: QueueStart
       description: 'Where the play queue comes from (vlc_tracking.md, section 3): the request that gave
         the listing.'
+    RecompressGroupRequest:
+      properties:
+        folder:
+          type: string
+          minLength: 3
+          title: Folder
+          description: Full path of the folder
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — «По умолчанию» (recompress.md, 3)
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
+        mode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mode
+          description: Normalization mode
+        files:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Files
+          description: Full paths of the files checked in the tree; none — the whole folder
+        confirmed:
+          items:
+            type: string
+          type: array
+          title: Confirmed
+          description: Paths of the files whose warnings the user accepted
+        paused:
+          type: boolean
+          title: Paused
+          description: Create the group on pause
+          default: false
+        priority:
+          type: integer
+          maximum: 9.0
+          minimum: 1.0
+          title: Priority
+          default: 5
+      type: object
+      required:
+      - folder
+      title: RecompressGroupRequest
     RecompressGroupSummaryModel:
       properties:
         id:

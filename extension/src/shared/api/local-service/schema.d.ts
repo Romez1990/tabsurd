@@ -2613,46 +2613,6 @@ export interface components {
              */
             b: number;
         };
-        /** JobRequest */
-        JobRequest: {
-            /**
-             * Folder
-             * @description Full path of the folder
-             */
-            folder: string;
-            /**
-             * Preset Id
-             * @description The chosen preset; none — «По умолчанию» (recompress.md, 3)
-             */
-            preset_id?: number | null;
-            preset_edits?: components["schemas"]["PresetFields"] | null;
-            /**
-             * Mode
-             * @description Normalization mode
-             */
-            mode?: string | null;
-            /**
-             * Files
-             * @description Full paths of the files checked in the tree; none — the whole folder
-             */
-            files?: string[] | null;
-            /**
-             * Confirmed
-             * @description Paths of the files whose warnings the user accepted
-             */
-            confirmed?: string[];
-            /**
-             * Paused
-             * @description Create the group on pause
-             * @default false
-             */
-            paused: boolean;
-            /**
-             * Priority
-             * @default 5
-             */
-            priority: number;
-        };
         /**
          * Kind
          * @enum {string}
@@ -3313,6 +3273,46 @@ export interface components {
              * @description The place of the video the playing starts at, from 0
              */
             offset: number;
+        };
+        /** RecompressGroupRequest */
+        RecompressGroupRequest: {
+            /**
+             * Folder
+             * @description Full path of the folder
+             */
+            folder: string;
+            /**
+             * Preset Id
+             * @description The chosen preset; none — «По умолчанию» (recompress.md, 3)
+             */
+            preset_id?: number | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
+            /**
+             * Mode
+             * @description Normalization mode
+             */
+            mode?: string | null;
+            /**
+             * Files
+             * @description Full paths of the files checked in the tree; none — the whole folder
+             */
+            files?: string[] | null;
+            /**
+             * Confirmed
+             * @description Paths of the files whose warnings the user accepted
+             */
+            confirmed?: string[];
+            /**
+             * Paused
+             * @description Create the group on pause
+             * @default false
+             */
+            paused: boolean;
+            /**
+             * Priority
+             * @default 5
+             */
+            priority: number;
         };
         /** RecompressGroupSummaryModel */
         RecompressGroupSummaryModel: {
@@ -8062,7 +8062,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["JobRequest"];
+                "application/json": components["schemas"]["RecompressGroupRequest"];
             };
         };
         responses: {
