@@ -30,14 +30,11 @@ import {
   type QueueMove,
   type QueueMoving,
   QueuePanel,
-  type QueueState,
   queueColor,
   queueRowSx,
-  queueState,
   readyShare,
   remainingText,
   sendMoves,
-  startPlan,
   useQueueAddress,
   useQueueSlice,
   useScrollTarget,
@@ -118,7 +115,7 @@ export function RecompressPage() {
       <ServiceDown online={online}>
         <Stack spacing={1}>
           {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
-          <NewJob run={run} state={queue ? queueState(queue) : null} />
+          <NewJob run={run} />
           {queue && (
             <QueuePanel
               pause={queue.pause}
@@ -165,19 +162,19 @@ export function RecompressPage() {
   );
 }
 
-/** New job: folder, preset with edits in the common field order, file check, "Start the queue". */
+/** New job: folder, preset with edits in the common field order, file check, initial group pause. */
 /** Files the database does not know cannot go into a job (docs/extension/queues.md, section 1.1). */
 const indexedOnly: ReasonOf = (file) => (file.in_files ? null : 'Файла нет в базе: нужна индексация');
 
 /** How long after the last edit of the preset the folder is checked again. */
 const CHECK_DELAY_MS = 600;
 
-function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
+function NewJob({ run }: { run: Run }) {
   const [folder, setFolder] = useState('');
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
   const [check, setCheck] = useState<JobCheck | null>(null);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
-  const [start, setStart] = useState(true);
+  const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
   const files = useFolderTree(folder, indexedOnly);
   const runOf = useRef(run);
@@ -271,7 +268,7 @@ function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
             ))}
           <PresetSection value={preset} onChange={setPreset} bySite={false} />
           {check && <Summary files={chosen.map((path) => byPath.get(path) as FileCheck)} />}
-          <CreateFooter start={start} onStart={setStart} state={state}>
+          <CreateFooter paused={paused} onPaused={setPaused}>
             <Button
               variant="contained"
               disabled={!check || busy || chosen.length === 0}
@@ -282,7 +279,7 @@ function NewJob({ run, state }: { run: Run; state: QueueState | null }) {
                     preset,
                     [...confirmed].filter((path) => files.checked.has(path)),
                     chosen,
-                    startPlan(start, state),
+                    paused,
                   );
                   setFolder('');
                   setConfirmed(new Set());

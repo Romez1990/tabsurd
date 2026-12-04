@@ -48,14 +48,11 @@ export async function createJob(
   preset: RunPreset,
   confirmed: string[],
   files: string[],
-  { start, pauseNew }: { start: boolean; pauseNew: boolean },
+  paused: boolean,
 ): Promise<Job> {
-  const job = unwrap(
-    await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, files, start } }),
+  return unwrap(
+    await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, files, paused } }),
   );
-  // A working queue goes on; only the new job waits (docs/extension/queues.md, section 2).
-  if (pauseNew) await queueGroupAction('recompress', job.id, 'pause');
-  return job;
 }
 
 export async function nextItem(

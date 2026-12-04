@@ -51,12 +51,10 @@ export class NotConnectedError extends Error {
 
 /**
  * How to queue: "Temporarily keep the original" and "Start the queue" (docs/extension/pages/downloads.md, section 0).
- * `pauseNew` pauses the new group right after it is created, for a working queue (docs/extension/queues.md, section 2).
  */
 export interface EnqueueOptions {
   keepOriginal: boolean;
-  start: boolean;
-  pauseNew?: boolean;
+  paused: boolean;
   musicOnly?: boolean;
   /** Downloads videos without music into `New/No music` instead of deleting them (downloader.md, section 8). */
   keepNoMusic?: boolean;
@@ -154,15 +152,10 @@ export async function enqueueVideo(
     music_only: options.musicOnly ?? false,
     keep_no_music: options.keepNoMusic ?? false,
     keep_original: options.keepOriginal,
-    start: options.start,
+    paused: options.paused,
     inside_model: options.insideModel ?? true,
   };
-  return pausedIfAsked(unwrap(await (await client()).POST('/api/downloads', { body })), options);
-}
-
-async function pausedIfAsked(group: Group, options: EnqueueOptions): Promise<Group> {
-  if (options.pauseNew) await queueGroupAction('downloads', group.id, 'pause');
-  return group;
+  return unwrap(await (await client()).POST('/api/downloads', { body }));
 }
 
 /** A channel is queued at once without waiting for the list: a group showing "counting…". */
@@ -180,9 +173,9 @@ export async function enqueueChannel(
     ...preset,
     cookies: await siteCookies(url),
     keep_original: options.keepOriginal,
-    start: options.start,
+    paused: options.paused,
   };
-  return pausedIfAsked(unwrap(await (await client()).POST('/api/downloads/channel', { body })), options);
+  return unwrap(await (await client()).POST('/api/downloads/channel', { body }));
 }
 
 export async function subscribe(

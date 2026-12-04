@@ -29,7 +29,7 @@ import {
   type Subscription,
   subscribe,
 } from '@/entities/download';
-import { CreateFooter, startPlan, useQueueState } from '@/entities/queue';
+import { CreateFooter } from '@/entities/queue';
 import { PresetSection } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
@@ -108,8 +108,7 @@ function NewDownload({
   const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false, keep_no_music: false });
   const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
-  const [start, setStart] = useState(true);
-  const queueState = useQueueState('downloads');
+  const [paused, setPaused] = useState(false);
   /** How many pass the filters; `null` means still counting (tidy-reel/docs/downloader.md, section 6.0). */
   const [matching, setMatching] = useState<number | null>(null);
 
@@ -191,11 +190,9 @@ function NewDownload({
     if (!folder) return;
     setBusy(true);
     try {
-      const plan = startPlan(start, queueState);
       const options = {
         keepOriginal,
-        start: plan.start,
-        pauseNew: plan.pauseNew,
+        paused,
         musicOnly: filters.music_only,
         keepNoMusic: filters.music_only && filters.keep_no_music,
         insideModel,
@@ -372,7 +369,7 @@ function NewDownload({
       {check && (
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
           {video && (
-            <CreateFooter start={start} onStart={setStart} state={queueState}>
+            <CreateFooter paused={paused} onPaused={setPaused}>
               <Button variant="contained" disabled={!folder || busy} onClick={() => void submit()}>
                 {video.downloaded ? 'Скачать ещё раз' : 'Скачать'}
               </Button>
@@ -386,9 +383,8 @@ function NewDownload({
                 onMode={setMode}
                 onlyNew={onlyNew}
                 onOnlyNew={setOnlyNew}
-                start={start}
-                onStart={setStart}
-                queueState={queueState}
+                paused={paused}
+                onPaused={setPaused}
                 disabled={!canSubmit}
                 onSubmit={() => void submit()}
               />
