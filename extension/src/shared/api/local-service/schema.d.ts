@@ -2158,8 +2158,29 @@ export interface components {
          * @enum {string}
          */
         Direction: "desc" | "asc";
-        /** DownloadModel */
-        DownloadModel: {
+        /** DownloadGroupSummaryModel */
+        DownloadGroupSummaryModel: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Paused */
+            paused: boolean;
+            /** Priority */
+            priority: number;
+            /**
+             * Preset Id
+             * @description The chosen preset; none — the preset of the site of each video
+             */
+            preset_id: number | null;
+            preset_edits: components["schemas"]["PresetFields"] | null;
+            /** Jobs */
+            jobs: components["schemas"]["DownloadJobSummaryModel"][];
+        };
+        /** DownloadJobSummaryModel */
+        DownloadJobSummaryModel: {
             /** Id */
             id: number;
             /** Url */
@@ -2498,27 +2519,6 @@ export interface components {
          * @enum {string}
          */
         GroupKind: "model" | "channel" | "tag" | "category";
-        /** GroupModel */
-        GroupModel: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            /** Kind */
-            kind: string;
-            /** Paused */
-            paused: boolean;
-            /** Priority */
-            priority: number;
-            /**
-             * Preset Id
-             * @description The chosen preset; none — the preset of the site of each video
-             */
-            preset_id: number | null;
-            preset_edits: components["schemas"]["PresetFields"] | null;
-            /** Downloads */
-            downloads: components["schemas"]["DownloadModel"][];
-        };
         /** GroupReportModel */
         GroupReportModel: {
             /** Kind */
@@ -2612,52 +2612,6 @@ export interface components {
              * @description Weight of the sympathy to the channel
              */
             b: number;
-        };
-        /** JobModel */
-        JobModel: {
-            /** Id */
-            id: number;
-            /** Priority */
-            priority: number;
-            /** Folder */
-            folder: string;
-            /**
-             * Preset Id
-             * @description None — «По умолчанию»
-             */
-            preset_id: number | null;
-            preset_edits: components["schemas"]["PresetFields"] | null;
-            /** Mode */
-            mode: string | null;
-            /** State */
-            state: string;
-            /** Total */
-            total: number | null;
-            /** Done */
-            done: number;
-            /** Compressed */
-            compressed: number;
-            /** Kept */
-            kept: number;
-            /** Saved Bytes */
-            saved_bytes: number;
-            /** Current */
-            current: string | null;
-            /** Progress */
-            progress: number | null;
-            /**
-             * Eta Seconds
-             * @description Seconds left to recompress the current file (recompress.md, 2.12.1)
-             */
-            eta_seconds?: number | null;
-            /** @description Why the job stopped */
-            error: components["schemas"]["MessageModel"] | null;
-            /** @description Files left: the live time of the current file, the estimates of the others times the pace (recompress.md, 2.12.1) */
-            remaining: components["schemas"]["RemainingModel"];
-            /** Created At */
-            created_at: string;
-            /** Finished At */
-            finished_at: string | null;
         };
         /** JobRequest */
         JobRequest: {
@@ -3359,6 +3313,52 @@ export interface components {
              * @description The place of the video the playing starts at, from 0
              */
             offset: number;
+        };
+        /** RecompressGroupSummaryModel */
+        RecompressGroupSummaryModel: {
+            /** Id */
+            id: number;
+            /** Priority */
+            priority: number;
+            /** Folder */
+            folder: string;
+            /**
+             * Preset Id
+             * @description None — «По умолчанию»
+             */
+            preset_id: number | null;
+            preset_edits: components["schemas"]["PresetFields"] | null;
+            /** Mode */
+            mode: string | null;
+            /** State */
+            state: string;
+            /** Total */
+            total: number | null;
+            /** Done */
+            done: number;
+            /** Compressed */
+            compressed: number;
+            /** Kept */
+            kept: number;
+            /** Saved Bytes */
+            saved_bytes: number;
+            /** Current */
+            current: string | null;
+            /** Progress */
+            progress: number | null;
+            /**
+             * Eta Seconds
+             * @description Seconds left to recompress the current file (recompress.md, 2.12.1)
+             */
+            eta_seconds?: number | null;
+            /** @description Why the job stopped */
+            error: components["schemas"]["MessageModel"] | null;
+            /** @description Files left: the live time of the current file, the estimates of the others times the pace (recompress.md, 2.12.1) */
+            remaining: components["schemas"]["RemainingModel"];
+            /** Created At */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
         };
         /**
          * RedownloadFileModel
@@ -4467,10 +4467,10 @@ export interface components {
              */
             continued: boolean;
             /** Items */
-            items: components["schemas"]["DownloadItemModel"][];
+            items: components["schemas"]["DownloadJobModel"][];
         };
-        /** DownloadItemModel */
-        DownloadItemModel: {
+        /** DownloadJobModel */
+        DownloadJobModel: {
             /** Id */
             id: number;
             /** Url */
@@ -4678,126 +4678,6 @@ export interface components {
          * @enum {string}
          */
         GroupState: "waiting" | "working" | "done" | "paused" | "error" | "cancelled";
-        /**
-         * JobFileModel
-         * @description A file of a job in the history (recompress.md, section 6.5).
-         */
-        JobFileModel: {
-            /** Id */
-            id: number;
-            /** Path */
-            path: string;
-            /**
-             * Title
-             * @description The name of the file without the marks of the best moments (hot_moments.md, 1)
-             */
-            title: string;
-            /**
-             * State
-             * @description queued, paused, running, done, error or cancelled
-             */
-            state: string;
-            /**
-             * Outcome
-             * @description docs/codes.md, section 1; None — not touched
-             */
-            outcome: string | null;
-            /** Size Before */
-            size_before: number | null;
-            /** Size After */
-            size_after: number | null;
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Estimate Seconds
-             * @description Recompression time estimate, made when the job was created
-             * @default null
-             */
-            estimate_seconds: number | null;
-            /**
-             * Estimate Frees
-             * @description How many bytes it will free, an estimate
-             * @default null
-             */
-            estimate_frees: number | null;
-            /**
-             * Thumbnail Url
-             * @description The signed address of the thumbnail of the file in the archive, without the host; None if the files database has no such file (local_service.md, section 7.2.1)
-             * @default null
-             */
-            thumbnail_url: string | null;
-            /** Messages */
-            messages: components["schemas"]["QueueMessageModel"][];
-            /**
-             * New
-             * @description Only in a diff: the file was not in the window before
-             * @default false
-             */
-            new: boolean;
-            /**
-             * After
-             * @description Only in a diff, with `new`: the file before it in the window, None — the first
-             * @default null
-             */
-            after: number | null;
-        };
-        /**
-         * JobGroupModel
-         * @description A job with the files of the window only; the header is counted over the whole job.
-         */
-        JobGroupModel: {
-            /** Id */
-            id: number;
-            /** Priority */
-            priority: number;
-            /** Folder */
-            folder: string;
-            /**
-             * Preset Id
-             * @description None — «По умолчанию»
-             */
-            preset_id: number | null;
-            preset_edits: components["schemas"]["PresetFields"] | null;
-            /** Mode */
-            mode: string | null;
-            /** State */
-            state: string;
-            /** Total */
-            total: number | null;
-            /** Done */
-            done: number;
-            /** Compressed */
-            compressed: number;
-            /** Kept */
-            kept: number;
-            /** Saved Bytes */
-            saved_bytes: number;
-            /** Current */
-            current: string | null;
-            /** Progress */
-            progress: number | null;
-            /**
-             * Eta Seconds
-             * @description Seconds left to recompress the current file (recompress.md, 2.12.1)
-             * @default null
-             */
-            eta_seconds: number | null;
-            /** @description Why the job stopped */
-            error: components["schemas"]["MessageModel"] | null;
-            /** @description Files left: the live time of the current file, the estimates of the others times the pace (recompress.md, 2.12.1) */
-            remaining: components["schemas"]["RemainingModel"];
-            /** Created At */
-            created_at: string;
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Continued
-             * @description The job began before the window: the extension adds «(продолжение)»
-             */
-            continued: boolean;
-            /** Items */
-            items: components["schemas"]["JobFileModel"][];
-        };
         /** NeedCookiesMessage */
         NeedCookiesMessage: {
             /**
@@ -5035,7 +4915,7 @@ export interface components {
              * Groups
              * @description Only the changed jobs, the header whole; in them the changed and new files only
              */
-            groups: components["schemas"]["JobGroupModel"][];
+            groups: components["schemas"]["RecompressGroupModel"][];
             /**
              * Removed
              * @description Files that left the window
@@ -5046,6 +4926,126 @@ export interface components {
              * @description Jobs that have no file in the window now
              */
             removed_groups: number[];
+        };
+        /**
+         * RecompressGroupModel
+         * @description A job with the files of the window only; the header is counted over the whole job.
+         */
+        RecompressGroupModel: {
+            /** Id */
+            id: number;
+            /** Priority */
+            priority: number;
+            /** Folder */
+            folder: string;
+            /**
+             * Preset Id
+             * @description None — «По умолчанию»
+             */
+            preset_id: number | null;
+            preset_edits: components["schemas"]["PresetFields"] | null;
+            /** Mode */
+            mode: string | null;
+            /** State */
+            state: string;
+            /** Total */
+            total: number | null;
+            /** Done */
+            done: number;
+            /** Compressed */
+            compressed: number;
+            /** Kept */
+            kept: number;
+            /** Saved Bytes */
+            saved_bytes: number;
+            /** Current */
+            current: string | null;
+            /** Progress */
+            progress: number | null;
+            /**
+             * Eta Seconds
+             * @description Seconds left to recompress the current file (recompress.md, 2.12.1)
+             * @default null
+             */
+            eta_seconds: number | null;
+            /** @description Why the job stopped */
+            error: components["schemas"]["MessageModel"] | null;
+            /** @description Files left: the live time of the current file, the estimates of the others times the pace (recompress.md, 2.12.1) */
+            remaining: components["schemas"]["RemainingModel"];
+            /** Created At */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Continued
+             * @description The job began before the window: the extension adds «(продолжение)»
+             */
+            continued: boolean;
+            /** Items */
+            items: components["schemas"]["RecompressJobModel"][];
+        };
+        /**
+         * RecompressJobModel
+         * @description A file of a job in the history (recompress.md, section 6.5).
+         */
+        RecompressJobModel: {
+            /** Id */
+            id: number;
+            /** Path */
+            path: string;
+            /**
+             * Title
+             * @description The name of the file without the marks of the best moments (hot_moments.md, 1)
+             */
+            title: string;
+            /**
+             * State
+             * @description queued, paused, running, done, error or cancelled
+             */
+            state: string;
+            /**
+             * Outcome
+             * @description docs/codes.md, section 1; None — not touched
+             */
+            outcome: string | null;
+            /** Size Before */
+            size_before: number | null;
+            /** Size After */
+            size_after: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Estimate Seconds
+             * @description Recompression time estimate, made when the job was created
+             * @default null
+             */
+            estimate_seconds: number | null;
+            /**
+             * Estimate Frees
+             * @description How many bytes it will free, an estimate
+             * @default null
+             */
+            estimate_frees: number | null;
+            /**
+             * Thumbnail Url
+             * @description The signed address of the thumbnail of the file in the archive, without the host; None if the files database has no such file (local_service.md, section 7.2.1)
+             * @default null
+             */
+            thumbnail_url: string | null;
+            /** Messages */
+            messages: components["schemas"]["QueueMessageModel"][];
+            /**
+             * New
+             * @description Only in a diff: the file was not in the window before
+             * @default false
+             */
+            new: boolean;
+            /**
+             * After
+             * @description Only in a diff, with `new`: the file before it in the window, None — the first
+             * @default null
+             */
+            after: number | null;
         };
         /** RecompressMessage */
         RecompressMessage: {
@@ -5090,7 +5090,7 @@ export interface components {
              * Groups
              * @description The jobs with a file in the window, newest first
              */
-            groups: components["schemas"]["JobGroupModel"][];
+            groups: components["schemas"]["RecompressGroupModel"][];
         };
         /** SubscribeMessage */
         SubscribeMessage: {
@@ -6726,7 +6726,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupModel"];
+                    "application/json": components["schemas"]["DownloadGroupSummaryModel"];
                 };
             };
             /** @description Wrong key */
@@ -6830,7 +6830,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupModel"];
+                    "application/json": components["schemas"]["DownloadGroupSummaryModel"];
                 };
             };
             /** @description Wrong key */
@@ -8072,7 +8072,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JobModel"];
+                    "application/json": components["schemas"]["RecompressGroupSummaryModel"];
                 };
             };
             /** @description Wrong key */
@@ -9123,7 +9123,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupModel"];
+                    "application/json": components["schemas"]["DownloadGroupSummaryModel"];
                 };
             };
             /** @description Wrong key */

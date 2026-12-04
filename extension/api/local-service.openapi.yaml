@@ -932,7 +932,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GroupModel'
+                $ref: '#/components/schemas/DownloadGroupSummaryModel'
         '401':
           description: Wrong key
         '403':
@@ -993,7 +993,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GroupModel'
+                $ref: '#/components/schemas/DownloadGroupSummaryModel'
         '401':
           description: Wrong key
         '403':
@@ -1813,7 +1813,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/JobModel'
+                $ref: '#/components/schemas/RecompressGroupSummaryModel'
         '401':
           description: Wrong key
         '403':
@@ -2599,7 +2599,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GroupModel'
+                $ref: '#/components/schemas/DownloadGroupSummaryModel'
         '401':
           description: Wrong key
         '403':
@@ -4673,7 +4673,50 @@ components:
       - desc
       - asc
       title: Direction
-    DownloadModel:
+    DownloadGroupSummaryModel:
+      properties:
+        id:
+          type: integer
+          title: Id
+        title:
+          type: string
+          title: Title
+        kind:
+          type: string
+          title: Kind
+        paused:
+          type: boolean
+          title: Paused
+        priority:
+          type: integer
+          title: Priority
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: The chosen preset; none — the preset of the site of each video
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
+        jobs:
+          items:
+            $ref: '#/components/schemas/DownloadJobSummaryModel'
+          type: array
+          title: Jobs
+      type: object
+      required:
+      - id
+      - title
+      - kind
+      - paused
+      - priority
+      - preset_id
+      - preset_edits
+      - jobs
+      title: DownloadGroupSummaryModel
+    DownloadJobSummaryModel:
       properties:
         id:
           type: integer
@@ -4765,7 +4808,7 @@ components:
       - progress
       - folder
       - file_path
-      title: DownloadModel
+      title: DownloadJobSummaryModel
     DuplicateRequest:
       properties:
         keep:
@@ -5145,49 +5188,6 @@ components:
       - tag
       - category
       title: GroupKind
-    GroupModel:
-      properties:
-        id:
-          type: integer
-          title: Id
-        title:
-          type: string
-          title: Title
-        kind:
-          type: string
-          title: Kind
-        paused:
-          type: boolean
-          title: Paused
-        priority:
-          type: integer
-          title: Priority
-        preset_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Preset Id
-          description: The chosen preset; none — the preset of the site of each video
-        preset_edits:
-          anyOf:
-          - $ref: '#/components/schemas/PresetFields'
-          - type: 'null'
-        downloads:
-          items:
-            $ref: '#/components/schemas/DownloadModel'
-          type: array
-          title: Downloads
-      type: object
-      required:
-      - id
-      - title
-      - kind
-      - paused
-      - priority
-      - preset_id
-      - preset_edits
-      - downloads
-      title: GroupModel
     GroupReportModel:
       properties:
         kind:
@@ -5323,106 +5323,6 @@ components:
       - b
       title: InterestModel
       description: Coefficients of the interest score (watch_stats.md, section 5.3).
-    JobModel:
-      properties:
-        id:
-          type: integer
-          title: Id
-        priority:
-          type: integer
-          title: Priority
-        folder:
-          type: string
-          title: Folder
-        preset_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Preset Id
-          description: None — «По умолчанию»
-        preset_edits:
-          anyOf:
-          - $ref: '#/components/schemas/PresetFields'
-          - type: 'null'
-        mode:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Mode
-        state:
-          type: string
-          title: State
-        total:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Total
-        done:
-          type: integer
-          title: Done
-        compressed:
-          type: integer
-          title: Compressed
-        kept:
-          type: integer
-          title: Kept
-        saved_bytes:
-          type: integer
-          title: Saved Bytes
-        current:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Current
-        progress:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Progress
-        eta_seconds:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Eta Seconds
-          description: Seconds left to recompress the current file (recompress.md, 2.12.1)
-        error:
-          anyOf:
-          - $ref: '#/components/schemas/MessageModel'
-          - type: 'null'
-          description: Why the job stopped
-        remaining:
-          $ref: '#/components/schemas/RemainingModel'
-          description: 'Files left: the live time of the current file, the estimates of the others times
-            the pace (recompress.md, 2.12.1)'
-        created_at:
-          type: string
-          title: Created At
-        finished_at:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Finished At
-      type: object
-      required:
-      - id
-      - priority
-      - folder
-      - preset_id
-      - preset_edits
-      - mode
-      - state
-      - total
-      - done
-      - compressed
-      - kept
-      - saved_bytes
-      - current
-      - progress
-      - error
-      - remaining
-      - created_at
-      - finished_at
-      title: JobModel
     JobRequest:
       properties:
         folder:
@@ -6473,6 +6373,106 @@ components:
       title: QueueStart
       description: 'Where the play queue comes from (vlc_tracking.md, section 3): the request that gave
         the listing.'
+    RecompressGroupSummaryModel:
+      properties:
+        id:
+          type: integer
+          title: Id
+        priority:
+          type: integer
+          title: Priority
+        folder:
+          type: string
+          title: Folder
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+          description: None — «По умолчанию»
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
+        mode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mode
+        state:
+          type: string
+          title: State
+        total:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total
+        done:
+          type: integer
+          title: Done
+        compressed:
+          type: integer
+          title: Compressed
+        kept:
+          type: integer
+          title: Kept
+        saved_bytes:
+          type: integer
+          title: Saved Bytes
+        current:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Current
+        progress:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Progress
+        eta_seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Eta Seconds
+          description: Seconds left to recompress the current file (recompress.md, 2.12.1)
+        error:
+          anyOf:
+          - $ref: '#/components/schemas/MessageModel'
+          - type: 'null'
+          description: Why the job stopped
+        remaining:
+          $ref: '#/components/schemas/RemainingModel'
+          description: 'Files left: the live time of the current file, the estimates of the others times
+            the pace (recompress.md, 2.12.1)'
+        created_at:
+          type: string
+          title: Created At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+      type: object
+      required:
+      - id
+      - priority
+      - folder
+      - preset_id
+      - preset_edits
+      - mode
+      - state
+      - total
+      - done
+      - compressed
+      - kept
+      - saved_bytes
+      - current
+      - progress
+      - error
+      - remaining
+      - created_at
+      - finished_at
+      title: RecompressGroupSummaryModel
     RedownloadFileModel:
       properties:
         path:
@@ -8183,7 +8183,7 @@ components:
           type: boolean
         items:
           items:
-            $ref: '#/components/schemas/DownloadItemModel'
+            $ref: '#/components/schemas/DownloadJobModel'
           title: Items
           type: array
       required:
@@ -8200,7 +8200,7 @@ components:
       - items
       title: DownloadGroupModel
       type: object
-    DownloadItemModel:
+    DownloadJobModel:
       properties:
         id:
           title: Id
@@ -8314,7 +8314,7 @@ components:
       - folder
       - file_path
       - messages
-      title: DownloadItemModel
+      title: DownloadJobModel
       type: object
     DownloadQueueModel:
       description: 'The header of the queue: sent whole in every message (local_service.md, section 7.7).'
@@ -8522,208 +8522,6 @@ components:
       - cancelled
       title: GroupState
       type: string
-    JobFileModel:
-      description: A file of a job in the history (recompress.md, section 6.5).
-      properties:
-        id:
-          title: Id
-          type: integer
-        path:
-          title: Path
-          type: string
-        title:
-          description: The name of the file without the marks of the best moments (hot_moments.md, 1)
-          title: Title
-          type: string
-        state:
-          description: queued, paused, running, done, error or cancelled
-          title: State
-          type: string
-        outcome:
-          anyOf:
-          - type: string
-          - type: 'null'
-          description: docs/codes.md, section 1; None — not touched
-          title: Outcome
-        size_before:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Size Before
-        size_after:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Size After
-        finished_at:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Finished At
-        estimate_seconds:
-          anyOf:
-          - type: number
-          - type: 'null'
-          default: null
-          description: Recompression time estimate, made when the job was created
-          title: Estimate Seconds
-        estimate_frees:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          default: null
-          description: How many bytes it will free, an estimate
-          title: Estimate Frees
-        thumbnail_url:
-          anyOf:
-          - type: string
-          - type: 'null'
-          default: null
-          description: The signed address of the thumbnail of the file in the archive, without the host;
-            None if the files database has no such file (local_service.md, section 7.2.1)
-          title: Thumbnail Url
-        messages:
-          items:
-            $ref: '#/components/schemas/QueueMessageModel'
-          title: Messages
-          type: array
-        new:
-          default: false
-          description: 'Only in a diff: the file was not in the window before'
-          title: New
-          type: boolean
-        after:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          default: null
-          description: 'Only in a diff, with `new`: the file before it in the window, None — the first'
-          title: After
-      required:
-      - id
-      - path
-      - title
-      - state
-      - outcome
-      - size_before
-      - size_after
-      - finished_at
-      - messages
-      title: JobFileModel
-      type: object
-    JobGroupModel:
-      description: A job with the files of the window only; the header is counted over the whole job.
-      properties:
-        id:
-          title: Id
-          type: integer
-        priority:
-          title: Priority
-          type: integer
-        folder:
-          title: Folder
-          type: string
-        preset_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          description: None — «По умолчанию»
-          title: Preset Id
-        preset_edits:
-          anyOf:
-          - $ref: '#/components/schemas/PresetFields'
-          - type: 'null'
-        mode:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Mode
-        state:
-          title: State
-          type: string
-        total:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Total
-        done:
-          title: Done
-          type: integer
-        compressed:
-          title: Compressed
-          type: integer
-        kept:
-          title: Kept
-          type: integer
-        saved_bytes:
-          title: Saved Bytes
-          type: integer
-        current:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Current
-        progress:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Progress
-        eta_seconds:
-          anyOf:
-          - type: number
-          - type: 'null'
-          default: null
-          description: Seconds left to recompress the current file (recompress.md, 2.12.1)
-          title: Eta Seconds
-        error:
-          anyOf:
-          - $ref: '#/components/schemas/MessageModel'
-          - type: 'null'
-          description: Why the job stopped
-        remaining:
-          $ref: '#/components/schemas/RemainingModel'
-          description: 'Files left: the live time of the current file, the estimates of the others times
-            the pace (recompress.md, 2.12.1)'
-        created_at:
-          title: Created At
-          type: string
-        finished_at:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Finished At
-        continued:
-          description: 'The job began before the window: the extension adds «(продолжение)»'
-          title: Continued
-          type: boolean
-        items:
-          items:
-            $ref: '#/components/schemas/JobFileModel'
-          title: Items
-          type: array
-      required:
-      - id
-      - priority
-      - folder
-      - preset_id
-      - preset_edits
-      - mode
-      - state
-      - total
-      - done
-      - compressed
-      - kept
-      - saved_bytes
-      - current
-      - progress
-      - error
-      - remaining
-      - created_at
-      - finished_at
-      - continued
-      - items
-      title: JobGroupModel
-      type: object
     NeedCookiesMessage:
       properties:
         need_cookies:
@@ -9054,7 +8852,7 @@ components:
         groups:
           description: Only the changed jobs, the header whole; in them the changed and new files only
           items:
-            $ref: '#/components/schemas/JobGroupModel'
+            $ref: '#/components/schemas/RecompressGroupModel'
           title: Groups
           type: array
         removed:
@@ -9077,6 +8875,208 @@ components:
       - removed
       - removed_groups
       title: RecompressDiff
+      type: object
+    RecompressGroupModel:
+      description: A job with the files of the window only; the header is counted over the whole job.
+      properties:
+        id:
+          title: Id
+          type: integer
+        priority:
+          title: Priority
+          type: integer
+        folder:
+          title: Folder
+          type: string
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: None — «По умолчанию»
+          title: Preset Id
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
+        mode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mode
+        state:
+          title: State
+          type: string
+        total:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total
+        done:
+          title: Done
+          type: integer
+        compressed:
+          title: Compressed
+          type: integer
+        kept:
+          title: Kept
+          type: integer
+        saved_bytes:
+          title: Saved Bytes
+          type: integer
+        current:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Current
+        progress:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Progress
+        eta_seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          description: Seconds left to recompress the current file (recompress.md, 2.12.1)
+          title: Eta Seconds
+        error:
+          anyOf:
+          - $ref: '#/components/schemas/MessageModel'
+          - type: 'null'
+          description: Why the job stopped
+        remaining:
+          $ref: '#/components/schemas/RemainingModel'
+          description: 'Files left: the live time of the current file, the estimates of the others times
+            the pace (recompress.md, 2.12.1)'
+        created_at:
+          title: Created At
+          type: string
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        continued:
+          description: 'The job began before the window: the extension adds «(продолжение)»'
+          title: Continued
+          type: boolean
+        items:
+          items:
+            $ref: '#/components/schemas/RecompressJobModel'
+          title: Items
+          type: array
+      required:
+      - id
+      - priority
+      - folder
+      - preset_id
+      - preset_edits
+      - mode
+      - state
+      - total
+      - done
+      - compressed
+      - kept
+      - saved_bytes
+      - current
+      - progress
+      - error
+      - remaining
+      - created_at
+      - finished_at
+      - continued
+      - items
+      title: RecompressGroupModel
+      type: object
+    RecompressJobModel:
+      description: A file of a job in the history (recompress.md, section 6.5).
+      properties:
+        id:
+          title: Id
+          type: integer
+        path:
+          title: Path
+          type: string
+        title:
+          description: The name of the file without the marks of the best moments (hot_moments.md, 1)
+          title: Title
+          type: string
+        state:
+          description: queued, paused, running, done, error or cancelled
+          title: State
+          type: string
+        outcome:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: docs/codes.md, section 1; None — not touched
+          title: Outcome
+        size_before:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Size Before
+        size_after:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Size After
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        estimate_seconds:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          description: Recompression time estimate, made when the job was created
+          title: Estimate Seconds
+        estimate_frees:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: How many bytes it will free, an estimate
+          title: Estimate Frees
+        thumbnail_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The signed address of the thumbnail of the file in the archive, without the host;
+            None if the files database has no such file (local_service.md, section 7.2.1)
+          title: Thumbnail Url
+        messages:
+          items:
+            $ref: '#/components/schemas/QueueMessageModel'
+          title: Messages
+          type: array
+        new:
+          default: false
+          description: 'Only in a diff: the file was not in the window before'
+          title: New
+          type: boolean
+        after:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: 'Only in a diff, with `new`: the file before it in the window, None — the first'
+          title: After
+      required:
+      - id
+      - path
+      - title
+      - state
+      - outcome
+      - size_before
+      - size_after
+      - finished_at
+      - messages
+      title: RecompressJobModel
       type: object
     RecompressMessage:
       properties:
@@ -9139,7 +9139,7 @@ components:
         groups:
           description: The jobs with a file in the window, newest first
           items:
-            $ref: '#/components/schemas/JobGroupModel'
+            $ref: '#/components/schemas/RecompressGroupModel'
           title: Groups
           type: array
       required:
