@@ -1,3 +1,4 @@
+export { savedItemPageUrl } from '@/shared/saved-item-link';
 export { deleteFolder, moveFolder, moveSavedItem, saveFolder, watchSavedFolders } from './api/folder-repository';
 export {
   addSaved,
@@ -12,7 +13,6 @@ export {
   matchesQuery,
   purgeSavedTrash,
   restoreSavedItem,
-  savedItemPageUrl,
   trashSavedItem,
   trashSavedTabAt,
   watchSaved,

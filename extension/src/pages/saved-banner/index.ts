@@ -1,1 +1,1 @@
-export { SavedBannerPage } from './ui/SavedBannerPage';
+export { mountSavedBannerPage } from './ui/saved-banner';

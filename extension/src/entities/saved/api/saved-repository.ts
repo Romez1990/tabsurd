@@ -1,5 +1,4 @@
 import { liveQuery } from 'dexie';
-import { browser } from '@/shared/browser';
 import { db } from '@/shared/db';
 import { folderTrail } from '../model/folders';
 import { findMatches, type SavedMatch } from '../model/match-url';
@@ -163,12 +162,6 @@ export async function purgeSavedTrash(now: number): Promise<number> {
     }
   });
   return changed;
-}
-
-/** Address of the "Saved" page with record `id` expanded and the tab with address `tabUrl` highlighted. */
-export function savedItemPageUrl(id: string, tabUrl?: string, occurrence?: number): string {
-  const tab = tabUrl ? `/${encodeURIComponent(tabUrl)}${occurrence === undefined ? '' : `/${occurrence}`}` : '';
-  return `${browser.runtime.getURL('/app.html')}#saved/${encodeURIComponent(id)}${tab}`;
 }
 
 async function listAllSaved(): Promise<SavedItem[]> {
