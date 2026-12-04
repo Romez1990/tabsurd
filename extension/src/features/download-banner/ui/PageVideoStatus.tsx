@@ -52,8 +52,12 @@ export function PageVideoStatus({
           </Typography>
         )}
         {downloaded && (
-          <Button size="small" startIcon={<FolderOpenIcon />} onClick={() => run(showKnownDownload(url))}>
-            Показать в папке
+          <Button
+            size="small"
+            startIcon={<FolderOpenIcon sx={{ color: 'white' }} />}
+            onClick={() => run(showKnownDownload(url))}
+          >
+            Показать видео
           </Button>
         )}
         {!label && onOpen && (
@@ -69,10 +73,10 @@ export function PageVideoStatus({
               key={folder}
               size="small"
               title={displayPath(folder)}
-              startIcon={<FolderOpenIcon />}
+              startIcon={<FolderOpenIcon sx={{ color: 'white' }} />}
               onClick={() => run(showChannelFolder(channelUrl, folder))}
             >
-              Показать в папке
+              Показать канал
             </Button>
           ))}
         </Stack>
