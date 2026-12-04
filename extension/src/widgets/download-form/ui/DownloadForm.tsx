@@ -136,6 +136,10 @@ function NewDownload({
   // Recount on a filter change: the service keeps the channel list in memory and does not contact the site.
   useEffect(() => {
     if (kind !== 'channel' || !check || !('videos' in check)) return;
+    if (check.videos === null) {
+      setMatching(null);
+      return;
+    }
     if (
       !filters.from_end &&
       !filters.music_only &&
@@ -291,16 +295,20 @@ function NewDownload({
         {channel && (
           <Paper variant="outlined" sx={{ p: 1.5 }}>
             <Typography>{channel.title}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Видео на канале: {channel.videos}, уже скачано: {channel.downloaded}
-            </Typography>
-            <Typography variant="body2" color={matching === 0 ? 'error' : 'text.primary'}>
-              {matching === null
-                ? 'Подсчитывается…'
-                : matching === 0
-                  ? 'По фильтрам видео нет'
-                  : `Скачается ${matching} видео`}
-            </Typography>
+            {channel.videos !== null && (
+              <>
+                <Typography variant="body2" color="text.secondary">
+                  Видео на канале: {channel.videos}, уже скачано: {channel.downloaded}
+                </Typography>
+                <Typography variant="body2" color={matching === 0 ? 'error' : 'text.primary'}>
+                  {matching === null
+                    ? 'Подсчитывается…'
+                    : matching === 0
+                      ? 'По фильтрам видео нет'
+                      : `Скачается ${matching} видео`}
+                </Typography>
+              </>
+            )}
           </Paper>
         )}
         {video && (

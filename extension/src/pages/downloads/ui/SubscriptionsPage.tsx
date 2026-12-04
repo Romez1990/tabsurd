@@ -68,10 +68,17 @@ export function SubscriptionsPage() {
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     {describeFilters(s.filters)}
-                    {s.checked_at
-                      ? ` · проверена ${formatDateTime(Date.parse(s.checked_at))}, новых: ${s.last_found ?? 0}`
-                      : ' · проверка скоро'}
+                    {s.last_error
+                      ? null
+                      : s.checked_at
+                        ? ` · проверена ${formatDateTime(Date.parse(s.checked_at))}, новых: ${s.last_found ?? 0}`
+                        : ' · проверка скоро'}
                   </Typography>
+                  {s.last_error && (
+                    <Typography variant="body2" color="error">
+                      Не удалось проверить канал: {s.last_error}
+                    </Typography>
+                  )}
                 </Stack>
                 <Button
                   size="small"
