@@ -1921,14 +1921,14 @@ export interface components {
             /** Title */
             title: string;
             /** Videos */
-            videos: number;
+            videos: number | null;
             /** Downloaded */
-            downloaded: number;
+            downloaded: number | null;
             /**
              * Matching
              * @description How many will be downloaded with the filters: they pass and are not downloaded yet (downloader.md, section 6.0)
              */
-            matching: number;
+            matching: number | null;
             /** Models */
             models: string[];
             /** Found By */
@@ -3895,6 +3895,11 @@ export interface components {
              * @description New videos found by the last check
              */
             last_found: number | null;
+            /**
+             * Last Error
+             * @description Reason the latest subscription check failed
+             */
+            last_error: string | null;
         };
         /** TermNode */
         TermNode: {

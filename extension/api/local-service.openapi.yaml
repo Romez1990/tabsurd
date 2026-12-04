@@ -4272,13 +4272,19 @@ components:
           type: string
           title: Title
         videos:
-          type: integer
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Videos
         downloaded:
-          type: integer
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Downloaded
         matching:
-          type: integer
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Matching
           description: 'How many will be downloaded with the filters: they pass and are not downloaded
             yet (downloader.md, section 6.0)'
@@ -7240,6 +7246,12 @@ components:
           - type: 'null'
           title: Last Found
           description: New videos found by the last check
+        last_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Error
+          description: Reason the latest subscription check failed
       type: object
       required:
       - id
@@ -7252,6 +7264,7 @@ components:
       - paused
       - checked_at
       - last_found
+      - last_error
       title: SubscriptionModel
     TermNode:
       properties:
