@@ -3,11 +3,25 @@
  * `#downloads?filter=decision,errors&page=2`, only what differs from the defaults. No filters is the default: everything.
  */
 
-export const QUEUE_FILTERS = ['active', 'decision', 'unread', 'errors', 'done'] as const;
+export const QUEUE_FILTERS = [
+  'working',
+  'paused',
+  'queued',
+  'cancelled',
+  'original_waiting',
+  'decision',
+  'unread',
+  'errors',
+  'done',
+] as const;
 export type QueueFilter = (typeof QUEUE_FILTERS)[number];
 
 export const FILTER_TITLES: Record<QueueFilter, string> = {
-  active: 'Активные',
+  working: 'В работе',
+  paused: 'На паузе',
+  queued: 'В очереди',
+  cancelled: 'Отменённые',
+  original_waiting: 'Ожидают удаления оригинала',
   decision: 'Нужно решение',
   unread: 'Непрочитанные сообщения',
   errors: 'С ошибками',

@@ -86,15 +86,20 @@ export function QueueCounters({
 }
 
 /** The colour of a filter button by its meaning (docs/extension/queues.md, section 7): the pause and "needs a decision" share one. */
-const FILTER_COLORS: Record<QueueFilter, 'primary' | 'warning' | 'info' | 'error' | 'success'> = {
-  active: 'primary',
-  decision: 'warning',
-  unread: 'info',
-  errors: 'error',
-  done: 'success',
-};
+const FILTER_COLORS: Record<QueueFilter, 'primary' | 'warning' | 'info' | 'error' | 'success' | 'secondary' | 'grey'> =
+  {
+    working: 'primary',
+    paused: 'warning',
+    queued: 'secondary',
+    cancelled: 'grey',
+    original_waiting: 'warning',
+    decision: 'warning',
+    unread: 'info',
+    errors: 'error',
+    done: 'success',
+  };
 
-/** Queue filters, several allowed; clearing all returns to "Active". Each button has the colour of its meaning. */
+/** Queue filters, several allowed; clearing all shows every task. Each button has the colour of its meaning. */
 export function QueueFilters({
   value,
   onChange,
@@ -105,6 +110,7 @@ export function QueueFilters({
   return (
     <ToggleButtonGroup
       size="small"
+      sx={{ flexWrap: 'wrap' }}
       value={value}
       onChange={(_, next: QueueFilter[]) => onChange(QUEUE_FILTERS.filter((f) => next.includes(f)))}
     >
@@ -113,7 +119,10 @@ export function QueueFilters({
           key={f}
           value={f}
           sx={(theme) => {
-            const tone = (theme.vars ?? theme).palette[FILTER_COLORS[f]];
+            const palette = (theme.vars ?? theme).palette;
+            const color = FILTER_COLORS[f];
+            const tone =
+              color === 'grey' ? { main: palette.grey[500], contrastText: palette.common.black } : palette[color];
             return {
               color: tone.main,
               borderColor: tone.main,
