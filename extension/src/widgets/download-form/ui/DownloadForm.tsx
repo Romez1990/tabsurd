@@ -364,7 +364,7 @@ function NewDownload({
         {check && !(channel && mode === 'subscribe') && (
           <FormControlLabel
             control={<Checkbox size="small" checked={keepOriginal} onChange={(_, v) => setKeepOriginal(v)} />}
-            label="Временно сохранить оригинал — рядом со сжатым до галочки «Готово» в очереди"
+            label="Временно сохранить оригинал"
           />
         )}
       </Stack>
