@@ -1,0 +1,93 @@
+import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { build } from 'wxt';
+
+const mode = process.argv[2];
+if (mode !== 'development' && mode !== 'production') throw new Error('Choose development or production');
+
+const targets = [
+  'content-scripts/watch-tracker.js',
+  'content-scripts/saved-banner-loader.js',
+  'content-scripts/download-banner-loader.js',
+  'saved-banner.html',
+  'download-banner.html',
+];
+const tempRoot = await realpath(tmpdir());
+const temporary = await mkdtemp(join(tempRoot, 'tabsurd-site-bundles-'));
+const outDir = join(temporary, 'bundles');
+const sources = new Map();
+
+try {
+  await build({
+    mode,
+    outDir,
+    outDirTemplate: 'extension',
+    vite: () => ({
+      build: mode === 'development' ? { minify: false, sourcemap: 'inline' } : {},
+      plugins: [
+        {
+          name: 'tabsurd-site-bundle-graph',
+          generateBundle(_options, bundle) {
+            for (const [file, output] of Object.entries(bundle)) {
+              if (output.type !== 'chunk') continue;
+              sources.set(file, {
+                modules: Object.keys(output.modules),
+                imports: [...output.imports, ...output.dynamicImports],
+              });
+            }
+          },
+        },
+      ],
+    }),
+  });
+  const result = {};
+  for (const target of targets) {
+    const folder = join(outDir, 'extension');
+    const entry = target.endsWith('.html') ? await htmlScripts(folder, target) : [target];
+    const scripts = new Set();
+    function visit(file) {
+      if (scripts.has(file)) return;
+      const source = sources.get(file);
+      if (!source) throw new Error(`Missing chunk graph for ${file} in ${target}`);
+      scripts.add(file);
+      for (const chunk of source.imports) visit(chunk);
+    }
+    for (const file of entry) visit(file);
+    let bytes = 0;
+    const forbidden = new Set();
+    for (const file of scripts) {
+      const code = await readFile(join(folder, file), 'utf8');
+      bytes += Buffer.byteLength(code.replace(/^\/\/# sourceMappingURL=.*$/gm, '').trimEnd());
+      for (const id of sources.get(file).modules) {
+        const name = id
+          .replaceAll('\\', '/')
+          .match(/\/node_modules\/(react(?:-dom)?|dexie|@mui\/[^/]+|@dnd-kit\/[^/]+)(?:\/|$)/)?.[1];
+        if (name) forbidden.add(name);
+      }
+    }
+    result[target] = { bytes, forbidden: [...forbidden] };
+  }
+  console.log(`TABSURD_SITE_BUNDLES ${JSON.stringify(result)}`);
+} finally {
+  await removeTemporary();
+}
+
+async function removeTemporary() {
+  const resolved = await realpath(temporary);
+  if (dirname(resolved) !== tempRoot || !basename(resolved).startsWith('tabsurd-site-bundles-')) {
+    throw new Error(`Unexpected bundle test directory: ${resolved}`);
+  }
+  await rm(resolved, { recursive: true, force: true });
+}
+
+async function htmlScripts(folder, name) {
+  const html = await readFile(join(folder, name), 'utf8');
+  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].map(([, src]) =>
+    relative(folder, resolve(folder, src.replace(/^\//, '')))
+      .split(sep)
+      .join('/'),
+  );
+  if (!scripts.length) throw new Error(`No scripts found in ${name}`);
+  return scripts;
+}
