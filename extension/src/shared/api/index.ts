@@ -56,6 +56,7 @@ export {
   type ServerStatus,
   type ServerTransitionListener,
   ServerUnreachableError,
+  saveNotifyMinutes,
   savePrimeTimeStatus,
   setLocalRecheck,
   startServerStatus,

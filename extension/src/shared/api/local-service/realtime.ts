@@ -87,8 +87,10 @@ export function connectToService(
       next.send(JSON.stringify({ subscribe: topics }));
     };
     next.onmessage = (event) => {
-      gotMessage = true;
-      handlers.onOnline?.(true);
+      if (!gotMessage) {
+        gotMessage = true;
+        handlers.onOnline?.(true);
+      }
       try {
         handlers.onMessage(JSON.parse(String(event.data)) as ServiceMessage);
       } catch (error) {

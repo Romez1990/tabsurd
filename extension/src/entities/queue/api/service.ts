@@ -1,4 +1,4 @@
-import { connectedClient, type LocalServiceSchemas, serviceErrorText } from '@/shared/api';
+import { connectedClient, type LocalServiceSchemas, saveNotifyMinutes, serviceErrorText } from '@/shared/api';
 
 /**
  * Shared by both queues of the local service (tidy-reel/docs/local_service/local_service.md,
@@ -30,5 +30,6 @@ export async function getQueueSettings(): Promise<QueueSettings> {
 export async function saveQueueSettings(settings: QueueSettings): Promise<QueueSettings> {
   const { data, error, response } = await (await client()).PUT('/api/settings', { body: settings });
   if (!data) throw new Error(serviceErrorText(response.status, error));
+  await saveNotifyMinutes(data.notify_every_minutes);
   return data;
 }

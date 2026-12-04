@@ -195,7 +195,7 @@ export function onLocalSocket(state: LocalSocketState): void {
   localSocket = state;
   socketReported = true;
   if (!running) return;
-  void applyLocal();
+  void applyLocal(state === 'online');
 }
 
 /**
@@ -228,7 +228,7 @@ export function setLocalRecheck(recheck: () => void): void {
   recheckLocal = recheck;
 }
 
-async function applyLocal(): Promise<void> {
+async function applyLocal(refreshNotifyMinutes = false): Promise<void> {
   const { localServiceKey, localServicePort } = await getSettings();
   if (!localServiceKey) return writeStatus('local', 'not_connected');
   // A fresh wake-up of the background script: the socket has not said anything yet, and the stored
@@ -242,7 +242,7 @@ async function applyLocal(): Promise<void> {
   const local = await readStatus('local');
   const status = nextLocalStatus(localSocket, Boolean(localServiceKey), local.wasOnline, connectionCheck);
   await writeStatus('local', status);
-  if (status === 'online') void rememberNotifyMinutes(localServicePort, localServiceKey);
+  if (refreshNotifyMinutes) void rememberNotifyMinutes(localServicePort, localServiceKey);
 }
 
 /** The socket was rejected: `GET /api/connection` tells a forgotten profile from a fallen service. */
@@ -267,16 +267,23 @@ async function rememberNotifyMinutes(port: number, key: string): Promise<void> {
     if (!response.ok) return;
     const minutes = ((await response.json()) as { notify_every_minutes?: number }).notify_every_minutes;
     if (typeof minutes !== 'number') return;
-    const stored = await notifyEveryMinutes();
-    if (minutes === stored) return;
-    await browser.storage.local.set({ [NOTIFY_MINUTES_KEY]: minutes });
-    // An open lost case keeps sounding by the new period.
-    for (const server of SERVERS) {
-      if (await readCase(server))
-        await browser.alarms.create(lostAlarm(server), { delayInMinutes: minutes, periodInMinutes: minutes });
-    }
+    await saveNotifyMinutes(minutes);
   } catch {
     // The service fell again between the checks; the next pass remembers the value.
+  }
+}
+
+/** Cache the service's repeat interval for times when it cannot answer (technologies.md, section 2.6.1). */
+export async function saveNotifyMinutes(minutes: number): Promise<void> {
+  await browser.storage.local.set({ [NOTIFY_MINUTES_KEY]: minutes });
+}
+
+async function rescheduleLostAlarms(minutes: number): Promise<void> {
+  for (const server of SERVERS) {
+    const current = await readCase(server);
+    if (current && !current.muted) {
+      await browser.alarms.create(lostAlarm(server), { delayInMinutes: minutes, periodInMinutes: minutes });
+    }
   }
 }
 
@@ -314,6 +321,15 @@ export function startServerStatus(onTransition?: ServerTransitionListener): void
   inBackground = true;
   if (onTransition) listeners.push(onTransition);
   void browser.alarms.create(SERVER_ALARM, { periodInMinutes: 1 });
+
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    const change = changes[NOTIFY_MINUTES_KEY];
+    const minutes = change?.newValue;
+    if (typeof minutes === 'number' && minutes !== (change?.oldValue ?? DEFAULT_NOTIFY_MINUTES)) {
+      void rescheduleLostAlarms(minutes).catch((error) => console.error('Could not reschedule server alarms', error));
+    }
+  });
 
   browser.runtime.onMessage.addListener((message: unknown) => {
     const request = message as { type?: string; server?: ServerKind } | undefined;
