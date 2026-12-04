@@ -173,7 +173,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       else if (label === 'Уже скачано') text.className = 'status success';
       items.push(text);
     } else {
-      const download = button('Скачать видео', () => openForm('download'));
+      const download = button('Скачать', () => openForm('download'));
       download.className = 'primary';
       items.push(download);
     }
