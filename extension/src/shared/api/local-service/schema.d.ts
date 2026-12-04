@@ -932,11 +932,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Next Recompress Item
+         * Next Recompress Job
          * @description A click on a counter: the next file after `after` (without it — the first) with an open
          *     message of the kind (decision, unread, errors) among the filters, round the queue.
          */
-        get: operations["next_recompress_item"];
+        get: operations["next_recompress_job"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1339,7 +1339,7 @@ export interface paths {
         put?: never;
         /**
          * Restore Trashed Group
-         * @description The group of the queue (a job of the recompress queue is a group too) comes back.
+         * @description Restore a deleted group of either queue.
          */
         post: operations["restore_trashed_group"];
         delete?: never;
@@ -2322,7 +2322,7 @@ export interface components {
             notices: components["schemas"]["NoticeModel"][];
             /**
              * Needs Confirmation
-             * @description Without a confirmation in the job the file is left as it is
+             * @description Without a confirmation in the group the file is left as it is
              */
             needs_confirmation: boolean;
             /**
@@ -3351,7 +3351,7 @@ export interface components {
              * @description Seconds left to recompress the current file (recompress.md, 2.12.1)
              */
             eta_seconds?: number | null;
-            /** @description Why the job stopped */
+            /** @description Why the group stopped */
             error: components["schemas"]["MessageModel"] | null;
             /** @description Files left: the live time of the current file, the estimates of the others times the pace (recompress.md, 2.12.1) */
             remaining: components["schemas"]["RemainingModel"];
@@ -4332,12 +4332,12 @@ export interface components {
             not_indexed: number;
             /**
              * Seconds
-             * @description Estimate of the whole job
+             * @description Estimate of the whole group
              */
             seconds: number;
             /**
              * Frees
-             * @description How many bytes the whole job will free, an estimate
+             * @description How many bytes the whole group will free, an estimate
              */
             frees: number;
         };
@@ -4929,7 +4929,7 @@ export interface components {
         };
         /**
          * RecompressGroupModel
-         * @description A job with the files of the window only; the header is counted over the whole job.
+         * @description A group with the jobs of the window only; the header is counted over the whole group.
          */
         RecompressGroupModel: {
             /** Id */
@@ -4968,7 +4968,7 @@ export interface components {
              * @default null
              */
             eta_seconds: number | null;
-            /** @description Why the job stopped */
+            /** @description Why the group stopped */
             error: components["schemas"]["MessageModel"] | null;
             /** @description Files left: the live time of the current file, the estimates of the others times the pace (recompress.md, 2.12.1) */
             remaining: components["schemas"]["RemainingModel"];
@@ -4978,7 +4978,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Continued
-             * @description The job began before the window: the extension adds «(продолжение)»
+             * @description The group began before the window: the extension adds «(продолжение)»
              */
             continued: boolean;
             /** Items */
@@ -4986,7 +4986,7 @@ export interface components {
         };
         /**
          * RecompressJobModel
-         * @description A file of a job in the history (recompress.md, section 6.5).
+         * @description A job that handles one file in a group (recompress.md, section 6.5).
          */
         RecompressJobModel: {
             /** Id */
@@ -5016,7 +5016,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Estimate Seconds
-             * @description Recompression time estimate, made when the job was created
+             * @description Recompression time estimate, made when the group was created
              * @default null
              */
             estimate_seconds: number | null;
@@ -5108,10 +5108,10 @@ export interface components {
              */
             count: number;
             /**
-             * Download Id
-             * @description A downloaded video, for «Показать в папке»
+             * Job Id
+             * @description The downloaded job, for «Показать в папке»
              */
-            download_id: number | null;
+            job_id: number | null;
         };
         /** SubscriptionDownloadedMessage */
         SubscriptionDownloadedMessage: {
@@ -5197,7 +5197,7 @@ export interface components {
         };
         /**
          * TrashedGroupModel
-         * @description A group of either queue: a job of the recompress queue is a group whose kind is `folder`.
+         * @description A group of either queue; a recompress group has kind `folder`.
          */
         TrashedGroupModel: {
             /**
@@ -8107,7 +8107,7 @@ export interface operations {
             };
         };
     };
-    next_recompress_item: {
+    next_recompress_job: {
         parameters: {
             query: {
                 kind: string;

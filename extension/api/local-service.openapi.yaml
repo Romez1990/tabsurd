@@ -1832,12 +1832,12 @@ paths:
     get:
       tags:
       - recompress
-      summary: Next Recompress Item
+      summary: Next Recompress Job
       description: 'A click on a counter: the next file after `after` (without it — the first) with an
         open
 
         message of the kind (decision, unread, errors) among the filters, round the queue.'
-      operationId: next_recompress_item
+      operationId: next_recompress_job
       security:
       - HTTPBearer: []
       parameters:
@@ -1871,7 +1871,7 @@ paths:
                 anyOf:
                 - $ref: '#/components/schemas/NextItemModel'
                 - type: 'null'
-                title: Response Next Recompress Item
+                title: Response Next Recompress Job
         '401':
           description: Wrong key
         '403':
@@ -2676,7 +2676,7 @@ paths:
       tags:
       - trash
       summary: Restore Trashed Group
-      description: The group of the queue (a job of the recompress queue is a group too) comes back.
+      description: Restore a deleted group of either queue.
       operationId: restore_trashed_group
       security:
       - HTTPBearer: []
@@ -4926,7 +4926,7 @@ components:
         needs_confirmation:
           type: boolean
           title: Needs Confirmation
-          description: Without a confirmation in the job the file is left as it is
+          description: Without a confirmation in the group the file is left as it is
         seconds:
           type: number
           title: Seconds
@@ -6439,7 +6439,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/MessageModel'
           - type: 'null'
-          description: Why the job stopped
+          description: Why the group stopped
         remaining:
           $ref: '#/components/schemas/RemainingModel'
           description: 'Files left: the live time of the current file, the estimates of the others times
@@ -7983,11 +7983,11 @@ components:
         seconds:
           type: number
           title: Seconds
-          description: Estimate of the whole job
+          description: Estimate of the whole group
         frees:
           type: integer
           title: Frees
-          description: How many bytes the whole job will free, an estimate
+          description: How many bytes the whole group will free, an estimate
       type: object
       required:
       - files
@@ -8877,7 +8877,7 @@ components:
       title: RecompressDiff
       type: object
     RecompressGroupModel:
-      description: A job with the files of the window only; the header is counted over the whole job.
+      description: A group with the jobs of the window only; the header is counted over the whole group.
       properties:
         id:
           title: Id
@@ -8944,7 +8944,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/MessageModel'
           - type: 'null'
-          description: Why the job stopped
+          description: Why the group stopped
         remaining:
           $ref: '#/components/schemas/RemainingModel'
           description: 'Files left: the live time of the current file, the estimates of the others times
@@ -8958,7 +8958,7 @@ components:
           - type: 'null'
           title: Finished At
         continued:
-          description: 'The job began before the window: the extension adds «(продолжение)»'
+          description: 'The group began before the window: the extension adds «(продолжение)»'
           title: Continued
           type: boolean
         items:
@@ -8990,7 +8990,7 @@ components:
       title: RecompressGroupModel
       type: object
     RecompressJobModel:
-      description: A file of a job in the history (recompress.md, section 6.5).
+      description: A job that handles one file in a group (recompress.md, section 6.5).
       properties:
         id:
           title: Id
@@ -9032,7 +9032,7 @@ components:
           - type: number
           - type: 'null'
           default: null
-          description: Recompression time estimate, made when the job was created
+          description: Recompression time estimate, made when the group was created
           title: Estimate Seconds
         estimate_frees:
           anyOf:
@@ -9168,17 +9168,17 @@ components:
           description: Videos finished in the group
           title: Count
           type: integer
-        download_id:
+        job_id:
           anyOf:
           - type: integer
           - type: 'null'
-          description: A downloaded video, for «Показать в папке»
-          title: Download Id
+          description: The downloaded job, for «Показать в папке»
+          title: Job Id
       required:
       - group_id
       - title
       - count
-      - download_id
+      - job_id
       title: SubscriptionDownloaded
       type: object
     SubscriptionDownloadedMessage:
@@ -9306,7 +9306,7 @@ components:
       title: TrashResponse
       type: object
     TrashedGroupModel:
-      description: 'A group of either queue: a job of the recompress queue is a group whose kind is `folder`.'
+      description: A group of either queue; a recompress group has kind `folder`.
       properties:
         queue:
           enum:
