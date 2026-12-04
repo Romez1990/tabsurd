@@ -8830,7 +8830,8 @@ components:
       properties:
         filter:
           default: []
-          description: active, decision, unread, errors, done; none - everything
+          description: working, paused, queued, cancelled, original_waiting, decision, unread, errors,
+            done; empty means everything
           items:
             type: string
           title: Filter

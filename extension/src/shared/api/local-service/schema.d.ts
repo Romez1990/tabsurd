@@ -4895,7 +4895,7 @@ export interface components {
         QueueTopic: {
             /**
              * Filter
-             * @description active, decision, unread, errors, done; none - everything
+             * @description working, paused, queued, cancelled, original_waiting, decision, unread, errors, done; empty means everything
              * @default []
              */
             filter: string[];
