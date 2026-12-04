@@ -206,7 +206,7 @@ export async function nextItem(
   filters: readonly string[],
 ): Promise<{ id: number; index: number } | null> {
   return unwrap(
-    await (await client()).GET('/api/downloads/items/next', {
+    await (await client()).GET('/api/downloads/jobs/next', {
       params: { query: { kind, after, filter: filters.join(',') } },
     }),
   );
@@ -241,8 +241,8 @@ export async function messageAction(
 /** Decision on "Duplicate found" (tidy-reel/docs/downloader.md, section 5.1). */
 export async function decideDuplicate(id: number, keep: 'old' | 'new' | 'both'): Promise<void> {
   done(
-    await (await client()).POST('/api/downloads/items/{download_id}/duplicate', {
-      params: { path: { download_id: id } },
+    await (await client()).POST('/api/downloads/jobs/{job_id}/duplicate', {
+      params: { path: { job_id: id } },
       body: { keep },
     }),
   );
@@ -251,8 +251,8 @@ export async function decideDuplicate(id: number, keep: 'old' | 'new' | 'both'):
 /** "Compress" or "Leave as is" when the comment and the base of the archive file disagree (tidy-reel/docs/downloader.md, section 10). */
 export async function decideRedownloadMismatch(id: number, compress: boolean): Promise<void> {
   done(
-    await (await client()).POST('/api/downloads/items/{download_id}/redownload-mismatch', {
-      params: { path: { download_id: id } },
+    await (await client()).POST('/api/downloads/jobs/{job_id}/redownload-mismatch', {
+      params: { path: { job_id: id } },
       body: { compress },
     }),
   );
@@ -278,11 +278,11 @@ export function moveItem(id: number, after: QueueAfter): Promise<void> {
 export async function downloadAction(id: number, action: DownloadAction): Promise<void> {
   if (action === 'play' || action === 'original-play' || action === 'original-done') {
     const route = {
-      play: '/api/downloads/items/{download_id}/play',
-      'original-play': '/api/downloads/items/{download_id}/original/play',
-      'original-done': '/api/downloads/items/{download_id}/original/done',
+      play: '/api/downloads/jobs/{job_id}/play',
+      'original-play': '/api/downloads/jobs/{job_id}/original/play',
+      'original-done': '/api/downloads/jobs/{job_id}/original/done',
     } as const;
-    return done(await (await client()).POST(route[action], { params: { path: { download_id: id } } }));
+    return done(await (await client()).POST(route[action], { params: { path: { job_id: id } } }));
   }
   return queueItemAction('downloads', id, action);
 }

@@ -62,7 +62,7 @@ export async function nextItem(
   filters: readonly string[],
 ): Promise<{ id: number; index: number } | null> {
   return unwrap(
-    await (await client()).GET('/api/recompress/items/next', {
+    await (await client()).GET('/api/recompress/jobs/next', {
       params: { query: { kind, after, filter: filters.join(',') } },
     }),
   );

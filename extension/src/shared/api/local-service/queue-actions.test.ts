@@ -42,20 +42,20 @@ describe('actions on both queues', () => {
       `POST /api/${queue}/groups/4/cancel`,
       `DELETE /api/${queue}/groups/4`,
       `POST /api/${queue}/groups/4/move {"after":null}`,
-      `POST /api/${queue}/items/9/pause {"paused":true}`,
-      `POST /api/${queue}/items/9/move {"after":7}`,
-      `POST /api/${queue}/items/9/move {"after":"end"}`,
-      `POST /api/${queue}/items/9/cancel`,
-      `POST /api/${queue}/items/9/retry`,
-      `POST /api/${queue}/items/9/skip`,
-      `POST /api/${queue}/items/9/show?which=compressed`,
+      `POST /api/${queue}/jobs/9/pause {"paused":true}`,
+      `POST /api/${queue}/jobs/9/move {"after":7}`,
+      `POST /api/${queue}/jobs/9/move {"after":"end"}`,
+      `POST /api/${queue}/jobs/9/cancel`,
+      `POST /api/${queue}/jobs/9/retry`,
+      `POST /api/${queue}/jobs/9/skip`,
+      `POST /api/${queue}/jobs/9/show?which=compressed`,
     ]);
   });
 
   it('shows the kept original of a download', async () => {
     const sent = recordRequests();
     await queueItemAction('downloads', 2, 'show-original');
-    expect(sent).toEqual(['POST /api/downloads/items/2/show?which=original']);
+    expect(sent).toEqual(['POST /api/downloads/jobs/2/show?which=original']);
   });
 
   it('throws the text of a failed request', async () => {

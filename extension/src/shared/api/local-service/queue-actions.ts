@@ -44,27 +44,27 @@ export async function moveQueueGroup(queue: QueueName, id: number, after: QueueA
 
 /** Puts an item after another one of its group; an item of another group is refused. */
 export async function moveQueueItem(queue: QueueName, id: number, after: QueueAfter): Promise<void> {
-  const params = { path: { queue, item_id: id } };
-  done(await (await client()).POST('/api/{queue}/items/{item_id}/move', { params, body: { after } }));
+  const params = { path: { queue, job_id: id } };
+  done(await (await client()).POST('/api/{queue}/jobs/{job_id}/move', { params, body: { after } }));
 }
 
 export async function queueItemAction(queue: QueueName, id: number, action: ItemAction): Promise<void> {
   const c = await client();
-  const path = { queue, item_id: id };
+  const path = { queue, job_id: id };
   if (action === 'pause' || action === 'resume')
     return done(
-      await c.POST('/api/{queue}/items/{item_id}/pause', { params: { path }, body: { paused: action === 'pause' } }),
+      await c.POST('/api/{queue}/jobs/{job_id}/pause', { params: { path }, body: { paused: action === 'pause' } }),
     );
   if (action === 'show' || action === 'show-original')
     return done(
-      await c.POST('/api/{queue}/items/{item_id}/show', {
+      await c.POST('/api/{queue}/jobs/{job_id}/show', {
         params: { path, query: { which: action === 'show' ? 'compressed' : 'original' } },
       }),
     );
   const route = {
-    cancel: '/api/{queue}/items/{item_id}/cancel',
-    retry: '/api/{queue}/items/{item_id}/retry',
-    skip: '/api/{queue}/items/{item_id}/skip',
+    cancel: '/api/{queue}/jobs/{job_id}/cancel',
+    retry: '/api/{queue}/jobs/{job_id}/retry',
+    skip: '/api/{queue}/jobs/{job_id}/skip',
   } as const;
   done(await c.POST(route[action], { params: { path } }));
 }
