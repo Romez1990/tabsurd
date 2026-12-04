@@ -1,4 +1,4 @@
-export { formatCount } from './count';
+export { formatCount } from '@/shared/count';
 export { errorText } from './errors';
 export {
   focusSearchField,

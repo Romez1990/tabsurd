@@ -7,6 +7,7 @@ export {
   showDownloadBanner,
   takePendingForm,
 } from './model/banner';
+export { startDownloadBannerActions } from './model/banner-actions';
 export {
   type BannerState,
   downloadedLabel,

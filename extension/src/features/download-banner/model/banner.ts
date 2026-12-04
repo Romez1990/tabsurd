@@ -2,7 +2,12 @@ import { checkBannerPage, type FormMode, isSupportedDownloadPage, type PageKind,
 import { connectedClient, getServerStatus, type ServerStatus, ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
-import { DOWNLOAD_INFO_GLOBAL, type DownloadBannerInfo, HIDE_BANNER_MESSAGE } from '@/shared/site-banner-messages';
+import {
+  DOWNLOAD_INFO_GLOBAL,
+  type DownloadBannerInfo,
+  HIDE_BANNER_MESSAGE,
+  OPEN_FORM_MESSAGE,
+} from '@/shared/site-banner-messages';
 
 export type { DownloadFrameMessage } from '@/shared/site-banner-messages';
 
@@ -20,7 +25,6 @@ import { downloadSiteMatches } from './site-rules';
 const BANNER_SCRIPT = '/content-scripts/download-banner-loader.js';
 const recent = new Set<string>();
 
-const OPEN_FORM_MESSAGE = 'tabsurd:open-download-form';
 const PENDING_FORM_KEY = 'tabsurd.downloadForm';
 /** A mark older than this is a leftover of an earlier attempt, not a request to show the form. */
 const PENDING_FORM_TTL = 15_000;

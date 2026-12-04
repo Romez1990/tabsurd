@@ -1,68 +1,21 @@
-import { browser } from '@/shared/browser';
+import { MESSAGE, type PageCheck, PREFIX, readPageCheck } from '@/shared/page-check';
+
+export { readPageCheck, requestPageCheck, watchPageCheck } from '@/shared/page-check';
+
+import { browser } from 'wxt/browser';
 import { errorText } from '@/shared/lib';
-import { type ChannelCheck, type Check, checkChannel, checkVideo } from '../api/downloads';
+import { checkChannel, checkVideo } from '../api/downloads';
 import type { PageKind } from './pages';
 
-const PREFIX = 'tabsurd.pageCheck.';
 const ALARM = 'tabsurd.pageCheckCleanup';
 const TTL_MS = 10 * 60_000;
-const MESSAGE = 'tabsurd:check-page';
 const MAX_CONCURRENT_CHECKS = 3;
-
-type PageCheck = {
-  url: string;
-  kind: PageKind;
-  expiresAt: number;
-  pending?: true;
-  queued?: true;
-  error?: string;
-  data?: Check | ChannelCheck;
-};
 
 type Job = { url: string; kind: PageKind; interactive: boolean; result: Promise<PageCheck> };
 const running = new Map<number, Job>();
 let storageWork: Promise<unknown> = Promise.resolve();
 let activeChecks = 0;
 const waiting: { job: Job; ready: () => void }[] = [];
-
-/** Read the shared result before requesting work, so clients can retain the previous error while retrying. */
-export async function readPageCheck(
-  tabId: number,
-  url: string,
-  kind: PageKind = 'video',
-): Promise<PageCheck | undefined> {
-  const key = PREFIX + tabId;
-  const entry = (await browser.storage.session.get(key))[key] as PageCheck | undefined;
-  return entry?.url === url && entry.kind === kind && entry.expiresAt > Date.now() ? entry : undefined;
-}
-
-/** Follow only this page's progress (site_page.md, section 4). */
-export function watchPageCheck(tabId: number, url: string, update: (entry: PageCheck | undefined) => void): () => void {
-  const key = PREFIX + tabId;
-  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-    if (area !== 'session' || !changes[key]) return;
-    const entry = changes[key].newValue as PageCheck | undefined;
-    update(entry?.url === url ? entry : undefined);
-  };
-  browser.storage.onChanged.addListener(listener);
-  return () => browser.storage.onChanged.removeListener(listener);
-}
-
-/** Request the single background check for a tab and its current page. */
-export async function requestPageCheck(tabId: number, url: string, retry: boolean, kind?: 'video'): Promise<Check>;
-export async function requestPageCheck(
-  tabId: number,
-  url: string,
-  retry: boolean,
-  kind: PageKind,
-): Promise<Check | ChannelCheck>;
-export async function requestPageCheck(tabId: number, url: string, retry: boolean, kind: PageKind = 'video') {
-  const result = (await browser.runtime.sendMessage({ type: MESSAGE, tabId, url, kind, retry })) as
-    | PageCheck
-    | undefined;
-  if (result?.data) return result.data;
-  throw new Error(result?.error ?? 'Проверка страницы прервана');
-}
 
 /** Start the same check from the background when a site banner is about to be displayed. */
 export function checkBannerPage(tabId: number, url: string, kind: PageKind): Promise<PageCheck> {

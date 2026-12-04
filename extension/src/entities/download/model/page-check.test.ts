@@ -11,7 +11,7 @@ const { events, session } = vi.hoisted(() => ({
   },
   session: new Map<string, unknown>(),
 }));
-vi.mock('@/shared/browser', () => ({
+vi.mock('wxt/browser', () => ({
   browser: {
     runtime: {
       onMessage: { addListener: events.message },

@@ -6,6 +6,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { type Check, type KnownDownload, showChannelFolder, showKnownDownload } from '@/entities/download';
 import { displayPath, errorText } from '@/shared/lib';
+import { videoStatusLabel } from '@/shared/page-status';
 
 /** Shared download state and folder actions for the popup and site banner (site_page.md, section 3). */
 export function PageVideoStatus({
@@ -26,18 +27,7 @@ export function PageVideoStatus({
   const downloaded = status.downloaded;
   const channelUrl = check?.video.channel_url;
   const run = (action: Promise<void>) => void action.catch((error: unknown) => onError(errorText(error)));
-  const label =
-    stage === 'compression'
-      ? 'В очереди сжатия'
-      : stage === 'download' || status?.queued
-        ? 'В очереди'
-        : stage === 'original_waiting'
-          ? 'Ожидается удаление оригинала'
-          : status?.no_music
-            ? 'Без музыки'
-            : downloaded
-              ? 'Уже скачано'
-              : null;
+  const label = videoStatusLabel(status);
   const inQueue = label === 'В очереди' || label === 'В очереди сжатия';
   return (
     <Stack spacing={0.5} sx={{ minWidth: 0 }}>

@@ -1,1 +1,1 @@
-export { DownloadBannerPage } from './ui/DownloadBannerPage';
+export { mountDownloadBannerPage } from './ui/download-banner';

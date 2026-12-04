@@ -9,6 +9,7 @@ import {
   onVisibleChannelSubscriptionsChanged,
   openDownloadForm,
   showDownloadBanner,
+  startDownloadBannerActions,
   startVisiblePageStatuses,
 } from '@/features/download-banner';
 import { runGlobalCommand } from '@/features/global-hotkeys';
@@ -125,6 +126,7 @@ export function startBackground(): void {
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) =>
     onDownloadFormMessage(message, sendResponse),
   );
+  startDownloadBannerActions();
   browser.commands.onCommand.addListener((command) => {
     void runGlobalCommand(command, {
       saveCloseWindow: (id) => saveAndCloseWindow(id, 'manual'),

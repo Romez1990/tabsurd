@@ -1,3 +1,17 @@
+import {
+  caseKey,
+  SERVER_CASE_TEXT,
+  SERVERS,
+  type ServerCase,
+  type ServerKind,
+  type ServerStatus,
+  statusKey,
+  watchServerCases,
+  watchServerStatus,
+} from '@/shared/server-state';
+
+export { SERVER_CASE_TEXT, type ServerCase, type ServerKind, type ServerStatus } from '@/shared/server-state';
+
 import { useEffect } from 'react';
 import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
@@ -11,17 +25,6 @@ import { useVisibleState } from '@/shared/ui';
  * through `useServerStatus` and follow `storage.onChanged`.
  */
 
-export type ServerKind = 'local' | 'sync';
-export type ServerStatus = 'not_connected' | 'online' | 'offline' | 'lost' | 'revoked';
-
-/** One "needs your decision" case of a fallen server: which server and since when it does not answer. */
-export interface ServerCase {
-  server: ServerKind;
-  since: number;
-  /** «Заглушить» was pressed for this case. */
-  muted: boolean;
-}
-
 /** The state of the background script's WebSocket with the local service, reported by `service-events`. */
 export type LocalSocketState = 'online' | 'down' | 'rejected';
 
@@ -30,10 +33,7 @@ interface StoredStatus {
   /** The server was `online` in this run of Chrome: a later silence is `lost`, not `offline`. */
   wasOnline: boolean;
 }
-const SERVERS: readonly ServerKind[] = ['local', 'sync'];
 // A key per server: the checks of the two servers run at the same time and must not overwrite each other.
-const statusKey = (server: ServerKind) => `serverStatus:${server}`;
-const caseKey = (server: ServerKind) => `serverCase:${server}`;
 /** The last `notify_every_minutes` the service told about; while it did not, one minute. */
 const NOTIFY_MINUTES_KEY = 'notifyEveryMinutes';
 const DEFAULT_NOTIFY_MINUTES = 1;
@@ -42,11 +42,6 @@ export const SERVER_ALARM = 'serverStatus';
 const SYNC_CHECK_PERIOD_MS = 10 * 60 * 1000;
 const lostAlarm = (server: ServerKind) => `serverLost:${server}`;
 export const LOST_NOTIFICATION_PREFIX = 'serverLost:';
-
-export const SERVER_CASE_TEXT: Record<ServerKind, string> = {
-  local: 'Tidy Reel перестал отвечать — перезапустите его',
-  sync: 'Сервер синхронизации перестал отвечать',
-};
 
 /** The server did not respond: not running, the port is wrong or there is no network (STYLE.md, "Errors and data"). */
 export class ServerUnreachableError extends Error {
@@ -365,15 +360,8 @@ export async function onServerAlarm(name: string): Promise<void> {
 export function useServerStatus(server: ServerKind): ServerStatus | undefined {
   const [status, setStatus] = useVisibleState<ServerStatus | undefined>(undefined);
   useEffect(() => {
-    const key = statusKey(server);
-    const read = (stored: unknown) => (stored as StoredStatus | undefined)?.status ?? 'not_connected';
-    void browser.storage.session.get(key).then((all) => setStatus(read(all[key])));
-    const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-      if (area === 'session' && key in changes) setStatus(read(changes[key]?.newValue));
-    };
-    browser.storage.onChanged.addListener(listener);
     checkOnPageOpen();
-    return () => browser.storage.onChanged.removeListener(listener);
+    return watchServerStatus(server, setStatus);
   }, [server, setStatus]);
   return status;
 }
@@ -419,18 +407,6 @@ export function usePrimeTimeStatus(): PrimeTimeStatus | null {
 /** The fallen servers for the "Needs your decision" banner (docs/extension/queues.md, section 4). */
 export function useServerCases(): ServerCase[] {
   const [cases, setCases] = useVisibleState<ServerCase[]>([]);
-  useEffect(() => {
-    const keys = SERVERS.map(caseKey);
-    const reload = () =>
-      void browser.storage.session
-        .get(keys)
-        .then((all) => setCases(keys.flatMap((k) => (all[k] ? [all[k] as ServerCase] : []))));
-    reload();
-    const listener = (changes: Record<string, unknown>, area: string) => {
-      if (area === 'session' && keys.some((k) => k in changes)) reload();
-    };
-    browser.storage.onChanged.addListener(listener);
-    return () => browser.storage.onChanged.removeListener(listener);
-  }, [setCases]);
+  useEffect(() => watchServerCases(setCases), [setCases]);
   return cases;
 }

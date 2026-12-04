@@ -58,34 +58,39 @@ export async function loadPageMatches() {
 export function usePageMatches() {
   const [find, setFind] = useState<Awaited<ReturnType<typeof loadPageMatches>>>();
   useEffect(() => {
-    let alive = true;
-    const update = () =>
-      void loadPageMatches()
-        .then((lookup) => {
-          if (alive) setFind(() => lookup);
-        })
-        .catch(console.error);
-    update();
-    const unwatch = watchSaved(update);
-    browser.tabs.onCreated.addListener(update);
-    browser.tabs.onMoved.addListener(update);
-    browser.tabs.onAttached.addListener(update);
-    browser.tabs.onRemoved.addListener(update);
-    const changed = (_id: number, change: { url?: string | undefined; title?: string | undefined }) => {
-      if (change.url || change.title) update();
-    };
-    browser.tabs.onUpdated.addListener(changed);
-    return () => {
-      alive = false;
-      unwatch();
-      browser.tabs.onCreated.removeListener(update);
-      browser.tabs.onMoved.removeListener(update);
-      browser.tabs.onAttached.removeListener(update);
-      browser.tabs.onRemoved.removeListener(update);
-      browser.tabs.onUpdated.removeListener(changed);
-    };
+    return watchPageMatches((lookup) => setFind(() => lookup));
   }, []);
   return find;
+}
+
+/** Refresh a consumer when the list of open or saved matches changes. */
+export function watchPageMatches(onChange: (lookup: Awaited<ReturnType<typeof loadPageMatches>>) => void): () => void {
+  let alive = true;
+  const update = () =>
+    void loadPageMatches()
+      .then((lookup) => {
+        if (alive) onChange(lookup);
+      })
+      .catch(console.error);
+  update();
+  const unwatch = watchSaved(update);
+  browser.tabs.onCreated.addListener(update);
+  browser.tabs.onMoved.addListener(update);
+  browser.tabs.onAttached.addListener(update);
+  browser.tabs.onRemoved.addListener(update);
+  const changed = (_id: number, change: { url?: string | undefined; title?: string | undefined }) => {
+    if (change.url || change.title) update();
+  };
+  browser.tabs.onUpdated.addListener(changed);
+  return () => {
+    alive = false;
+    unwatch();
+    browser.tabs.onCreated.removeListener(update);
+    browser.tabs.onMoved.removeListener(update);
+    browser.tabs.onAttached.removeListener(update);
+    browser.tabs.onRemoved.removeListener(update);
+    browser.tabs.onUpdated.removeListener(changed);
+  };
 }
 
 async function focusTab(id: number, windowId: number) {

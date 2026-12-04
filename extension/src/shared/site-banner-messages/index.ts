@@ -19,3 +19,4 @@ export interface DownloadBannerInfo {
 export type DownloadFrameMessage =
   | { tabsurd: 'download-banner-height'; height: number }
   | { tabsurd: 'download-banner-close' };
+export const OPEN_FORM_MESSAGE = 'tabsurd:open-download-form';

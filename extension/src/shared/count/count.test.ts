@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCount } from './count';
+import { formatCount } from './index';
 
 const VIEWS = ['просмотр', 'просмотра', 'просмотров'] as const;
 
