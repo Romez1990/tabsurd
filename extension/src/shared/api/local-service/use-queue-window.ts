@@ -9,8 +9,8 @@ type S = components['schemas'];
 
 /** The queues that send a window: the header of the queue, the groups and their items by queue. */
 interface Windows {
-  downloads: { queue: S['DownloadQueueModel']; item: S['DownloadItemModel']; group: S['DownloadGroupModel'] };
-  recompress: { queue: S['RecompressQueueModel']; item: S['JobFileModel']; group: S['JobGroupModel'] };
+  downloads: { queue: S['DownloadQueueModel']; item: S['DownloadJobModel']; group: S['DownloadGroupModel'] };
+  recompress: { queue: S['RecompressQueueModel']; item: S['RecompressJobModel']; group: S['RecompressGroupModel'] };
 }
 type QueueName = keyof Windows;
 

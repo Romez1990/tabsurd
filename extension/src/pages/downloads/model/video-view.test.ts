@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { DownloadItem } from '@/entities/download';
+import type { DownloadJob } from '@/entities/download';
 import { videoView } from './video-view';
 
-function video(overrides: Partial<DownloadItem> = {}): DownloadItem {
+function video(overrides: Partial<DownloadJob> = {}): DownloadJob {
   return {
     id: 1,
     url: 'https://site.example/v/1',

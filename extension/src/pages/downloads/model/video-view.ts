@@ -1,4 +1,4 @@
-import type { DownloadItem } from '@/entities/download';
+import type { DownloadJob } from '@/entities/download';
 import { formatDuration, formatSize, type QueueItemView } from '@/entities/queue';
 import { displayPath } from '@/shared/lib';
 
@@ -55,7 +55,7 @@ export const PLAYABLE = new Set(['done', 'original_waiting']);
 export const COMPRESSED = new Set(['done', 'original_waiting']);
 
 /** A video of the queue as the common item shows it. */
-export function videoView(download: DownloadItem, open: () => void): QueueItemView {
+export function videoView(download: DownloadJob, open: () => void): QueueItemView {
   const state = STATES[download.state] ?? { label: download.state, color: 'default' as const };
   const isError = download.state === 'error';
   const playable = PLAYABLE.has(download.state);
@@ -92,7 +92,7 @@ export function videoView(download: DownloadItem, open: () => void): QueueItemVi
  * Video time: while downloading, the remainder from yt-dlp; while compressing, the remainder by the share done;
  * otherwise the compression estimate, which comes from the site duration.
  */
-export function videoTimes(d: DownloadItem): string[] {
+export function videoTimes(d: DownloadJob): string[] {
   const times: string[] = [];
   if (d.state === 'downloading' && d.eta_seconds != null) times.push(`скачается ${formatDuration(d.eta_seconds)}`);
   if (d.state === 'compressing' && d.eta_seconds != null) {

@@ -44,18 +44,18 @@ import {
 } from '@/entities/queue';
 import {
   checkJob,
-  createJob,
+  createRecompressGroup,
   type FileCheck,
   type GroupAction,
   groupAction,
   itemAction,
   type JobCheck,
-  type JobFile,
-  type JobGroup,
   moveGroup,
   moveItem,
   nextItem,
   pauseQueue,
+  type RecompressGroup,
+  type RecompressJob,
   readMessage,
 } from '@/entities/recompress';
 import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
@@ -279,7 +279,7 @@ function NewJob({ run }: { run: Run }) {
               disabled={!check || busy || chosen.length === 0}
               onClick={() =>
                 busyRun(async () => {
-                  await createJob(
+                  await createRecompressGroup(
                     folder,
                     preset,
                     [...confirmed].filter((path) => files.checked.has(path)),
@@ -353,7 +353,7 @@ function NoticeIcon({ kind }: { kind: string }) {
 }
 
 interface JobItemProps {
-  job: JobGroup;
+  job: RecompressGroup;
   /** The name of the preset of the job. */
   preset: string;
   origin: string;
@@ -509,7 +509,7 @@ function FileItem({
   handle,
   move,
 }: {
-  file: JobFile;
+  file: RecompressJob;
   /** The address of the service: the address of the thumbnail goes without it. */
   origin: string;
   /** The progress of the running file, the job knows it; the others are empty or whole. */

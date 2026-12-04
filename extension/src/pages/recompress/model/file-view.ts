@@ -1,5 +1,5 @@
 import { formatDuration, formatSize, type QueueItemView } from '@/entities/queue';
-import type { JobFile } from '@/entities/recompress';
+import type { RecompressJob } from '@/entities/recompress';
 import { displayPath } from '@/shared/lib';
 
 export const JOB_STATES: Record<string, { label: string; color: 'default' | 'primary' | 'success' | 'error' }> = {
@@ -34,7 +34,7 @@ const OUTCOMES: Record<string, string> = {
 
 /** A file of a job as the common item shows it: the same actions as a video of the download queue. */
 export function fileView(
-  file: JobFile,
+  file: RecompressJob,
   origin: string,
   progress: number | null,
   etaSeconds: number | null = null,
@@ -73,7 +73,7 @@ export function fileView(
 }
 
 /** The time of a file not finished: what is left of the running one, else the estimate made at creation. */
-function pendingTime(file: JobFile, etaSeconds: number | null): string {
+function pendingTime(file: RecompressJob, etaSeconds: number | null): string {
   if (file.state === 'running' && etaSeconds != null) return `сожмётся ${formatDuration(etaSeconds)}`;
   const pending = file.state === 'queued' || file.state === 'running' || file.state === 'paused';
   return pending && file.estimate_seconds ? formatDuration(file.estimate_seconds) : '';

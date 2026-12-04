@@ -9,7 +9,7 @@ export {
   createModel,
   type DownloadAction,
   type DownloadGroup,
-  type DownloadItem,
+  type DownloadJob,
   type DownloadQueue,
   decideDuplicate,
   decideRedownloadMismatch,

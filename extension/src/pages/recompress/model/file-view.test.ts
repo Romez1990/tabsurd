@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { JobFile } from '@/entities/recompress';
+import type { RecompressJob } from '@/entities/recompress';
 import { fileName, fileView } from './file-view';
 
-function file(overrides: Partial<JobFile> = {}): JobFile {
+function file(overrides: Partial<RecompressJob> = {}): RecompressJob {
   return {
     id: 7,
     path: 'D:/Videos/Model/2_3, 12_48 clip.mkv',

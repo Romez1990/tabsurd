@@ -17,9 +17,9 @@ import {
 
 type S = LocalServiceSchemas;
 export type RecompressQueue = S['RecompressQueueModel'];
-export type JobGroup = S['JobGroupModel'];
-export type Job = S['JobModel'];
-export type JobFile = S['JobFileModel'];
+export type RecompressGroup = S['RecompressGroupModel'];
+export type RecompressGroupSummary = S['RecompressGroupSummaryModel'];
+export type RecompressJob = S['RecompressJobModel'];
 export type JobCheck = S['local_service__routes__recompress__CheckResponse'];
 export type FileCheck = S['FileCheckModel'];
 
@@ -43,14 +43,14 @@ async function client() {
   return c;
 }
 
-export async function createJob(
+export async function createRecompressGroup(
   folder: string,
   preset: RunPreset,
   confirmed: string[],
   files: string[],
   paused: boolean,
   priority: number,
-): Promise<Job> {
+): Promise<RecompressGroupSummary> {
   return unwrap(
     await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, files, paused, priority } }),
   );

@@ -12,7 +12,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import {
   type DownloadAction,
   type DownloadGroup,
-  type DownloadItem,
+  type DownloadJob,
   decideDuplicate,
   decideRedownloadMismatch,
   downloadAction,
@@ -373,7 +373,7 @@ function VideoItem({
   handle,
   move,
 }: {
-  download: DownloadItem;
+  download: DownloadJob;
   target: boolean;
   selected: boolean;
   run: Run;
@@ -411,7 +411,7 @@ function VideoItem({
 }
 
 /** Buttons of a duplicate or part message (tidy-reel/docs/downloader.md, section 5.1). */
-function MessageActions({ message, download, run }: { message: QueueMessage; download: DownloadItem; run: Run }) {
+function MessageActions({ message, download, run }: { message: QueueMessage; download: DownloadJob; run: Run }) {
   const archive = (action: 'play' | 'show', startSeconds: number | null = null) =>
     run(() => messageAction(message.id, action, startSeconds));
   const data = message.data;

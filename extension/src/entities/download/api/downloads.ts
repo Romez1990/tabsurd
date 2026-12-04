@@ -25,11 +25,11 @@ type S = LocalServiceSchemas;
 export type Cookie = S['Cookie'];
 export type Check = S['local_service__schemas__downloads__CheckResponse'];
 export type ChannelCheck = S['ChannelCheckResponse'];
-export type Group = S['GroupModel'];
-export type Download = S['DownloadModel'];
+export type DownloadGroupSummary = S['DownloadGroupSummaryModel'];
+export type DownloadJobSummary = S['DownloadJobSummaryModel'];
 export type DownloadQueue = S['DownloadQueueModel'];
 export type DownloadGroup = S['DownloadGroupModel'];
-export type DownloadItem = S['DownloadItemModel'];
+export type DownloadJob = S['DownloadJobModel'];
 export type Filters = S['Filters'];
 export type Subscription = S['SubscriptionModel'];
 export type ModelMatch = S['ModelMatchModel'];
@@ -143,7 +143,7 @@ export async function enqueueVideo(
   title: string | null,
   preset: RunPreset,
   options: EnqueueOptions,
-): Promise<Group> {
+): Promise<DownloadGroupSummary> {
   const body = {
     url,
     folder,
@@ -167,7 +167,7 @@ export async function enqueueChannel(
   filters: Filters,
   preset: RunPreset,
   options: EnqueueOptions,
-): Promise<Group> {
+): Promise<DownloadGroupSummary> {
   const body = {
     url,
     folder,
