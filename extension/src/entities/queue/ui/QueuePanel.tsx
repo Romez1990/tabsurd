@@ -152,7 +152,7 @@ export function GroupPauseBox({ paused, onPaused }: { paused: boolean; onPaused:
   return (
     <FormControlLabel
       control={<Checkbox size="small" checked={paused} onChange={(_, value) => onPaused(value)} />}
-      label="Поставить группу на паузу"
+      label="Поставить на паузу"
     />
   );
 }
