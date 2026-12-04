@@ -29,7 +29,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
     ...(pause
       ? [
           <MenuItem key="group-pause" onClick={act(pause.toggle)}>
-            {pause.paused ? 'Продолжить группу' : 'Поставить группу на паузу'}
+            {pause.paused ? 'Продолжить' : 'Поставить на паузу'}
           </MenuItem>,
         ]
       : []),
