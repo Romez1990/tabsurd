@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { getSettings, updateSettings, whenSiteSettingOff } from './settings';
+import { whenSiteSettingOff } from '@/shared/site-settings';
+import { getSettings, updateSettings } from './settings';
 
 describe('site settings', () => {
   afterEach(() => fakeBrowser.reset());

@@ -1,18 +1,16 @@
+import { browser } from 'wxt/browser';
 import type { Observation } from '@/entities/observation';
-import { browser } from '@/shared/browser';
-import { whenSiteSettingOff } from '@/shared/config';
+import { whenSiteSettingOff } from '@/shared/site-settings';
+import {
+  OBSERVATION_MESSAGE,
+  SEEK_DONE_MESSAGE,
+  SEEK_NOW_MESSAGE,
+  SEEK_TAKE_MESSAGE,
+  SEEK_WAIT_MS,
+} from '@/shared/watch-messages';
 import { readPageInfo } from './page-info';
 import { MEDIA_EVENTS, PlayerTracker } from './tracker';
 
-/** Messages of the script on sites to the background script. */
-export const OBSERVATION_MESSAGE = 'tabsurd:watch-observation';
-export const SEEK_TAKE_MESSAGE = 'tabsurd:watch-seek-take';
-export const SEEK_DONE_MESSAGE = 'tabsurd:watch-seek-done';
-/** The player of the extension pages to the script in an open tab: seek now. */
-export const SEEK_NOW_MESSAGE = 'tabsurd:watch-seek-now';
-
-/** How long the page looks for its player to seek it (docs/extension/technologies.md, section 2.7). */
-export const SEEK_WAIT_MS = 30_000;
 const SEEK_TRY_MS = 500;
 /** The script may be injected twice into one document (an update of the extension): it starts once. */
 const STARTED_GLOBAL = '__tabsurdWatchTracking';
@@ -52,13 +50,17 @@ function sendObservation(observation: Observation): void {
  * The page was opened from the watch map at a second: once the player of this frame is there, it is moved to it
  * (docs/extension/technologies.md, section 2.7). Returns the stop.
  */
-function seekWhenAsked(): () => void {
+export function seekWhenAsked(): () => void {
   let timer: ReturnType<typeof setInterval> | undefined;
-  const stop = () => clearInterval(timer);
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    clearInterval(timer);
+  };
   void (browser.runtime.sendMessage({ type: SEEK_TAKE_MESSAGE }) as Promise<{ seconds: number } | null>)
     .catch(() => null)
     .then((asked) => {
-      if (!asked) return;
+      if (stopped || !asked) return;
       const deadline = Date.now() + SEEK_WAIT_MS;
       timer = setInterval(() => {
         const video = findSeekable(asked.seconds);

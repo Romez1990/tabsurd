@@ -2,8 +2,8 @@ import { type Observation, queueObservation, sendQueuedObservations } from '@/en
 import { ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
+import { OBSERVATION_MESSAGE, SEEK_DONE_MESSAGE, SEEK_TAKE_MESSAGE, SEEK_WAIT_MS } from '@/shared/watch-messages';
 import { BROWSER_PLAYING_KEY, type BrowserPlaying } from './browser-playing';
-import { OBSERVATION_MESSAGE, SEEK_DONE_MESSAGE, SEEK_TAKE_MESSAGE, SEEK_WAIT_MS } from './watch-page';
 
 /**
  * The background side of watch tracking (docs/extension/technologies.md, section 2.7): the script on sites is

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { browser } from '@/shared/browser';
+import { LOCAL_SETTINGS_KEY } from '@/shared/site-settings';
 import { CARD_SIZE_DEFAULT } from './list';
 
 /**
@@ -64,7 +65,6 @@ const LOCAL_DEFAULTS: LocalSettings = {
   sitesWatchTracking: true,
 };
 const SYNC_KEY = 'settings';
-const LOCAL_KEY = 'localSettings';
 
 export async function updateSettings(change: Partial<Settings>): Promise<void> {
   const current = await getSettings();
@@ -91,17 +91,20 @@ export async function updateSettings(change: Partial<Settings>): Promise<void> {
   };
   await Promise.all([
     browser.storage.sync.set({ [SYNC_KEY]: sync }),
-    browser.storage.local.set({ [LOCAL_KEY]: local }),
+    browser.storage.local.set({ [LOCAL_SETTINGS_KEY]: local }),
   ]);
 }
 
 export async function getSettings(): Promise<Settings> {
-  const [sync, local] = await Promise.all([browser.storage.sync.get(SYNC_KEY), browser.storage.local.get(LOCAL_KEY)]);
+  const [sync, local] = await Promise.all([
+    browser.storage.sync.get(SYNC_KEY),
+    browser.storage.local.get(LOCAL_SETTINGS_KEY),
+  ]);
   return {
     ...SYNC_DEFAULTS,
     ...(sync[SYNC_KEY] as Partial<SyncSettings>),
     ...LOCAL_DEFAULTS,
-    ...(local[LOCAL_KEY] as Partial<LocalSettings>),
+    ...(local[LOCAL_SETTINGS_KEY] as Partial<LocalSettings>),
   };
 }
 
@@ -147,22 +150,4 @@ function loadThumbnailsHidden(): void {
     thumbnailsHidden = hideThumbnails;
     for (const listener of thumbnailsHiddenListeners) listener();
   });
-}
-
-export type SiteSetting = 'sitesSavedBanner' | 'sitesDownloadBanner' | 'sitesWatchTracking';
-
-/**
- * For scripts on sites: `onOff` runs once, when the setting is switched off on this computer. What is already
- * injected cannot be unloaded, so it removes itself (docs/extension/pages/site_page.md, section 0). Returns the unsubscribe.
- */
-export function whenSiteSettingOff(setting: SiteSetting, onOff: () => void): () => void {
-  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-    if (area !== 'local' || !(LOCAL_KEY in changes)) return;
-    const next = changes[LOCAL_KEY]?.newValue as Partial<LocalSettings> | undefined;
-    if (next?.[setting] !== false) return;
-    browser.storage.onChanged.removeListener(listener);
-    onOff();
-  };
-  browser.storage.onChanged.addListener(listener);
-  return () => browser.storage.onChanged.removeListener(listener);
 }

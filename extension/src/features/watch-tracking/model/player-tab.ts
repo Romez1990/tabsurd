@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { browser } from '@/shared/browser';
-import { SEEK_NOW_MESSAGE } from './watch-page';
+import { SEEK_NOW_MESSAGE } from '@/shared/watch-messages';
 
 /**
  * The tab of the video the player shows (docs/extension/technologies.md, section 2.7): whether it is still open,
