@@ -1,5 +1,5 @@
 import { importClosedTabs, listClosedTabs } from '@/entities/closed-tab';
-import { importSaved, listSaved } from '@/entities/saved';
+import { exportSaved, importSaved } from '@/entities/saved';
 import { importSearchHistory, listSearchHistory, SEARCH_HISTORY_KEY } from '@/entities/search-query';
 import { importHistory, listHistory } from '@/entities/snapshot';
 import { DIGEST_TOLD_KEY } from '@/features/watch-digest';
@@ -16,7 +16,7 @@ const NOT_SETTINGS_KEYS: ReadonlySet<string> = new Set([SEARCH_HISTORY_KEY, DIGE
 /** The marked sections and saved records of this profile as a backup. */
 export async function collectBackup(choice: TransferChoice): Promise<Backup> {
   const backup: Backup = {};
-  if (choice.sections.has('saved')) backup.saved = (await listSaved()).filter((i) => choice.savedIds.has(i.id));
+  if (choice.sections.has('saved')) backup.saved = await exportSaved(choice.savedIds);
   if (choice.sections.has('settings')) backup.settings = await readSettings(NOT_SETTINGS_KEYS);
   if (choice.sections.has('history'))
     backup.history = { snapshots: await listHistory(), closedTabs: await listClosedTabs() };

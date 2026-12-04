@@ -20,6 +20,7 @@ class TabsurdDb extends Dexie {
   /** Window snapshot history; the current snapshot is in `meta` under the `currentSnapshot` key. */
   snapshots!: EntityTable<StoredRecord & { takenAt: number }, 'id'>;
   closedTabs!: EntityTable<StoredRecord & { closedAt: number }, 'id'>;
+  savedFolders!: EntityTable<{ id: string; parentId: string; name: string }, 'id'>;
   saved!: EntityTable<{ id: string; savedAt: number; [field: string]: unknown }, 'id'>;
   /** Page checks by address: when last loaded and what was received. */
   pageChecks!: EntityTable<{ url: string; at: number; [field: string]: unknown }, 'url'>;
@@ -33,6 +34,7 @@ class TabsurdDb extends Dexie {
     this.version(3).stores({ saved: 'id, savedAt' });
     this.version(4).stores({ pageChecks: 'url' });
     this.version(5).stores({ observations: '++id, playerId' });
+    this.version(6).stores({ savedFolders: 'id, parentId' });
   }
 }
 

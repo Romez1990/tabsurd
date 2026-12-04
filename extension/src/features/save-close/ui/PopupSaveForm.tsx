@@ -1,9 +1,11 @@
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Popover from '@mui/material/Popover';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { folderTrail, ROOT_FOLDER_ID, type SavedFolder, SavedFolderTree, watchSavedFolders } from '@/entities/saved';
 import type { Browser } from '@/shared/browser';
 import { errorText } from '@/shared/lib';
 import {
@@ -23,6 +25,13 @@ export function PopupSaveForm({
 }) {
   const [target, setTarget] = useState<Awaited<ReturnType<typeof loadPopupSaveTarget>>>();
   const [name, setName] = useState('');
+  const [folders, setFolders] = useState<SavedFolder[]>([]);
+  const [folderId, setFolderId] = useState(ROOT_FOLDER_ID);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const folderLabel =
+    folderTrail(folders, folderId)
+      .map((folder) => folder.name)
+      .join(' / ') || 'Корень';
   const [checkRequested, setCheckRequested] = useState(false);
   const scope = target && getPopupCheckScope(target, checkRequested);
   const [busy, setBusy] = useState(false);
@@ -31,6 +40,8 @@ export function PopupSaveForm({
   useEffect(() => {
     void loadPopupSaveTarget().then(setTarget, (e: unknown) => setError(errorText(e)));
   }, []);
+
+  useEffect(() => watchSavedFolders(setFolders, (e) => setError(errorText(e))), []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +53,7 @@ export function PopupSaveForm({
     setBusy(true);
     setError(undefined);
     try {
-      await saveAndClosePopupTabs(target, name);
+      await saveAndClosePopupTabs(target, name, folderId);
       onDone();
     } catch (e) {
       if (e instanceof PopupTabsCloseError) setTarget(null);
@@ -71,6 +82,41 @@ export function PopupSaveForm({
           slotProps={{ inputLabel: { shrink: true } }}
           value={name}
         />
+        <Button
+          disabled={!target || busy}
+          type="button"
+          variant="outlined"
+          aria-haspopup="dialog"
+          aria-expanded={!!anchor}
+          onClick={(event) => setAnchor(event.currentTarget)}
+          sx={{ justifyContent: 'flex-start', textAlign: 'left' }}
+        >
+          Папка: {folderLabel}
+        </Button>
+        <Popover
+          open={!!anchor}
+          anchorEl={anchor}
+          onClose={() => setAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          slotProps={{
+            paper: {
+              role: 'dialog',
+              'aria-label': 'Выбрать папку',
+              sx: { width: 360, maxHeight: 280, overflow: 'auto' },
+            },
+          }}
+        >
+          {anchor && (
+            <SavedFolderTree
+              folders={folders}
+              selectedId={folderId}
+              onSelect={(id) => {
+                setFolderId(id);
+                setAnchor(null);
+              }}
+            />
+          )}
+        </Popover>
         <Button disabled={!target || busy} type="submit" variant="contained" sx={{ alignSelf: 'flex-end' }}>
           {scope?.canSave ? 'Сохранить и закрыть' : 'Проверить'}
         </Button>

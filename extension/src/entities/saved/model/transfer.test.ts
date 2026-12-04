@@ -22,6 +22,15 @@ describe('saved records of a file', () => {
     expect(parseSavedFile({ format: 'tabsurd-saved', version: 1, exportedAt: 5, items: [item] })).toEqual([item]);
   });
 
+  it('preserves a portable folder path', () => {
+    const nested = { ...item, folderPath: ['Travel', 'Ideas'] };
+    expect(parseSavedItems([nested])).toEqual([nested]);
+  });
+
+  it.each([[''], ['   '], [42]])('rejects invalid folder paths %j', (folderPath) => {
+    expect(() => parseSavedItems([{ ...item, folderPath: [folderPath] }])).toThrow('Запись 1 испорчена');
+  });
+
   it('returns null for another format and rejects another version and a broken record', () => {
     expect(parseSavedFile({ items: [] })).toBeNull();
     expect(() => parseSavedFile({ format: 'tabsurd-saved', version: 2, items: [] })).toThrow('Неизвестная версия');

@@ -33,6 +33,9 @@ function isSavedItem(v: unknown): v is SavedItem {
   const w = v.window;
   return (
     typeof v.id === 'string' &&
+    (v.folderPath === undefined ||
+      (Array.isArray(v.folderPath) &&
+        v.folderPath.every((name) => typeof name === 'string' && name.trim() === name && name.length > 0))) &&
     (v.kind === 'window' || v.kind === 'group') &&
     typeof v.title === 'string' &&
     typeof v.savedAt === 'number' &&

@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie';
 import { browser } from '@/shared/browser';
 import { db } from '@/shared/db';
+import { folderTrail } from '../model/folders';
 import { findMatches, type SavedMatch } from '../model/match-url';
 import {
   isLiveTab,
@@ -12,9 +13,31 @@ import {
   trashSavedTab,
 } from '../model/trash';
 import type { SavedItem } from '../model/types';
+import { ensureFolderPath, requireFolder } from './folder-repository';
 
-export async function addSaved(item: SavedItem): Promise<void> {
-  await db.saved.put({ ...item });
+export async function addSaved(item: SavedItem, destination?: string): Promise<void> {
+  await db.transaction('rw', db.saved, db.savedFolders, async () => {
+    const current = await getSaved(item.id);
+    if (destination !== undefined) await requireFolder(destination);
+    await db.saved.put({
+      ...item,
+      folderId: destination === undefined ? current?.folderId : destination || undefined,
+      folderPath: current?.folderPath,
+    });
+  });
+}
+
+/** Export selected live records with portable paths (settings.md, section 8). */
+export function exportSaved(ids: ReadonlySet<string>): Promise<SavedItem[]> {
+  return db.transaction('r', db.saved, db.savedFolders, async () => {
+    const folders = await db.savedFolders.toArray();
+    return (await listSaved())
+      .filter((item) => ids.has(item.id))
+      .map(({ folderId, ...item }) => ({
+        ...item,
+        folderPath: folderId ? folderTrail(folders, folderId).map((folder) => folder.name) : undefined,
+      }));
+  });
 }
 
 /** The record as stored, also one in the trash. */
@@ -39,10 +62,13 @@ export function matchesQuery(item: SavedItem, query: string): boolean {
 
 /** Adds the records that are not there yet (by record id). */
 export async function importSaved(items: readonly SavedItem[]): Promise<{ added: number; skipped: number }> {
-  return db.transaction('rw', db.saved, async () => {
+  return db.transaction('rw', db.saved, db.savedFolders, async () => {
     const existing = await findExistingSavedIds(items.map((i) => i.id));
     const fresh = items.filter((i, n) => !existing.has(i.id) && items.findIndex((x) => x.id === i.id) === n);
-    await db.saved.bulkAdd(fresh.map((i) => ({ ...i })));
+    for (const { folderPath, ...item } of fresh) {
+      const folderId = await ensureFolderPath(folderPath ?? []);
+      await db.saved.add({ ...item, folderId: folderId || undefined });
+    }
     return { added: fresh.length, skipped: items.length - fresh.length };
   });
 }
@@ -75,8 +101,10 @@ export async function listTrashedSaved(): Promise<SavedItem[]> {
 
 /** A removed record goes to the trash; `now` is the time of removal. */
 export async function trashSavedItem(id: string, now: number): Promise<void> {
-  const item = await getSaved(id);
-  if (item) await addSaved(trashSaved(item, now));
+  await db.transaction('rw', db.saved, db.savedFolders, async () => {
+    const item = await getSaved(id);
+    if (item && item.deletedAt === undefined) await writeTrashedRecord(trashSaved(item, now));
+  });
 }
 
 /**
@@ -84,19 +112,42 @@ export async function trashSavedItem(id: string, now: number): Promise<void> {
  * back, or `null` if there is no such tab.
  */
 export async function trashSavedTabAt(id: string, index: number, now: number): Promise<(() => Promise<void>) | null> {
-  const item = await getSaved(id);
-  if (!item?.window.tabs[index] || !isLiveTab(item.window.tabs[index])) return null;
-  const takesRecord = liveTabs(item).length <= 1;
-  await addSaved(trashSavedTab(item, index, now));
-  return async () => {
-    const current = await getSaved(id);
-    if (current) await addSaved(takesRecord ? restoreSaved(current) : restoreSavedTab(current, index));
-  };
+  return db.transaction('rw', db.saved, db.savedFolders, async () => {
+    const item = await getSaved(id);
+    if (!item?.window.tabs[index] || !isLiveTab(item.window.tabs[index])) return null;
+    const takesRecord = liveTabs(item).length <= 1;
+    const removed = trashSavedTab(item, index, now);
+    if (takesRecord) await writeTrashedRecord(removed);
+    else await db.saved.put({ ...removed });
+    return () => (takesRecord ? restoreSavedItem(id) : restoreSavedTabAt(id, index));
+  });
 }
 
 export async function restoreSavedItem(id: string): Promise<void> {
-  const item = await getSaved(id);
-  if (item) await addSaved(restoreSaved(item));
+  await db.transaction('rw', db.saved, db.savedFolders, async () => {
+    const item = await getSaved(id);
+    if (!item || item.deletedAt === undefined) return;
+    const { folderPath, ...restored } = restoreSaved(item);
+    const folderId =
+      item.folderId && (await db.savedFolders.get(item.folderId))
+        ? item.folderId
+        : await ensureFolderPath(folderPath ?? []);
+    await db.saved.put({ ...restored, folderId: folderId || undefined });
+  });
+}
+
+async function writeTrashedRecord(item: SavedItem): Promise<void> {
+  const folderPath = item.folderId
+    ? folderTrail(await db.savedFolders.toArray(), item.folderId).map((folder) => folder.name)
+    : undefined;
+  await db.saved.put({ ...item, folderPath });
+}
+
+async function restoreSavedTabAt(id: string, index: number): Promise<void> {
+  await db.transaction('rw', db.saved, async () => {
+    const item = await getSaved(id);
+    if (item && item.deletedAt === undefined) await db.saved.put({ ...restoreSavedTab(item, index) });
+  });
 }
 
 /** Cleans the trash of everything older than its term (docs/extension/pages/trash.md); returns how many records changed. */

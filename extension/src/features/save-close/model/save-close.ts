@@ -33,7 +33,11 @@ class PopupSaveTargetError extends Error {}
 export class PopupTabsCloseError extends Error {}
 
 /** Save the popup target as a single group, then close its tabs (docs/extension/pages/popup.md). */
-export async function saveAndClosePopupTabs(target: PopupSaveTarget, name: string): Promise<SavedItem> {
+export async function saveAndClosePopupTabs(
+  target: PopupSaveTarget,
+  name: string,
+  folderId?: string,
+): Promise<SavedItem> {
   const windowId = target.tabs[0]?.windowId;
   const ids = target.tabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id]));
   if (windowId === undefined || ids.length !== target.tabs.length) {
@@ -61,7 +65,7 @@ export async function saveAndClosePopupTabs(target: PopupSaveTarget, name: strin
     reason: 'manual',
     window: snapshot,
   };
-  await addSaved(item);
+  await (folderId ? addSaved(item, folderId) : addSaved(item));
   try {
     await markClosingByExtension(ids);
     await browser.tabs.remove(ids);

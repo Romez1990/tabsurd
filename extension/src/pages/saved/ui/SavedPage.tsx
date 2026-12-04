@@ -1,4 +1,5 @@
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -25,17 +26,22 @@ import Typography from '@mui/material/Typography';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   addSaved,
+  folderBranch,
   isLiveTab,
   listSaved,
   liveTabs,
   matchesQuery,
   moveSavedTab,
   pageKey,
+  ROOT_FOLDER_ID,
   restoreSavedItem,
+  SAVED_ITEM_DRAG_TYPE,
+  type SavedFolder,
   type SavedItem,
   savedTitle,
   trashSavedItem,
   trashSavedTabAt,
+  watchSavedFolders,
 } from '@/entities/saved';
 import { needsTitle, type PageCheck, PageStatus, usePageChecks } from '@/features/check-pages';
 import { useSiteIcons } from '@/features/fetch-favicons';
@@ -63,7 +69,10 @@ import {
   usePaging,
   useRowSelection,
   useUndo,
+  useVisibleState,
 } from '@/shared/ui';
+
+import { FolderSidebar } from './FolderSidebar';
 
 /** Site icons loaded by the extension, for sites missing from the Chrome icon cache. */
 const SiteIconsContext = createContext<ReadonlyMap<string, string>>(new Map());
@@ -88,6 +97,8 @@ const LoaderContext = createContext<Loader>({
 export function SavedPage() {
   const [items, setItems] = useState<SavedItem[]>([]);
   const [query, setQuery] = useState('');
+  const [folders, setFolders] = useVisibleState<SavedFolder[]>([]);
+  const [selection, setSelection] = useState({ id: ROOT_FOLDER_ID, recursive: true });
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   const [access, requestAccess] = useSiteAccess();
   const { icons, load: loadIcons } = useSiteIcons(access);
@@ -96,11 +107,35 @@ export function SavedPage() {
   const opened = useOpenedItem();
   const reload = useCallback(() => void listSaved().then(setItems), []);
   useEffect(reload, [reload]);
-  const shown = useMemo(() => items.filter((i) => matchesQuery(i, query)), [items, query]);
+  const reportError = useCallback((e: unknown) => setStatus({ text: `Ошибка: ${errorText(e)}`, error: true }), []);
+  useEffect(() => watchSavedFolders(setFolders, reportError), [reportError, setFolders]);
+  const linkedItem = opened && items.find((item) => item.id === opened.id);
+  const [followedLink, setFollowedLink] = useState<OpenedItem>();
+  const linkFolder = linkedItem && followedLink !== opened ? (linkedItem.folderId ?? ROOT_FOLDER_ID) : undefined;
+  useEffect(() => {
+    if (linkFolder === undefined) return;
+    setSelection({ id: linkFolder, recursive: false });
+    setQuery('');
+    setFollowedLink(opened);
+  }, [linkFolder, opened]);
+  const selectedFolder =
+    linkFolder ?? (folders.some((folder) => folder.id === selection.id) ? selection.id : ROOT_FOLDER_ID);
+  const recursive = linkFolder === undefined && (selectedFolder !== selection.id || selection.recursive);
+  const shown = useMemo(() => {
+    const branch = recursive ? folderBranch(folders, selectedFolder) : new Set([selectedFolder]);
+    return items.filter((item) => branch.has(item.folderId ?? ROOT_FOLDER_ID) && matchesQuery(item, query));
+  }, [folders, selectedFolder, recursive, items, query]);
+  const occupied = new Set([
+    ...folders.map((folder) => folder.parentId),
+    ...items.map((item) => item.folderId ?? ROOT_FOLDER_ID),
+  ]);
   const openedIndex = opened ? shown.findIndex((i) => i.id === opened.id) : -1;
   // There may be thousands of records: by pages or, if enabled, as the list is scrolled to the end.
   // The record opened from the "Already saved" banner must be on screen.
-  const { visible, footer, turnPage } = usePaging(shown, { resetKey: query, focusIndex: openedIndex });
+  const { visible, footer, turnPage } = usePaging(shown, {
+    resetKey: JSON.stringify([selectedFolder, recursive, query]),
+    focusIndex: openedIndex,
+  });
   const { selected, move } = useRowSelection(visible.map((i) => i.id));
   const hotkeys: Hotkey[] = [
     ...selectionHotkeys(move),
@@ -190,71 +225,100 @@ export function SavedPage() {
   return (
     // mb: -3 pulls the container bottom padding (py: 3) into the page so the panel sticks to the very bottom of the screen.
     // clip, not hidden: hidden would break the sticky panel.
-    <Stack spacing={2} sx={{ overflowX: 'clip', mb: -3 }}>
-      {access === false && items.length > 0 && (
-        <Alert
-          severity="info"
-          action={
-            <Button color="inherit" size="small" onClick={requestAccess}>
-              Разрешить
-            </Button>
-          }
-        >
-          Чтобы загружать с сайтов заголовки и значки вкладок, расширению нужен доступ к сайтам.
-        </Alert>
-      )}
-      <TextField
-        placeholder="Поиск по названию, заголовкам и адресам вкладок"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        slotProps={{
-          htmlInput: { [SEARCH_FIELD_ATTRIBUTE]: true },
-          input: {
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-          },
-        }}
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(160px, 250px) minmax(0, 1fr)', gap: 2 }}>
+      <FolderSidebar
+        key={opened ? JSON.stringify(opened) : ''}
+        folders={folders}
+        occupied={occupied}
+        selectedId={selectedFolder}
+        includesDescendants={recursive}
+        onSelect={(id) => setSelection({ id, recursive: id === selectedFolder && !recursive })}
+        onError={reportError}
+        onMoved={reload}
       />
-      {items.length === 0 && (
-        <Alert severity="info">
-          Сохранённых пока нет. Окно или группу можно сохранить и закрыть в popup расширения или на странице «Окна».
-        </Alert>
-      )}
-      {items.length > 0 && shown.length === 0 && <Typography color="text.secondary">Ничего не найдено.</Typography>}
-      <LoaderContext.Provider value={loader}>
-        <SiteIconsContext.Provider value={icons}>
-          <div>
-            {visible.map((item) => (
-              <SavedAccordion
-                key={item.id}
-                item={item}
-                opened={item.id === opened?.id}
-                selected={item.id === selected}
-                highlightUrl={item.id === opened?.id ? opened.tabUrl : undefined}
-                highlightIndex={item.id === opened?.id ? opened.occurrence : undefined}
-                onOpen={() => run(() => openSaved(item), 'Открыто.')}
-                onRemove={() => void trash(item)}
-                onRemoveTab={(index) => void trashTab(item, index)}
-                onEdit={(next) => void edit(next)}
-              />
-            ))}
-          </div>
-          {footer}
-          {hint}
-        </SiteIconsContext.Provider>
-      </LoaderContext.Provider>
+      <Stack spacing={2} sx={{ overflowX: 'clip', mb: -3 }}>
+        {access === false && items.length > 0 && (
+          <Alert
+            severity="info"
+            action={
+              <Button color="inherit" size="small" onClick={requestAccess}>
+                Разрешить
+              </Button>
+            }
+          >
+            Чтобы загружать с сайтов заголовки и значки вкладок, расширению нужен доступ к сайтам.
+          </Alert>
+        )}
+        <TextField
+          placeholder="Поиск по названию, заголовкам и адресам вкладок"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          slotProps={{
+            htmlInput: { [SEARCH_FIELD_ATTRIBUTE]: true },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        {items.length === 0 && (
+          <Alert severity="info">
+            Сохранённых пока нет. Окно или группу можно сохранить и закрыть в popup расширения или на странице «Окна».
+          </Alert>
+        )}
+        {items.length > 0 && shown.length === 0 && <Typography color="text.secondary">Ничего не найдено.</Typography>}
+        <LoaderContext.Provider value={loader}>
+          <SiteIconsContext.Provider value={icons}>
+            <div>
+              {visible.map((item) => (
+                <Box
+                  key={item.id}
+                  sx={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'start' }}
+                >
+                  <Tooltip title="Перетащить в папку">
+                    <IconButton
+                      aria-label="Перетащить в папку"
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData(SAVED_ITEM_DRAG_TYPE, item.id);
+                        event.dataTransfer.effectAllowed = 'move';
+                      }}
+                      sx={{ cursor: 'grab', mt: 0.5 }}
+                    >
+                      <DragIndicatorIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <SavedAccordion
+                    item={item}
+                    opened={item.id === opened?.id}
+                    selected={item.id === selected}
+                    highlightUrl={item.id === opened?.id ? opened.tabUrl : undefined}
+                    highlightIndex={item.id === opened?.id ? opened.occurrence : undefined}
+                    onOpen={() => run(() => openSaved(item), 'Открыто.')}
+                    onRemove={() => void trash(item)}
+                    onRemoveTab={(index) => void trashTab(item, index)}
+                    onEdit={(next) => void edit(next)}
+                  />
+                </Box>
+              ))}
+            </div>
+            {footer}
+            {hint}
+          </SiteIconsContext.Provider>
+        </LoaderContext.Provider>
 
-      {undoNotice}
-      {help}
-      <Snackbar open={status !== null} autoHideDuration={4000} onClose={() => setStatus(null)}>
-        <Alert severity={status?.error ? 'error' : 'success'} variant="filled" onClose={() => setStatus(null)}>
-          {status?.text}
-        </Alert>
-      </Snackbar>
-    </Stack>
+        {undoNotice}
+        {help}
+        <Snackbar open={status !== null} autoHideDuration={4000} onClose={() => setStatus(null)}>
+          <Alert severity={status?.error ? 'error' : 'success'} variant="filled" onClose={() => setStatus(null)}>
+            {status?.text}
+          </Alert>
+        </Snackbar>
+      </Stack>
+    </Box>
   );
 }
 

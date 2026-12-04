@@ -103,6 +103,11 @@ describe('saveAndClosePopupTabs', () => {
     expect(browser.tabs.remove).toHaveBeenCalledExactlyOnceWith([11, 12]);
   });
 
+  it('passes the chosen folder to the repository', async () => {
+    const item = await saveAndClosePopupTabs(target, '', 'travel');
+    expect(addSaved).toHaveBeenCalledExactlyOnceWith(item, 'travel');
+  });
+
   it('leaves the tabs open when writing the record fails', async () => {
     const error = new Error('Write failed');
     vi.mocked(addSaved).mockRejectedValueOnce(error);

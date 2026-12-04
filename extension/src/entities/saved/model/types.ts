@@ -16,5 +16,7 @@ export interface SavedItem {
   reason: 'manual' | 'auto';
   /** When the record went to the trash; absent for a live record (docs/extension/pages/trash.md). */
   deletedAt?: number | undefined;
+  folderId?: string | undefined;
+  folderPath?: string[] | undefined;
   window: Omit<SnapshotWindow, 'tabs'> & { tabs: SavedTab[] };
 }
