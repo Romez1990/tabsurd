@@ -1,11 +1,11 @@
-import { browser } from '@/shared/browser';
-import { whenSiteSettingOff } from '@/shared/config';
+import { browser } from 'wxt/browser';
 import {
   DOWNLOAD_BANNER_PAGE,
   DOWNLOAD_INFO_GLOBAL,
   type DownloadBannerInfo,
   type DownloadFrameMessage,
-} from './banner';
+} from '@/shared/site-banner-messages';
+import { whenSiteSettingOff } from '@/shared/site-settings';
 
 const FRAME_ID = 'tabsurd-download-banner';
 /** Address where the banner was closed: injecting again does not bring it back. */

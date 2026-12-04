@@ -1,5 +1,6 @@
-import { HIDE_BANNER_MESSAGE, hideDownloadBanner, mountDownloadBanner } from '@/features/download-banner';
-import { browser } from '@/shared/browser';
+import { browser } from 'wxt/browser';
+import { hideDownloadBanner, mountDownloadBanner } from '@/app/site-banners';
+import { HIDE_BANNER_MESSAGE } from '@/shared/site-banner-messages';
 
 // The "Download" banner. Not in the manifest: the background script injects it (features/download-banner).
 export default defineContentScript({

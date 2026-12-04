@@ -1,6 +1,9 @@
 import { findSavedByUrl, type SavedMatch, savedItemPageUrl } from '@/entities/saved';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
+import { MATCHES_GLOBAL } from '@/shared/site-banner-messages';
+
+export type { BannerFrameMessage } from '@/shared/site-banner-messages';
 
 /**
  * The "Already saved" banner on a site (docs/extension/pages/saved.md, section 1). Its script is not listed
@@ -11,14 +14,6 @@ import { getSettings } from '@/shared/config';
  */
 
 const BANNER_SCRIPT = '/content-scripts/saved-banner-loader.js';
-export const BANNER_PAGE = '/saved-banner.html';
-
-/** Messages from the banner iframe to the script on the site page. */
-/** Global variable of the extension isolated world on the page: found records for the banner. */
-export const MATCHES_GLOBAL = '__tabsurdSavedMatches';
-
-export type BannerFrameMessage = { tabsurd: 'banner-height'; height: number } | { tabsurd: 'banner-close' };
-
 /** The page loaded: if its address is saved, the banner is injected into it. */
 const recent = new Set<string>();
 

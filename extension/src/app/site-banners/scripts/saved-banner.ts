@@ -1,7 +1,7 @@
+import { browser } from 'wxt/browser';
 import type { SavedMatch } from '@/entities/saved';
-import { browser } from '@/shared/browser';
-import { whenSiteSettingOff } from '@/shared/config';
-import { BANNER_PAGE, type BannerFrameMessage, MATCHES_GLOBAL } from './banner';
+import { BANNER_PAGE, type BannerFrameMessage, MATCHES_GLOBAL } from '@/shared/site-banner-messages';
+import { whenSiteSettingOff } from '@/shared/site-settings';
 
 const FRAME_ID = 'tabsurd-saved-banner';
 /**

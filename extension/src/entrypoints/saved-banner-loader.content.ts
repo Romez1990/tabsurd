@@ -1,4 +1,4 @@
-import { mountSavedBanner } from '@/features/saved-banner';
+import { mountSavedBanner } from '@/app/site-banners';
 
 // The "Already saved" banner. Not in the manifest: the background script injects it (features/saved-banner).
 export default defineContentScript({

@@ -2,6 +2,10 @@ import { checkBannerPage, type FormMode, isSupportedDownloadPage, type PageKind,
 import { connectedClient, getServerStatus, type ServerStatus, ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
+import { DOWNLOAD_INFO_GLOBAL, type DownloadBannerInfo, HIDE_BANNER_MESSAGE } from '@/shared/site-banner-messages';
+
+export type { DownloadFrameMessage } from '@/shared/site-banner-messages';
+
 import { downloadSiteMatches } from './site-rules';
 
 /**
@@ -14,20 +18,6 @@ import { downloadSiteMatches } from './site-rules';
  * (docs/extension/technologies.md, section 2.6.1).
  */
 const BANNER_SCRIPT = '/content-scripts/download-banner-loader.js';
-export const DOWNLOAD_BANNER_PAGE = '/download-banner.html';
-export const DOWNLOAD_INFO_GLOBAL = '__tabsurdDownloadInfo';
-/** Tells the injected loader of a tab to remove the banner iframe. */
-export const HIDE_BANNER_MESSAGE = 'tabsurd:hide-download-banner';
-
-export interface DownloadBannerInfo {
-  kind: PageKind;
-  tabId: number;
-}
-
-export type DownloadFrameMessage =
-  | { tabsurd: 'download-banner-height'; height: number }
-  | { tabsurd: 'download-banner-close' };
-
 const recent = new Set<string>();
 
 const OPEN_FORM_MESSAGE = 'tabsurd:open-download-form';

@@ -1,6 +1,5 @@
 export type { DownloadFrameMessage, PendingForm } from './model/banner';
 export {
-  HIDE_BANNER_MESSAGE,
   onDownloadFormMessage,
   onLocalServerStatus,
   openDownloadForm,
@@ -15,7 +14,6 @@ export {
   readBannerState,
   watchBannerState,
 } from './model/banner-state';
-export { hideDownloadBanner, mountDownloadBanner } from './model/mount-banner';
 export { type PageMatch, usePageMatches } from './model/page-matches';
 export { downloadSiteMatches } from './model/site-rules';
 export {
