@@ -94,21 +94,21 @@ async function notifyDownloaded(event: {
   group_id: number;
   title: string;
   count: number;
-  download_id: number | null;
+  job_id: number | null;
 }): Promise<void> {
-  await browser.notifications.create(`${DOWNLOADED_PREFIX}${event.download_id ?? ''}`, {
+  await browser.notifications.create(`${DOWNLOADED_PREFIX}${event.job_id ?? ''}`, {
     type: 'basic',
     iconUrl: browser.runtime.getURL('/icon/128.png'),
     title: 'Скачано',
     message: `${event.title}: скачано видео — ${event.count}`,
-    buttons: event.download_id === null ? [] : [{ title: 'Показать в папке' }],
+    buttons: event.job_id === null ? [] : [{ title: 'Показать в папке' }],
   });
 }
 
 /** "Show in folder" in the notification about a downloaded subscription group. */
 export async function onSubscriptionButton(id: string): Promise<void> {
   await browser.notifications.clear(id);
-  const downloadId = Number(id.slice(DOWNLOADED_PREFIX.length));
-  if (!id.startsWith(DOWNLOADED_PREFIX) || !downloadId) return;
-  await downloadAction(downloadId, 'show').catch((error: unknown) => console.error('show in folder failed', error));
+  const jobId = Number(id.slice(DOWNLOADED_PREFIX.length));
+  if (!id.startsWith(DOWNLOADED_PREFIX) || !jobId) return;
+  await downloadAction(jobId, 'show').catch((error: unknown) => console.error('show in folder failed', error));
 }

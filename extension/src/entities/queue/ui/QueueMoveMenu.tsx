@@ -49,7 +49,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
   ];
 }
 
-/** The header of a group or a job with the menu on the right button: «Вниз списка», «Вверх списка». */
+/** The header of a group with the menu on the right button: «Вниз списка», «Вверх списка». */
 export function QueueGroupMenu({ move, children }: { move: QueueMove; children: ReactNode }) {
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   return (

@@ -20,13 +20,13 @@ export type RecompressQueue = S['RecompressQueueModel'];
 export type RecompressGroup = S['RecompressGroupModel'];
 export type RecompressGroupSummary = S['RecompressGroupSummaryModel'];
 export type RecompressJob = S['RecompressJobModel'];
-export type JobCheck = S['local_service__routes__recompress__CheckResponse'];
+export type GroupCheck = S['local_service__routes__recompress__CheckResponse'];
 export type FileCheck = S['FileCheckModel'];
 
 export type { GroupAction, ItemAction };
 
-/** What happens to each file of the folder, and per-file warnings, before the job is created; `files` — only those. */
-export async function checkJob(folder: string, preset: RunPreset, files?: string[]): Promise<JobCheck> {
+/** What happens to each file of the folder, and per-file warnings, before the group is created; `files` — only those. */
+export async function checkGroup(folder: string, preset: RunPreset, files?: string[]): Promise<GroupCheck> {
   return unwrap(
     await (await client()).POST('/api/recompress/check', { body: { folder, ...preset, files: files ?? null } }),
   );
@@ -82,12 +82,12 @@ export async function readMessage(id: number): Promise<void> {
   );
 }
 
-/** A job is a group of the queue (tidy-reel/docs/local_service/local_service.md, section 7.5.0). */
+/** Actions on a group of the queue (tidy-reel/docs/local_service/local_service.md, section 7.5.0). */
 export function groupAction(id: number, action: GroupAction): Promise<void> {
   return queueGroupAction('recompress', id, action);
 }
 
-/** A file of a job is an item of the queue: the same actions as for a video of the download queue. */
+/** A compression job is a file in its group: it has the same actions as a video of the download queue. */
 export function itemAction(id: number, action: ItemAction): Promise<void> {
   return queueItemAction('recompress', id, action);
 }

@@ -1,6 +1,6 @@
 /**
  * The colour of a queue element by its state (docs/extension/queues.md, section 7): the same for the videos and the
- * groups of the download queue and for the jobs and the files of the compression queue.
+ * groups of the download queue and for groups and jobs of the compression queue.
  */
 export type QueueColor = 'waiting' | 'working' | 'done' | 'paused' | 'error' | 'cancelled' | 'keeping';
 
@@ -22,14 +22,14 @@ const COLORS: Record<string, QueueColor> = {
   cancelled: 'cancelled',
   // Skipped, not downloaded.
   no_music: 'cancelled',
-  // A job or a file of the compression queue.
+  // A job of the compression queue.
   running: 'working',
   // A group of the download queue (`state` of the group).
   waiting: 'waiting',
   working: 'working',
 };
 
-/** The colour of a state of the service (a video, a group, a job or a file); an unknown one counts as waiting. */
+/** The colour of a state of the service (a group or job); an unknown one counts as waiting. */
 export function queueColor(state: string): QueueColor {
   return COLORS[state] ?? 'waiting';
 }

@@ -4,7 +4,7 @@ import type { QueueName } from './queue-actions';
 
 /** Takes things back from the trash of the local service (docs/extension/pages/trash.md). */
 
-/** A group of the queue, or a job of the recompress queue, comes back. */
+/** Restore a group of either queue. */
 export async function restoreTrashedGroup(queue: QueueName, id: number): Promise<void> {
   const c = await client();
   done(await c.POST('/api/trash/groups/{group_id}/restore', { params: { path: { group_id: id }, query: { queue } } }));

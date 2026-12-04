@@ -43,13 +43,13 @@ import {
   useScrollTarget,
 } from '@/entities/queue';
 import {
-  checkJob,
+  checkGroup,
   createRecompressGroup,
   type FileCheck,
   type GroupAction,
+  type GroupCheck,
   groupAction,
   itemAction,
-  type JobCheck,
   moveGroup,
   moveItem,
   nextItem,
@@ -71,7 +71,7 @@ type Run = (action: () => Promise<void>) => void;
 
 const ACTIONS: Record<string, string> = { recompress: 'сжать', sound: 'только звук', skip: 'не изменится' };
 
-/** "Compression queue" (docs/extension/pages/recompress.md): jobs in order, the files of the window by filters. */
+/** "Compression queue" (docs/extension/pages/recompress.md): groups in order, the files of the window by filters. */
 export function RecompressPage() {
   const [address, setAddress] = useQueueAddress('recompress');
   const settings = useSettings();
@@ -83,17 +83,17 @@ export function RecompressPage() {
     limit: slice.limit,
   });
   const queue = window?.queue ?? null;
-  const jobs = window?.groups ?? [];
-  const shown = jobs.reduce((count, job) => count + job.items.length, 0);
+  const groups = window?.groups ?? [];
+  const shown = groups.reduce((count, group) => count + group.items.length, 0);
   const [message, setMessage] = useState('');
-  const { target, setTarget } = useScrollTarget(jobs.flatMap((job) => job.items.map((f) => f.id)));
+  const { target, setTarget } = useScrollTarget(groups.flatMap((group) => group.items.map((f) => f.id)));
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
   const { view, cardSize } = slice.prefs;
   const presets = usePresets();
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
-  const jobIds = jobs.map((job) => job.id);
+  const groupIds = groups.map((group) => group.id);
   // The window stops before the oldest files: the list on screen ends midway (docs/extension/queues.md, section 9).
   const endsMidway = slice.offset + shown < (queue?.total ?? 0);
 
@@ -118,7 +118,7 @@ export function RecompressPage() {
       <ServiceDown online={online}>
         <Stack spacing={1}>
           {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
-          <NewJob run={run} />
+          <NewGroup run={run} />
           {queue && (
             <QueuePanel
               pause={queue.pause}
@@ -127,25 +127,25 @@ export function RecompressPage() {
             />
           )}
           <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
-          {window && jobs.length === 0 && (
+          {window && groups.length === 0 && (
             <Typography color="text.secondary">
               {address.filters.length === 0 ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
             </Typography>
           )}
           <SortableList
-            ids={jobIds}
+            ids={groupIds}
             disabled={!moving.canMove}
             onDragging={hold}
-            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, jobIds, endsMidway)))}
+            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, endsMidway)))}
           >
             <Stack spacing={1}>
-              {jobs.map((job, index) => (
-                <SortableItem key={job.id} id={job.id}>
+              {groups.map((group, index) => (
+                <SortableItem key={group.id} id={group.id}>
                   {(handle) => (
-                    <JobItem
-                      job={job}
-                      endsMidway={endsMidway && index === jobs.length - 1}
-                      preset={presetName(presets, job.preset_id)}
+                    <GroupItem
+                      group={group}
+                      endsMidway={endsMidway && index === groups.length - 1}
+                      preset={presetName(presets, group.preset_id)}
                       origin={origin}
                       target={target}
                       moving={moving}
@@ -165,17 +165,17 @@ export function RecompressPage() {
   );
 }
 
-/** New job: folder, preset with edits in the common field order, file check, initial group pause. */
-/** Files the database does not know cannot go into a job (docs/extension/queues.md, section 1.1). */
+/** New group: folder, preset with edits in the common field order, file check, initial group pause. */
+/** Files the database does not know cannot go into a group (docs/extension/queues.md, section 1.1). */
 const indexedOnly: ReasonOf = (file) => (file.in_files ? null : 'Файла нет в базе: нужна индексация');
 
 /** How long after the last edit of the preset the folder is checked again. */
 const CHECK_DELAY_MS = 600;
 
-function NewJob({ run }: { run: Run }) {
+function NewGroup({ run }: { run: Run }) {
   const [folder, setFolder] = useState('');
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
-  const [check, setCheck] = useState<JobCheck | null>(null);
+  const [check, setCheck] = useState<GroupCheck | null>(null);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [paused, setPaused] = useState(false);
   const [priority, setPriority] = useState(DEFAULT_QUEUE_PRIORITY);
@@ -191,7 +191,7 @@ function NewJob({ run }: { run: Run }) {
     const timer = setTimeout(
       () =>
         runOf.current(async () => {
-          const found = await checkJob(folder, preset);
+          const found = await checkGroup(folder, preset);
           if (current) setCheck(found);
         }),
       CHECK_DELAY_MS,
@@ -217,7 +217,7 @@ function NewJob({ run }: { run: Run }) {
   return (
     <Accordion disableGutters variant="outlined">
       <AccordionSummary>
-        <Typography>Новое задание</Typography>
+        <Typography>Новая группа</Typography>
       </AccordionSummary>
       <AccordionDetails>
         <Stack spacing={2}>
@@ -301,7 +301,7 @@ function NewJob({ run }: { run: Run }) {
   );
 }
 
-/** How many checked files go into the job, how long and how much they free (recompress.md, section 2.12.1). */
+/** How many checked files go into the group, how long and how much they free (recompress.md, section 2.12.1). */
 function Summary({ files }: { files: FileCheck[] }) {
   const seconds = files.reduce((sum, file) => sum + file.seconds, 0);
   const frees = files.reduce((sum, file) => sum + file.frees, 0);
@@ -312,7 +312,7 @@ function Summary({ files }: { files: FileCheck[] }) {
   );
 }
 
-/** What the job does with the file and its warnings, with the confirmation (recompress.md, section 6.2). */
+/** What a compression job does with its file and warnings, with the confirmation (recompress.md, section 6.2). */
 function FileNotes({
   file,
   confirmed,
@@ -352,9 +352,9 @@ function NoticeIcon({ kind }: { kind: string }) {
   return <InfoOutlined fontSize="small" color="info" />;
 }
 
-interface JobItemProps {
-  job: RecompressGroup;
-  /** The name of the preset of the job. */
+interface GroupItemProps {
+  group: RecompressGroup;
+  /** The name of the preset of the group. */
   preset: string;
   origin: string;
   target: number | null;
@@ -362,93 +362,93 @@ interface JobItemProps {
   handle: DragHandleProps;
   view: ListView;
   cardSize: number;
-  /** More files of the job come after the window. */
+  /** More files of the group come after the window. */
   endsMidway: boolean;
 }
 
-function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, endsMidway }: JobItemProps) {
+function GroupItem({ group, preset, origin, target, moving, handle, view, cardSize, endsMidway }: GroupItemProps) {
   const { run, canMove, hold } = moving;
-  const files = job.items;
+  const files = group.items;
   const fileIds = files.map((f) => f.id);
-  const act = (action: GroupAction) => run(() => groupAction(job.id, action));
-  const live = job.state === 'queued' || job.state === 'paused' || job.state === 'running';
-  const state = JOB_STATES[job.state] ?? { label: job.state, color: 'default' as const };
-  const jobHint = canMove ? undefined : MOVE_HINT;
-  const jobMove: QueueMove = {
+  const act = (action: GroupAction) => run(() => groupAction(group.id, action));
+  const live = group.state === 'queued' || group.state === 'paused' || group.state === 'running';
+  const state = JOB_STATES[group.state] ?? { label: group.state, color: 'default' as const };
+  const groupHint = canMove ? undefined : MOVE_HINT;
+  const groupMove: QueueMove = {
     disabled: !canMove,
     priority: {
-      value: job.priority,
-      change: (priority) => run(() => setQueueGroupPriority('recompress', job.id, priority)),
+      value: group.priority,
+      change: (priority) => run(() => setQueueGroupPriority('recompress', group.id, priority)),
     },
-    toStart: () => run(() => sendMoves(moveGroup, [[job.id, null]])),
-    toEnd: () => run(() => sendMoves(moveGroup, [[job.id, 'end']])),
+    toStart: () => run(() => sendMoves(moveGroup, [[group.id, null]])),
+    toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
   };
   const fileMove = (id: number): QueueMove => ({
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
   });
-  if (job.total === 1 && files.length === 1) {
+  if (group.total === 1 && files.length === 1) {
     const file = files[0]!;
     return (
       <QueueItems view={view} cardSize={cardSize}>
         <FileItem
           file={file}
           origin={origin}
-          progress={file.state === 'running' ? job.progress : null}
-          etaSeconds={file.state === 'running' ? job.eta_seconds : null}
+          progress={file.state === 'running' ? group.progress : null}
+          etaSeconds={file.state === 'running' ? group.eta_seconds : null}
           target={target === file.id}
           run={run}
           view={view}
           handle={
             <>
-              <DragHandle handle={handle} hint={jobHint} />
-              <QueuePriorityBadge value={job.priority} />
+              <DragHandle handle={handle} hint={groupHint} />
+              <QueuePriorityBadge value={group.priority} />
             </>
           }
           move={
             live
               ? {
-                  ...jobMove,
+                  ...groupMove,
                   groupPause: {
-                    paused: job.state === 'paused',
-                    toggle: () => act(job.state === 'paused' ? 'resume' : 'pause'),
+                    paused: group.state === 'paused',
+                    toggle: () => act(group.state === 'paused' ? 'resume' : 'pause'),
                   },
                 }
-              : jobMove
+              : groupMove
           }
         />
       </QueueItems>
     );
   }
   return (
-    <QueueGroupMenu move={jobMove}>
+    <QueueGroupMenu move={groupMove}>
       <Accordion disableGutters variant="outlined" defaultExpanded>
-        {/* The bar of the job is the share of the finished files (docs/extension/queues.md, section 7). */}
-        <AccordionSummary component="div" sx={queueRowSx(queueColor(job.state), readyShare(job.done, job.total))}>
+        {/* The bar of the group is the share of the finished files (docs/extension/queues.md, section 7). */}
+        <AccordionSummary component="div" sx={queueRowSx(queueColor(group.state), readyShare(group.done, group.total))}>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-            <DragHandle handle={handle} hint={jobHint} />
-            <QueuePriorityBadge value={job.priority} />
+            <DragHandle handle={handle} hint={groupHint} />
+            <QueuePriorityBadge value={group.priority} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap title={displayPath(job.folder)}>
-                {displayPath(job.folder)}
-                {job.continued && ' (продолжение)'}
+              <Typography noWrap title={displayPath(group.folder)}>
+                {displayPath(group.folder)}
+                {group.continued && ' (продолжение)'}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                «{preset}» · сделано {job.done} из {job.total ?? '…'} · освобождено {formatSize(job.saved_bytes)}
-                {live && ` · ${remainingText(job.remaining, 'file')}`}
+                «{preset}» · сделано {group.done} из {group.total ?? '…'} · освобождено {formatSize(group.saved_bytes)}
+                {live && ` · ${remainingText(group.remaining, 'file')}`}
               </Typography>
-              {job.error && (
+              {group.error && (
                 <Typography variant="body2" color="error">
-                  {job.error.text}
+                  {group.error.text}
                 </Typography>
               )}
             </Box>
             <Chip size="small" color={state.color} label={state.label} />
             <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
               {live && (
-                <Button size="small" onClick={() => act(job.state === 'paused' ? 'resume' : 'pause')}>
-                  {job.state === 'paused' ? 'Продолжить' : 'Пауза'}
+                <Button size="small" onClick={() => act(group.state === 'paused' ? 'resume' : 'pause')}>
+                  {group.state === 'paused' ? 'Продолжить' : 'Пауза'}
                 </Button>
               )}
               {live && (
@@ -460,9 +460,9 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, 
           </Stack>
         </AccordionSummary>
         <AccordionDetails>
-          {job.state === 'running' && job.current && (
-            <Typography variant="body2" noWrap title={job.current} sx={{ pb: 1 }}>
-              Сейчас: {fileName(job.current)}
+          {group.state === 'running' && group.current && (
+            <Typography variant="body2" noWrap title={group.current} sx={{ pb: 1 }}>
+              Сейчас: {fileName(group.current)}
             </Typography>
           )}
           <SortableList
@@ -479,8 +479,8 @@ function JobItem({ job, preset, origin, target, moving, handle, view, cardSize, 
                     <FileItem
                       file={f}
                       origin={origin}
-                      progress={f.state === 'running' ? job.progress : null}
-                      etaSeconds={f.state === 'running' ? job.eta_seconds : null}
+                      progress={f.state === 'running' ? group.progress : null}
+                      etaSeconds={f.state === 'running' ? group.eta_seconds : null}
                       target={target === f.id}
                       run={run}
                       view={view}
@@ -512,9 +512,9 @@ function FileItem({
   file: RecompressJob;
   /** The address of the service: the address of the thumbnail goes without it. */
   origin: string;
-  /** The progress of the running file, the job knows it; the others are empty or whole. */
+  /** The progress of the running file, the group knows it; the others are empty or whole. */
   progress: number | null;
-  /** The seconds left of the running file by the share done; the job knows it too. */
+  /** The seconds left of the running file by the share done; the group knows it too. */
   etaSeconds: number | null;
   target: boolean;
   run: Run;

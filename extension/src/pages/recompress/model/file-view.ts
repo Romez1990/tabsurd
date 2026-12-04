@@ -32,7 +32,7 @@ const OUTCOMES: Record<string, string> = {
   silent: 'нормализовать нечего: нет звука',
 };
 
-/** A file of a job as the common item shows it: the same actions as a video of the download queue. */
+/** A compression job as the common item shows it: the same actions as a video of the download queue. */
 export function fileView(
   file: RecompressJob,
   origin: string,

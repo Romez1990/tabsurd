@@ -1,7 +1,7 @@
 /**
  * The window of a queue as the extension keeps it (docs/extension/queues.md, section 6;
  * tidy-reel/docs/local_service/local_service.md, section 7.7): a snapshot first, then diffs.
- * The code does not care which queue it is: a group (job) holds videos (files) of the window.
+ * The code does not care which queue it is: a group holds the jobs in the window.
  */
 
 export interface WindowItem {
