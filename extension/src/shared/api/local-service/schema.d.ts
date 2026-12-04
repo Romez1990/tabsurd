@@ -985,6 +985,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/{queue}/groups/{group_id}/priority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Group Priority
+         * @description Change the execution priority of a group.
+         */
+        put: operations["update_group_priority"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/{queue}/groups/{group_id}/move": {
         parameters: {
             query?: never;
@@ -2012,6 +2032,11 @@ export interface components {
              * @default false
              */
             paused: boolean;
+            /**
+             * Priority
+             * @default 5
+             */
+            priority: number;
         };
         /** CheckNowRequest */
         CheckNowRequest: {
@@ -2247,6 +2272,11 @@ export interface components {
              * @default false
              */
             paused: boolean;
+            /**
+             * Priority
+             * @default 5
+             */
+            priority: number;
         };
         /** FamilyVersionModel */
         FamilyVersionModel: {
@@ -2478,6 +2508,8 @@ export interface components {
             kind: string;
             /** Paused */
             paused: boolean;
+            /** Priority */
+            priority: number;
             /**
              * Preset Id
              * @description The chosen preset; none — the preset of the site of each video
@@ -2585,6 +2617,8 @@ export interface components {
         JobModel: {
             /** Id */
             id: number;
+            /** Priority */
+            priority: number;
             /** Folder */
             folder: string;
             /**
@@ -2659,6 +2693,11 @@ export interface components {
              * @default false
              */
             paused: boolean;
+            /**
+             * Priority
+             * @default 5
+             */
+            priority: number;
         };
         /**
          * Kind
@@ -3299,6 +3338,11 @@ export interface components {
              */
             paused: boolean;
         };
+        /** QueuePriorityRequest */
+        QueuePriorityRequest: {
+            /** Priority */
+            priority: number;
+        };
         /**
          * QueueStart
          * @description Where the play queue comes from (vlc_tracking.md, section 3): the request that gave the listing.
@@ -3392,6 +3436,11 @@ export interface components {
         };
         /** RedownloadStartRequest */
         RedownloadStartRequest: {
+            /**
+             * Priority
+             * @default 5
+             */
+            priority: number;
             /**
              * Items
              * @description Without its url a file is not queued
@@ -4403,6 +4452,8 @@ export interface components {
             kind: string;
             /** Paused */
             paused: boolean;
+            /** Priority */
+            priority: number;
             /** @description By it the group is coloured (docs/extension/queues.md, section 7) */
             state: components["schemas"]["GroupState"];
             /** Videos */
@@ -4697,6 +4748,8 @@ export interface components {
         JobGroupModel: {
             /** Id */
             id: number;
+            /** Priority */
+            priority: number;
             /** Folder */
             folder: string;
             /**
@@ -8180,6 +8233,68 @@ export interface operations {
             };
             /** @description Not the connected extension */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_group_priority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueuePriorityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
