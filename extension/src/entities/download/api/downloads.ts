@@ -1,11 +1,13 @@
 import {
   connectedClient,
+  doneKeptOriginal,
   type GroupAction,
   type ItemAction,
   type LocalServiceClient,
   type LocalServiceSchemas,
   moveQueueGroup,
   moveQueueItem,
+  playQueueItem,
   type QueueAfter,
   queueGroupAction,
   queueItemAction,
@@ -65,18 +67,231 @@ export interface EnqueueOptions {
 
 export type { GroupAction, ItemAction };
 
-/** The actions of every queue (pause, cancel, retry, skip, show, move) and the ones of a downloaded video only. */
-export type DownloadAction = ItemAction | 'play' | 'original-play' | 'original-done';
+/**
+ * The actions of every queue (pause, cancel, retry, skip, show, move), «Открыть» by a click on the row and «Готово»
+ * at a video waiting for it.
+ */
+export type DownloadAction = ItemAction | 'play' | 'original-done';
+
+/** Access to site cookies: requested on a button click. */
+export function requestCookieAccess(url: string): Promise<boolean> {
+  return browser.permissions.request({ permissions: ['cookies'], origins: [`${new URL(url).origin}/*`] });
+}
+
+/** What the service knows about a video by its address, without contacting the site. */
+export type KnownDownload = S['KnownResponse'];
+
+export async function knownDownload(url: string): Promise<KnownDownload> {
+  return unwrap(await (await client()).POST('/api/downloads/file-status', { body: { url } }));
+}
+
+/** Shows the downloaded video of the page in Explorer; the service refuses if there is no file. */
+export async function showKnownDownload(url: string): Promise<void> {
+  done(await (await client()).POST('/api/downloads/known/show', { body: { url } }));
+}
+
+/** The id of the subscription to the channel at this address, or null (docs/extension/pages/site_page.md). */
+export async function knownSubscription(url: string): Promise<number | null> {
+  return unwrap(await (await client()).POST('/api/subscriptions/known', { body: { url } })).id;
+}
+
+/** Service response or an error with a readable text. */
+function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+  if (result.data === undefined) throw new Error(serviceErrorText(result.response.status, result.error));
+  return result.data;
+}
+
+async function client(): Promise<LocalServiceClient> {
+  const c = await connectedClient();
+  if (!c) throw new NotConnectedError();
+  return c;
+}
+
+export async function checkVideo(url: string): Promise<Check> {
+  return unwrap(
+    await (await client()).POST('/api/downloads/video-metadata', { body: { url, cookies: await siteCookies(url) } }),
+  );
+}
+
+/** Site cookies of the address; empty without site access (the service tries without them). */
+export async function siteCookies(url: string): Promise<Cookie[]> {
+  const parsed = parseUrl(url);
+  if (!parsed) return [];
+  const origin = `${parsed.origin}/*`;
+  if (!(await browser.permissions.contains({ permissions: ['cookies'], origins: [origin] }))) return [];
+  const cookies = await browser.cookies.getAll({ url });
+  return cookies.map((c) => ({
+    domain: c.domain,
+    name: c.name,
+    value: c.value,
+    path: c.path,
+    secure: c.secure,
+    expirationDate: c.expirationDate ?? null,
+  }));
+}
+
+/** Channel before queueing: video count and how many pass the filters; the service keeps the channel list for 10 minutes (tidy-reel/docs/downloader.md, section 6.0). */
+export async function checkChannel(
+  url: string,
+  filters: Filters = { from_end: false, music_only: false, keep_no_music: false },
+): Promise<ChannelCheck> {
+  return unwrap(
+    await (await client()).POST('/api/downloads/channel/check', {
+      body: { url, cookies: await siteCookies(url), filters },
+    }),
+  );
+}
+
+export async function enqueueVideo(
+  url: string,
+  folder: string,
+  title: string | null,
+  preset: RunPreset,
+  options: EnqueueOptions,
+): Promise<DownloadGroupSummary> {
+  const body = {
+    url,
+    folder,
+    title,
+    ...preset,
+    cookies: await siteCookies(url),
+    music_only: options.musicOnly ?? false,
+    keep_no_music: options.keepNoMusic ?? false,
+    keep_original: options.keepOriginal,
+    paused: options.paused,
+    priority: options.priority,
+    inside_model: options.insideModel ?? true,
+  };
+  return unwrap(await (await client()).POST('/api/downloads', { body }));
+}
+
+/** A channel is queued at once without waiting for the list: a group showing "counting…". */
+export async function enqueueChannel(
+  url: string,
+  folder: string,
+  filters: Filters,
+  preset: RunPreset,
+  options: EnqueueOptions,
+): Promise<DownloadGroupSummary> {
+  const body = {
+    url,
+    folder,
+    filters,
+    ...preset,
+    cookies: await siteCookies(url),
+    keep_original: options.keepOriginal,
+    paused: options.paused,
+    priority: options.priority,
+  };
+  return unwrap(await (await client()).POST('/api/downloads/channel', { body }));
+}
+
+/**
+ * Subscribes (tidy-reel/docs/downloader.md, section 7): the group settings go to the first group and to every
+ * group of the later checks.
+ */
+export async function subscribe(
+  url: string,
+  folder: string,
+  filters: Filters,
+  preset: RunPreset,
+  onlyNew: boolean,
+  options: { keepOriginal: boolean; groupPaused: boolean; priority: number },
+): Promise<Subscription> {
+  const body = {
+    channel_url: url,
+    folder,
+    filters,
+    ...preset,
+    only_new: onlyNew,
+    keep_original: options.keepOriginal,
+    group_paused: options.groupPaused,
+    priority: options.priority,
+    cookies: await siteCookies(url),
+  };
+  return unwrap(await (await client()).POST('/api/subscriptions', { body }));
+}
+
+/** Next video with a message of `kind` (`decision`, `unread`, `errors`) after `after`, wrapping around; `index` is its place among the videos of the filters. */
+export async function nextItem(
+  kind: string,
+  after: number | null,
+  filters: readonly string[],
+): Promise<{ id: number; index: number } | null> {
+  return unwrap(
+    await (await client()).GET('/api/downloads/jobs/next', {
+      params: { query: { kind, after, filter: filters.join(',') } },
+    }),
+  );
+}
+
+export function pauseQueue(paused: boolean): Promise<void> {
+  return setQueuePause('downloads', paused);
+}
+
+function done(result: { error?: unknown; response: Response }): void {
+  if (!result.response.ok) throw new Error(serviceErrorText(result.response.status, result.error));
+}
+
+export async function readMessage(id: number): Promise<void> {
+  done(
+    await (await client()).POST('/api/downloads/messages/{message_id}/read', { params: { path: { message_id: id } } }),
+  );
+}
+
+/** Archive video from a duplicate message: play it, from the second of a part if given, or show it in the folder. */
+export async function messageAction(
+  id: number,
+  action: 'play' | 'show',
+  startSeconds: number | null = null,
+): Promise<void> {
+  const c = await client();
+  const path = { params: { path: { message_id: id } } };
+  if (action === 'show') return done(await c.POST('/api/downloads/messages/{message_id}/show', path));
+  done(await c.POST('/api/downloads/messages/{message_id}/play', { ...path, body: { start_seconds: startSeconds } }));
+}
+
+/** Decision on "Duplicate found" (tidy-reel/docs/downloader.md, section 5.1). */
+export async function decideDuplicate(id: number, keep: 'old' | 'new' | 'both'): Promise<void> {
+  done(
+    await (await client()).POST('/api/downloads/jobs/{job_id}/duplicate', {
+      params: { path: { job_id: id } },
+      body: { keep },
+    }),
+  );
+}
+
+/** "Compress" or "Leave as is" when the comment and the base of the archive file disagree (tidy-reel/docs/downloader.md, section 10). */
+export async function decideRedownloadMismatch(id: number, compress: boolean): Promise<void> {
+  done(
+    await (await client()).POST('/api/downloads/jobs/{job_id}/redownload-mismatch', {
+      params: { path: { job_id: id } },
+      body: { compress },
+    }),
+  );
+}
+
+/** Cookies of one site the service asked for over the WebSocket (`need_cookies`); it keeps them only in memory. */
+export async function sendSiteCookies(url: string): Promise<void> {
+  done(await (await client()).POST('/api/downloads/cookies', { body: { sites: { [url]: await siteCookies(url) } } }));
+}
+
+export function groupAction(id: number, action: GroupAction): Promise<void> {
+  return queueGroupAction('downloads', id, action);
+}
+
+export function moveGroup(id: number, after: QueueAfter): Promise<void> {
+  return moveQueueGroup('downloads', id, after);
+}
+
+export function moveItem(id: number, after: QueueAfter): Promise<void> {
+  return moveQueueItem('downloads', id, after);
+}
 
 export async function downloadAction(id: number, action: DownloadAction): Promise<void> {
-  if (action === 'play' || action === 'original-play' || action === 'original-done') {
-    const route = {
-      play: '/api/downloads/jobs/{job_id}/play',
-      'original-play': '/api/downloads/jobs/{job_id}/original/play',
-      'original-done': '/api/downloads/jobs/{job_id}/original/done',
-    } as const;
-    return done(await (await client()).POST(route[action], { params: { path: { job_id: id } } }));
-  }
+  // A click opens the compressed copy, or the original when there is no copy (downloader.md, section 2.2).
+  if (action === 'play') return playQueueItem('downloads', id, 'compressed');
+  if (action === 'original-done') return doneKeptOriginal('downloads', id);
   return queueItemAction('downloads', id, action);
 }
 

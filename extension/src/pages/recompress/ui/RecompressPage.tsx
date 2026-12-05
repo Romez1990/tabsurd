@@ -8,6 +8,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -55,6 +56,7 @@ import {
   moveItem,
   nextItem,
   pauseQueue,
+  type RecompressAction,
   type RecompressGroup,
   type RecompressJob,
   readMessage,
@@ -195,6 +197,8 @@ function NewGroup({ run }: { run: Run }) {
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [paused, setPaused] = useState(false);
   const [priority, setPriority] = useState(DEFAULT_QUEUE_PRIORITY);
+  // «Временно сохранить оригинал»: a file with a ready copy waits for «Готово» (recompress.md, section 6).
+  const [keepOriginal, setKeepOriginal] = useState(false);
   const [busy, setBusy] = useState(false);
   const files = useFolderTree(folder, indexedOnly);
   const runOf = useRef(run);
@@ -287,6 +291,10 @@ function NewGroup({ run }: { run: Run }) {
               />
             ))}
           <PresetSection value={preset} onChange={setPreset} bySite={false} />
+          <FormControlLabel
+            control={<Checkbox size="small" checked={keepOriginal} onChange={(_, on) => setKeepOriginal(on)} />}
+            label="Временно сохранить оригинал"
+          />
           {check && <Summary files={chosen.map((path) => byPath.get(path) as FileCheck)} />}
           <CreateFooter paused={paused} onPaused={setPaused}>
             <QueuePriorityField value={priority} onChange={setPriority} />
@@ -300,8 +308,7 @@ function NewGroup({ run }: { run: Run }) {
                     preset,
                     [...confirmed].filter((path) => files.checked.has(path)),
                     chosen,
-                    paused,
-                    priority,
+                    { paused, priority, keepOriginal },
                   );
                   setFolder('');
                   setConfirmed(new Set());
@@ -469,9 +476,10 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
                   {group.state === 'paused' ? 'Продолжить' : 'Пауза'}
                 </Button>
               )}
+              {/* With files waiting for «Готово» the cancellation deletes their copies and asks first. */}
               {group.can_cancel && (
                 <Button size="small" color="warning" onClick={() => act('cancel')}>
-                  Отменить
+                  {group.items.some((file) => file.state === 'original_waiting') ? 'Отменить и удалить' : 'Отменить'}
                 </Button>
               )}
               {groupMove.trash && <QueueTrashButton onTrash={groupMove.trash} />}
@@ -541,15 +549,24 @@ function FileItem({
   handle: ReactNode;
   move: QueueMove;
 }) {
+  const act = (action: RecompressAction) => run(() => itemAction(file.id, action));
   return (
     <QueueItem
-      item={fileView(file, origin, progress, etaSeconds)}
+      // A click opens the compressed copy, the folder icon shows the original: only «Готово» is a button of its own.
+      item={fileView(file, origin, progress, () => act('play'), etaSeconds)}
       view={view}
       target={target}
       handle={handle}
       move={move}
-      onAction={(action) => run(() => itemAction(file.id, action))}
+      onAction={act}
       onRead={(id) => run(() => readMessage(id))}
+      decisions={
+        file.state === 'original_waiting' ? (
+          <Button size="small" variant="contained" onClick={() => act('original-done')}>
+            Готово
+          </Button>
+        ) : undefined
+      }
     />
   );
 }

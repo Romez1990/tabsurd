@@ -6,10 +6,13 @@ export {
 } from './local-service/client';
 export { connectedClient, serviceErrorText } from './local-service/connected';
 export {
+  doneKeptOriginal,
   type GroupAction,
   type ItemAction,
+  type ItemFile,
   moveQueueGroup,
   moveQueueItem,
+  playQueueItem,
   type QueueAfter,
   type QueueName,
   queueGroupAction,

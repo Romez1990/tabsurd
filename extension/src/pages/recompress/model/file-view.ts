@@ -2,10 +2,14 @@ import { formatDuration, formatSize, type QueueItemView } from '@/entities/queue
 import type { RecompressJob } from '@/entities/recompress';
 import { displayPath } from '@/shared/lib';
 
-export const JOB_STATES: Record<string, { label: string; color: 'default' | 'primary' | 'success' | 'error' }> = {
+export const JOB_STATES: Record<
+  string,
+  { label: string; color: 'default' | 'primary' | 'success' | 'error' | 'warning' }
+> = {
   queued: { label: 'в очереди', color: 'default' },
   paused: { label: 'на паузе', color: 'default' },
   running: { label: 'сжимается', color: 'primary' },
+  original_waiting: { label: 'ожидается удаление оригинала', color: 'warning' },
   done: { label: 'готово', color: 'success' },
   error: { label: 'ошибка', color: 'error' },
   cancelled: { label: 'отменено', color: 'default' },
@@ -16,6 +20,7 @@ const CAPTIONS: Record<string, string> = {
   queued: 'Ждёт',
   paused: 'На паузе',
   running: 'Сжимается',
+  original_waiting: 'Ждёт «Готово»',
   done: 'Готово',
   error: 'Ошибка',
   cancelled: 'Отменено',
@@ -32,11 +37,15 @@ const OUTCOMES: Record<string, string> = {
   silent: 'нормализовать нечего: нет звука',
 };
 
-/** A compression job as the common item shows it: the same actions as a video of the download queue. */
+/**
+ * A compression job as the common item shows it: the same actions as a video of the download queue. A file whose
+ * copy is ready waits for «Готово»: a click opens the copy, the folder button shows the original (recompress.md, 6).
+ */
 export function fileView(
   file: RecompressJob,
   origin: string,
   progress: number | null,
+  open: () => void,
   etaSeconds: number | null = null,
 ): QueueItemView {
   const sizes =
@@ -45,6 +54,7 @@ export function fileView(
       : '';
   const pending = file.state === 'queued' || file.state === 'running' || file.state === 'paused';
   const state = JOB_STATES[file.state] ?? { label: file.state, color: 'default' as const };
+  const waiting = file.state === 'original_waiting';
   const isError = file.state === 'error';
   const percent = progress == null ? '' : ` ${Math.round(progress * 100)}%`;
   return {
@@ -57,7 +67,7 @@ export function fileView(
     stateLabel: state.label,
     stateTone: state.color,
     caption: `${CAPTIONS[file.state] ?? file.state}${file.state === 'running' ? percent : ''}`,
-    progress: file.state === 'done' ? 1 : progress,
+    progress: file.state === 'done' || waiting ? 1 : progress,
     times: [file.outcome ? (OUTCOMES[file.outcome] ?? file.outcome) : '', sizes, pendingTime(file, etaSeconds)].filter(
       Boolean,
     ),
@@ -65,10 +75,13 @@ export function fileView(
     isLive: pending,
     isPaused: file.state === 'paused',
     hasFile: true,
-    showAction: 'show',
+    // The folder button shows the kept original while the copy waits for «Готово».
+    showAction: waiting ? 'show-original' : 'show',
     canRetry: isError || file.state === 'cancelled',
     canCancel: file.can_cancel,
+    cancelLabel: waiting ? 'Отменить и удалить' : 'Отменить',
     pageUrl: null,
+    open: file.state === 'done' || waiting ? open : undefined,
   };
 }
 

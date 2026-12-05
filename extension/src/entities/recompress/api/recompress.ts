@@ -1,10 +1,12 @@
 import {
   connectedClient,
+  doneKeptOriginal,
   type GroupAction,
   type ItemAction,
   type LocalServiceSchemas,
   moveQueueGroup,
   moveQueueItem,
+  playQueueItem,
   type QueueAfter,
   queueGroupAction,
   queueItemAction,
@@ -24,6 +26,9 @@ export type GroupCheck = S['local_service__routes__recompress__CheckResponse'];
 export type FileCheck = S['FileCheckModel'];
 
 export type { GroupAction, ItemAction };
+
+/** The actions of the queue, «Открыть» by a click on the row and «Готово» at a file waiting for it. */
+export type RecompressAction = ItemAction | 'play' | 'original-done';
 
 /** What happens to each file of the folder, and per-file warnings, before the group is created; `files` — only those. */
 export async function checkGroup(folder: string, preset: RunPreset, files?: string[]): Promise<GroupCheck> {
@@ -48,11 +53,20 @@ export async function createRecompressGroup(
   preset: RunPreset,
   confirmed: string[],
   files: string[],
-  paused: boolean,
-  priority: number,
+  options: { paused: boolean; priority: number; keepOriginal: boolean },
 ): Promise<RecompressGroupSummary> {
   return unwrap(
-    await (await client()).POST('/api/recompress', { body: { folder, ...preset, confirmed, files, paused, priority } }),
+    await (await client()).POST('/api/recompress', {
+      body: {
+        folder,
+        ...preset,
+        confirmed,
+        files,
+        paused: options.paused,
+        priority: options.priority,
+        keep_original: options.keepOriginal,
+      },
+    }),
   );
 }
 
@@ -87,8 +101,13 @@ export function groupAction(id: number, action: GroupAction): Promise<void> {
   return queueGroupAction('recompress', id, action);
 }
 
-/** A compression job is a file in its group: it has the same actions as a video of the download queue. */
-export function itemAction(id: number, action: ItemAction): Promise<void> {
+/**
+ * A compression job is a file in its group: it has the same actions as a video of the download queue. A click opens
+ * the compressed copy, or the original when there is no copy (recompress.md, section 6).
+ */
+export async function itemAction(id: number, action: RecompressAction): Promise<void> {
+  if (action === 'play') return playQueueItem('recompress', id, 'compressed');
+  if (action === 'original-done') return doneKeptOriginal('recompress', id);
   return queueItemAction('recompress', id, action);
 }
 

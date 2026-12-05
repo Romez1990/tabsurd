@@ -13,8 +13,29 @@ export type GroupAction = 'pause' | 'resume' | 'cancel' | 'delete';
 /** Where a moved group or item stands: after the one with this id, first (null) or last (`end`). */
 export type QueueAfter = components['schemas']['MoveRequest']['after'];
 
-/** `show-original` is for the download queue only: the temporarily kept original. */
+/** `show-original` shows the temporarily kept original of either queue, `show` the compressed copy or the file. */
 export type ItemAction = 'pause' | 'resume' | 'cancel' | 'retry' | 'show' | 'show-original';
+
+/** Which file of an item is meant (local_service.md, section 7.5.0): the kept original or the compressed copy. */
+export type ItemFile = 'original' | 'compressed';
+
+/** Opens the file of an item in VLC, without a play queue: what a click on its row does. */
+export async function playQueueItem(queue: QueueName, id: number, which: ItemFile): Promise<void> {
+  done(
+    await (await client()).POST('/api/{queue}/jobs/{job_id}/play', {
+      params: { path: { queue, job_id: id }, query: { which } },
+    }),
+  );
+}
+
+/** «Готово» at a file waiting for it: the original goes to the Recycle Bin, the copy takes its name. */
+export async function doneKeptOriginal(queue: QueueName, id: number): Promise<void> {
+  const path =
+    queue === 'downloads'
+      ? '/api/downloads/jobs/{job_id}/original/done'
+      : '/api/recompress/jobs/{job_id}/original/done';
+  done(await (await client()).POST(path, { params: { path: { job_id: id } } }));
+}
 
 /** Pause the whole queue or go on. */
 export async function setQueuePause(queue: QueueName, paused: boolean): Promise<void> {

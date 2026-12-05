@@ -11,6 +11,7 @@ export {
   moveItem,
   nextItem,
   pauseQueue,
+  type RecompressAction,
   type RecompressGroup,
   type RecompressGroupSummary,
   type RecompressJob,

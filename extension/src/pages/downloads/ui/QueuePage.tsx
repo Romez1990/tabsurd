@@ -401,16 +401,13 @@ function VideoItem({
       move={move}
       onAction={act}
       onRead={(id) => run(() => readMessage(id))}
+      /* A click on the row opens the compressed copy, the folder icon shows the original: only «Готово» is
+         a button of its own (docs/extension/pages/downloads.md, section 1). */
       decisions={
         download.state === 'original_waiting' ? (
-          <>
-            <Button size="small" onClick={() => act('original-play')}>
-              Открыть оригинал
-            </Button>
-            <Button size="small" variant="contained" onClick={() => act('original-done')}>
-              Готово
-            </Button>
-          </>
+          <Button size="small" variant="contained" onClick={() => act('original-done')}>
+            Готово
+          </Button>
         ) : undefined
       }
       messageActions={(m) => <MessageActions message={m} download={download} run={run} />}

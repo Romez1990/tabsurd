@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localServiceClient } from './client';
-import { moveQueueGroup, moveQueueItem, queueGroupAction, queueItemAction, setQueuePause } from './queue-actions';
+import {
+  doneKeptOriginal,
+  moveQueueGroup,
+  moveQueueItem,
+  playQueueItem,
+  queueGroupAction,
+  queueItemAction,
+  setQueuePause,
+} from './queue-actions';
 
 vi.mock('./connected', () => ({
   connectedClient: async () => localServiceClient(8123, 'key'),
@@ -72,10 +80,27 @@ describe('actions on both queues', () => {
     ]);
   });
 
-  it('shows the kept original of a download', async () => {
+  it.each(['downloads', 'recompress'] as const)('shows the kept original in %s', async (queue) => {
     const sent = recordRequests();
-    await queueItemAction('downloads', 2, 'show-original');
-    expect(sent).toEqual(['POST /api/downloads/jobs/2/show?which=original']);
+    await queueItemAction(queue, 2, 'show-original');
+    expect(sent).toEqual([`POST /api/${queue}/jobs/2/show?which=original`]);
+  });
+
+  it.each(['downloads', 'recompress'] as const)('opens a file of %s with the asked which', async (queue) => {
+    const sent = recordRequests();
+    await playQueueItem(queue, 2, 'compressed');
+    await playQueueItem(queue, 2, 'original');
+    expect(sent).toEqual([
+      `POST /api/${queue}/jobs/2/play?which=compressed`,
+      `POST /api/${queue}/jobs/2/play?which=original`,
+    ]);
+  });
+
+  it('ends the wait of a file in the queue it belongs to', async () => {
+    const sent = recordRequests();
+    await doneKeptOriginal('downloads', 2);
+    await doneKeptOriginal('recompress', 5);
+    expect(sent).toEqual(['POST /api/downloads/jobs/2/original/done', 'POST /api/recompress/jobs/5/original/done']);
   });
 
   it('throws the text of a failed request', async () => {
