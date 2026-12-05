@@ -23,7 +23,7 @@ import {
   redownloadFiles,
   startRedownload,
 } from '@/entities/download';
-import { DEFAULT_QUEUE_PRIORITY, QueuePriorityField } from '@/entities/queue';
+import { CreateFooter, DEFAULT_QUEUE_PRIORITY, QueuePriorityField } from '@/entities/queue';
 import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
 import { PresetSection } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
@@ -62,6 +62,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
   const [priority, setPriority] = useState(DEFAULT_QUEUE_PRIORITY);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [thumbnailOnly, setThumbnailOnly] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // Another folder or other checks: the list is made again by «Дальше».
@@ -177,7 +178,6 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
             />
             <PresetSection value={preset} onChange={setPreset} bySite />
             <Box>
-              <QueuePriorityField value={priority} onChange={setPriority} />
               <FormControlLabel
                 control={<Checkbox checked={keepOriginal} onChange={(_, on) => setKeepOriginal(on)} />}
                 label="Временно сохранить оригинал"
@@ -193,14 +193,16 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
                 Чтобы вшить цензурированное превью, положите рядом {'<имя>_censored.jpg'}
               </Typography>
             </Box>
-            <Box>
+            {/* Off by default: the group goes at once unless the box is checked (downloads.md, section 3). */}
+            <CreateFooter paused={paused} onPaused={setPaused}>
+              <QueuePriorityField value={priority} onChange={setPriority} />
               <Button
                 variant="contained"
                 disabled={!items || busy}
                 onClick={() =>
                   void run(async () => {
                     if (!items) return;
-                    await startRedownload(items, preset, { keepOriginal, thumbnailOnly, priority });
+                    await startRedownload(items, preset, { keepOriginal, thumbnailOnly, priority, paused });
                     setFolder('');
                     onDone();
                   })
@@ -208,10 +210,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
               >
                 В очередь
               </Button>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Группа встанет на паузе: скачивание запускается в очереди.
-              </Typography>
-            </Box>
+            </CreateFooter>
           </>
         )}
       </Stack>

@@ -20,6 +20,7 @@ import {
   unsubscribe,
   updateSubscription,
 } from '@/entities/download';
+import { CreateFooter, QueuePriorityField } from '@/entities/queue';
 import { PresetSection } from '@/features/recompress-presets';
 import { type RunPreset, useServiceTopic } from '@/shared/api';
 import { errorText } from '@/shared/lib';
@@ -84,6 +85,10 @@ function EditFields({
   const [folder, setFolder] = useState<string | null>(subscription.folder);
   const [linkTo, setLinkTo] = useState<string | null>(null);
   const [paused, setPaused] = useState(subscription.paused);
+  // The settings of the groups the checks make from now on (tidy-reel/docs/downloader.md, section 7).
+  const [keepOriginal, setKeepOriginal] = useState(subscription.keep_original);
+  const [groupPaused, setGroupPaused] = useState(subscription.group_paused);
+  const [priority, setPriority] = useState(subscription.priority);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -103,6 +108,9 @@ function EditFields({
         ...preset,
         folder,
         paused,
+        keep_original: keepOriginal,
+        group_paused: groupPaused,
+        priority,
       });
       onDone({ action: 'saved' });
     });
@@ -160,20 +168,29 @@ function EditFields({
         />
         <FiltersForm filters={filters} onChange={setFilters} />
         <PresetSection value={preset} onChange={setPreset} bySite url={subscription.channel_url} />
+        {/* The pause of the check is its own: it does not touch the groups (section 0.1). */}
         <FormControlLabel
           control={<Checkbox size="small" checked={paused} onChange={(_, value) => setPaused(value)} />}
           label="Пауза: канал не проверяется"
         />
+        <FormControlLabel
+          control={<Checkbox size="small" checked={keepOriginal} onChange={(_, value) => setKeepOriginal(value)} />}
+          label="Временно сохранить оригинал"
+        />
+        <Typography variant="body2" color="text.secondary">
+          Эти настройки применяются к новым видео канала, когда проверка найдёт их.
+        </Typography>
       </Stack>
       <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+        <CreateFooter paused={groupPaused} onPaused={setGroupPaused}>
+          <QueuePriorityField value={priority} onChange={setPriority} />
           <Button variant="contained" disabled={!folder || busy} onClick={() => void save()}>
             Сохранить
           </Button>
           <Button color="warning" disabled={busy} onClick={() => setConfirming(true)}>
             Отписаться
           </Button>
-        </Stack>
+        </CreateFooter>
       </Box>
       <Dialog open={confirming} onClose={() => setConfirming(false)}>
         <DialogTitle>Отписаться от «{subscription.title}»?</DialogTitle>

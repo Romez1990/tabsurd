@@ -76,7 +76,11 @@ export function DownloadForm({
   );
 }
 
-/** A video or a channel that is not subscribed to yet: download it, or (a channel) subscribe. */
+/**
+ * A video or a channel that is not subscribed to yet: download it, or (a channel) subscribe. The common settings
+ * (the preset, «Временно сохранить оригинал», the priority and the initial pause) live here, above the switch of the
+ * mode, so they survive «Скачать» / «Подписаться» (docs/extension/pages/downloads.md, section 0.1).
+ */
 function NewDownload({
   url,
   initialMode,
@@ -210,8 +214,9 @@ function NewDownload({
       // Use the canonical link for the model. The service checks both addresses when subscribing.
       const channelUrl = (check as ChannelCheck).channel_url ?? url;
       if (linkTo) await linkModel(linkTo, channelUrl);
+      // Both modes send the common settings; a subscription keeps them for every new group (section 0.1).
       if (mode === 'download') await enqueueChannel(url, folder, filters, preset, options);
-      else await subscribe(url, folder, filters, preset, onlyNew);
+      else await subscribe(url, folder, filters, preset, onlyNew, { ...options, groupPaused: paused });
       onDone({ action: mode === 'download' ? 'channel' : 'subscribed' });
     } catch (e) {
       setError(errorText(e));
@@ -363,7 +368,7 @@ function NewDownload({
             />
           </Stack>
         )}
-        {check && !(channel && mode === 'subscribe') && (
+        {check && (
           <FormControlLabel
             control={<Checkbox size="small" checked={keepOriginal} onChange={(_, v) => setKeepOriginal(v)} />}
             label="Временно сохранить оригинал"

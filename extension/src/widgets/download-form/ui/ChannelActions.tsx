@@ -10,7 +10,8 @@ export type ChannelMode = 'download' | 'subscribe';
 
 /**
  * The buttons of a channel (docs/extension/pages/downloads.md, section 0.1): the switch "Download" / "Subscribe", "Only
- * new" in the second mode, "Start the queue" in the first, and the one action button named after the mode.
+ * new" in the second mode, the priority and the initial pause of the group in both, and the one action button named
+ * after the mode.
  */
 export function ChannelActions({
   mode,
@@ -49,17 +50,14 @@ export function ChannelActions({
       <Button variant="contained" disabled={disabled} onClick={onSubmit}>
         {mode === 'download' ? 'Скачать канал' : 'Подписаться'}
       </Button>
-      {mode === 'subscribe' ? (
+      {mode === 'subscribe' && (
         <FormControlLabel
           control={<Checkbox size="small" checked={onlyNew} onChange={(_, value) => onOnlyNew(value)} />}
           label="Только новое"
         />
-      ) : (
-        <>
-          <QueuePriorityField value={priority} onChange={onPriority} />
-          <GroupPauseBox paused={paused} onPaused={onPaused} />
-        </>
       )}
+      <QueuePriorityField value={priority} onChange={onPriority} />
+      <GroupPauseBox paused={paused} onPaused={onPaused} />
     </Stack>
   );
 }
