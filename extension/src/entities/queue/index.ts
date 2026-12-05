@@ -11,7 +11,6 @@ export { MOVE_HINT, QueueGroupMenu, type QueueMove, QueueTrashButton } from './u
 export {
   type CounterKind,
   CreateFooter,
-  GroupPauseBox,
   QueueCounters,
   QueueFilters,
   QueuePanel,

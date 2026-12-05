@@ -29,8 +29,8 @@ import {
   type Subscription,
   subscribe,
 } from '@/entities/download';
-import { CreateFooter, DEFAULT_QUEUE_PRIORITY, QueuePriorityField } from '@/entities/queue';
-import { PresetSection } from '@/features/recompress-presets';
+import { DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
+import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
 import type { FormResult } from '../model/result';
@@ -337,7 +337,6 @@ function NewDownload({
           />
         )}
         {channel && <FiltersForm filters={filters} onChange={setFilters} />}
-        {check && <PresetSection value={preset} onChange={setPreset} bySite url={url} />}
         {check && (
           <Stack spacing={0.5}>
             {/* Music filter (tidy-reel/docs/downloader.md, section 8): without music a video is not downloaded
@@ -369,39 +368,38 @@ function NewDownload({
           </Stack>
         )}
         {check && (
-          <FormControlLabel
-            control={<Checkbox size="small" checked={keepOriginal} onChange={(_, v) => setKeepOriginal(v)} />}
-            label="Временно сохранить оригинал"
+          <GroupSettings
+            preset={preset}
+            onPreset={setPreset}
+            bySite
+            url={url}
+            keepOriginal={keepOriginal}
+            onKeepOriginal={setKeepOriginal}
           />
         )}
       </Stack>
       {check && (
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
           {video && (
-            <CreateFooter paused={paused} onPaused={setPaused}>
-              <QueuePriorityField value={priority} onChange={setPriority} />
+            <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
               <Button variant="contained" disabled={!folder || busy} onClick={() => void submit()}>
                 {video.downloaded ? 'Скачать ещё раз' : 'Скачать'}
               </Button>
               {!folder && <NeedFolder text="Выберите папку" />}
-            </CreateFooter>
+            </GroupSettingsFooter>
           )}
           {channel && (
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+            <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
               <ChannelActions
                 mode={mode}
                 onMode={setMode}
                 onlyNew={onlyNew}
                 onOnlyNew={setOnlyNew}
-                paused={paused}
-                onPaused={setPaused}
-                priority={priority}
-                onPriority={setPriority}
                 disabled={!canSubmit}
                 onSubmit={() => void submit()}
               />
               {!folder && <NeedFolder text="Выберите или создайте модель" />}
-            </Stack>
+            </GroupSettingsFooter>
           )}
         </Box>
       )}

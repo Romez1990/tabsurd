@@ -20,8 +20,7 @@ import {
   unsubscribe,
   updateSubscription,
 } from '@/entities/download';
-import { CreateFooter, QueuePriorityField } from '@/entities/queue';
-import { PresetSection } from '@/features/recompress-presets';
+import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { type RunPreset, useServiceTopic } from '@/shared/api';
 import { errorText } from '@/shared/lib';
 import type { FormResult } from '../model/result';
@@ -167,30 +166,38 @@ function EditFields({
           onChange={onTarget}
         />
         <FiltersForm filters={filters} onChange={setFilters} />
-        <PresetSection value={preset} onChange={setPreset} bySite url={subscription.channel_url} />
+        <GroupSettings
+          preset={preset}
+          onPreset={setPreset}
+          bySite
+          url={subscription.channel_url}
+          keepOriginal={keepOriginal}
+          onKeepOriginal={setKeepOriginal}
+        />
         {/* The pause of the check is its own: it does not touch the groups (section 0.1). */}
         <FormControlLabel
           control={<Checkbox size="small" checked={paused} onChange={(_, value) => setPaused(value)} />}
           label="Пауза: канал не проверяется"
         />
-        <FormControlLabel
-          control={<Checkbox size="small" checked={keepOriginal} onChange={(_, value) => setKeepOriginal(value)} />}
-          label="Временно сохранить оригинал"
-        />
+
         <Typography variant="body2" color="text.secondary">
           Эти настройки применяются к новым видео канала, когда проверка найдёт их.
         </Typography>
       </Stack>
       <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
-        <CreateFooter paused={groupPaused} onPaused={setGroupPaused}>
-          <QueuePriorityField value={priority} onChange={setPriority} />
+        <GroupSettingsFooter
+          priority={priority}
+          onPriority={setPriority}
+          paused={groupPaused}
+          onPaused={setGroupPaused}
+        >
           <Button variant="contained" disabled={!folder || busy} onClick={() => void save()}>
             Сохранить
           </Button>
           <Button color="warning" disabled={busy} onClick={() => setConfirming(true)}>
             Отписаться
           </Button>
-        </CreateFooter>
+        </GroupSettingsFooter>
       </Box>
       <Dialog open={confirming} onClose={() => setConfirming(false)}>
         <DialogTitle>Отписаться от «{subscription.title}»?</DialogTitle>

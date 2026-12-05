@@ -157,7 +157,7 @@ export function CreateFooter({
 }
 
 /** Set the initial pause state of the group (docs/extension/queues.md, section 2). */
-export function GroupPauseBox({ paused, onPaused }: { paused: boolean; onPaused: (paused: boolean) => void }) {
+function GroupPauseBox({ paused, onPaused }: { paused: boolean; onPaused: (paused: boolean) => void }) {
   return (
     <FormControlLabel
       control={<Checkbox size="small" checked={paused} onChange={(_, value) => onPaused(value)} />}

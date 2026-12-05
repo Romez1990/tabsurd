@@ -23,9 +23,9 @@ import {
   redownloadFiles,
   startRedownload,
 } from '@/entities/download';
-import { CreateFooter, DEFAULT_QUEUE_PRIORITY, QueuePriorityField } from '@/entities/queue';
+import { DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
 import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
-import { PresetSection } from '@/features/recompress-presets';
+import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
 import { CheckRow, Thumbnail, useCheckList } from '@/shared/ui';
@@ -176,12 +176,14 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
                 })
               }
             />
-            <PresetSection value={preset} onChange={setPreset} bySite />
+            <GroupSettings
+              preset={preset}
+              onPreset={setPreset}
+              bySite
+              keepOriginal={keepOriginal}
+              onKeepOriginal={setKeepOriginal}
+            />
             <Box>
-              <FormControlLabel
-                control={<Checkbox checked={keepOriginal} onChange={(_, on) => setKeepOriginal(on)} />}
-                label="Временно сохранить оригинал"
-              />
               <Typography variant="body2" color="text.secondary">
                 Лучший из двух оригиналов, старый или скачанный, ждёт «Готово»: из него делается цензурированная версия.
               </Typography>
@@ -194,8 +196,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
               </Typography>
             </Box>
             {/* Off by default: the group goes at once unless the box is checked (downloads.md, section 3). */}
-            <CreateFooter paused={paused} onPaused={setPaused}>
-              <QueuePriorityField value={priority} onChange={setPriority} />
+            <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
               <Button
                 variant="contained"
                 disabled={!items || busy}
@@ -210,7 +211,7 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
               >
                 В очередь
               </Button>
-            </CreateFooter>
+            </GroupSettingsFooter>
           </>
         )}
       </Stack>

@@ -8,7 +8,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -17,7 +16,6 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import {
   type CounterKind,
-  CreateFooter,
   DEFAULT_QUEUE_PRIORITY,
   dropMoves,
   formatDuration,
@@ -33,7 +31,6 @@ import {
   type QueueMoving,
   QueuePanel,
   QueuePriorityBadge,
-  QueuePriorityField,
   QueueTrashButton,
   queueColor,
   queueRowSx,
@@ -62,7 +59,7 @@ import {
   readMessage,
 } from '@/entities/recompress';
 import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
-import { PresetSection, presetName, usePresets } from '@/features/recompress-presets';
+import { GroupSettings, GroupSettingsFooter, presetName, usePresets } from '@/features/recompress-presets';
 import {
   NO_RUN_PRESET,
   type RunPreset,
@@ -290,14 +287,16 @@ function NewGroup({ run }: { run: Run }) {
                 }}
               />
             ))}
-          <PresetSection value={preset} onChange={setPreset} bySite={false} />
-          <FormControlLabel
-            control={<Checkbox size="small" checked={keepOriginal} onChange={(_, on) => setKeepOriginal(on)} />}
-            label="Временно сохранить оригинал"
+          <GroupSettings
+            preset={preset}
+            onPreset={setPreset}
+            bySite={false}
+            keepOriginal={keepOriginal}
+            onKeepOriginal={setKeepOriginal}
           />
+
           {check && <Summary files={chosen.map((path) => byPath.get(path) as FileCheck)} />}
-          <CreateFooter paused={paused} onPaused={setPaused}>
-            <QueuePriorityField value={priority} onChange={setPriority} />
+          <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
             <Button
               variant="contained"
               disabled={!check || busy || chosen.length === 0}
@@ -317,7 +316,7 @@ function NewGroup({ run }: { run: Run }) {
             >
               Сжать
             </Button>
-          </CreateFooter>
+          </GroupSettingsFooter>
         </Stack>
       </AccordionDetails>
     </Accordion>
