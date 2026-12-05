@@ -331,9 +331,9 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
                   {group.paused ? 'Продолжить' : 'Пауза'}
                 </Button>
               )}
-              {live && (
+              {group.cancel_action && (
                 <Button size="small" color="warning" onClick={() => act('cancel')}>
-                  Отменить
+                  {group.cancel_action === 'delete' ? 'Отменить и удалить' : 'Отменить'}
                 </Button>
               )}
               {groupMove.trash && <QueueTrashButton onTrash={groupMove.trash} />}

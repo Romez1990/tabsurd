@@ -8,6 +8,7 @@ function file(overrides: Partial<RecompressJob> = {}): RecompressJob {
     path: 'D:/Videos/Model/2_3, 12_48 clip.mkv',
     title: 'clip',
     state: 'queued',
+    can_cancel: true,
     outcome: null,
     size_before: null,
     size_after: null,

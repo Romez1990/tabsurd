@@ -469,7 +469,7 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
                   {group.state === 'paused' ? 'Продолжить' : 'Пауза'}
                 </Button>
               )}
-              {live && (
+              {group.can_cancel && (
                 <Button size="small" color="warning" onClick={() => act('cancel')}>
                   Отменить
                 </Button>

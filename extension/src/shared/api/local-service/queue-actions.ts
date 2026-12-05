@@ -26,7 +26,13 @@ export async function queueGroupAction(queue: QueueName, id: number, action: Gro
   const params = { path: { queue, group_id: id } };
   if (action === 'pause' || action === 'resume')
     return done(await c.POST('/api/{queue}/groups/{group_id}/pause', { params, body: { paused: action === 'pause' } }));
-  if (action === 'cancel') return done(await c.POST('/api/{queue}/groups/{group_id}/cancel', { params }));
+  if (action === 'cancel') {
+    const preview = await c.GET('/api/{queue}/groups/{group_id}/cancel', { params });
+    done(preview);
+    const confirmation = confirmCancellation(preview.data);
+    if (confirmation === undefined) return;
+    return done(await c.POST('/api/{queue}/groups/{group_id}/cancel', { params, body: { confirmation } }));
+  }
   done(await c.DELETE('/api/{queue}/groups/{group_id}', { params }));
 }
 
@@ -61,11 +67,24 @@ export async function queueItemAction(queue: QueueName, id: number, action: Item
         params: { path, query: { which: action === 'show' ? 'compressed' : 'original' } },
       }),
     );
-  const route = {
-    cancel: '/api/{queue}/jobs/{job_id}/cancel',
-    retry: '/api/{queue}/jobs/{job_id}/retry',
-  } as const;
-  done(await c.POST(route[action], { params: { path } }));
+  if (action === 'cancel') {
+    const params = { path };
+    const preview = await c.GET('/api/{queue}/jobs/{job_id}/cancel', { params });
+    done(preview);
+    const confirmation = confirmCancellation(preview.data);
+    if (confirmation === undefined) return;
+    return done(await c.POST('/api/{queue}/jobs/{job_id}/cancel', { params, body: { confirmation } }));
+  }
+  done(await c.POST('/api/{queue}/jobs/{job_id}/retry', { params: { path } }));
+}
+
+function confirmCancellation(
+  preview: components['schemas']['CancelPreviewModel'] | undefined,
+): string | null | undefined {
+  if (!preview?.confirmation) return null;
+  const lines = ['Отменить и удалить эти файлы?', '', ...preview.files];
+  if (preview.protected.length) lines.push('', 'Задачи, которые останутся в очереди:', ...preview.protected);
+  return window.confirm(lines.join('\n')) ? preview.confirmation : undefined;
 }
 
 async function client() {

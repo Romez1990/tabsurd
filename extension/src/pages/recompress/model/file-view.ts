@@ -67,7 +67,7 @@ export function fileView(
     hasFile: true,
     showAction: 'show',
     canRetry: isError || file.state === 'cancelled',
-    canCancel: isError || pending,
+    canCancel: file.can_cancel,
     pageUrl: null,
   };
 }

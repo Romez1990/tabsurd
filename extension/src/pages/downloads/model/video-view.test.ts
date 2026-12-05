@@ -20,6 +20,7 @@ function video(overrides: Partial<DownloadJob> = {}): DownloadJob {
     compress_seconds: null,
     compress_bytes: null,
     compress_approximate: false,
+    cancel_action: 'cancel',
     messages: [],
     new: false,
     after: null,
@@ -53,7 +54,7 @@ describe('videoView', () => {
   it('offers retry for an error and a cancelled video, cancel for an error', () => {
     const failed = videoView(video({ state: 'error' }), open);
     expect([failed.canRetry, failed.canCancel]).toEqual([true, true]);
-    const cancelled = videoView(video({ state: 'cancelled' }), open);
+    const cancelled = videoView(video({ state: 'cancelled', cancel_action: null }), open);
     expect([cancelled.canRetry, cancelled.canCancel]).toEqual([true, false]);
     expect(videoView(video({ state: 'queued' }), open).canRetry).toBe(false);
   });

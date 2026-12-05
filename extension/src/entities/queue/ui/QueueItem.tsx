@@ -54,9 +54,10 @@ export interface QueueItemView {
   hasFile: boolean;
   /** `show-original` shows the kept original instead of the result. */
   showAction: 'show' | 'show-original';
-  /** An item with an error or a cancelled one can be retried; only one with an error can be skipped. */
+  /** An item with an error or a cancelled one can be retried; cancelled records stay in the queue history. */
   canRetry: boolean;
   canCancel: boolean;
+  cancelLabel?: string;
   /** The page of the video, if there is an address. */
   pageUrl: string | null;
   /** A click on the item does this (a ready video plays), if anything. */
@@ -178,7 +179,7 @@ function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActi
           {decisions}
           {!item.isLive && item.canCancel && (
             <Button size="small" onClick={() => onAction('cancel')}>
-              Отменить
+              {item.cancelLabel ?? 'Отменить'}
             </Button>
           )}
           {item.canRetry && (
@@ -230,6 +231,7 @@ function QueueCard({ item, target, onAction, onRead, decisions, messageActions, 
         <MessageBadge
           messages={item.messages}
           canCancel={item.canCancel}
+          cancelLabel={item.cancelLabel ?? 'Отменить'}
           onRead={onRead}
           decisions={decisions}
           messageActions={messageActions}
@@ -255,6 +257,7 @@ function QueueCard({ item, target, onAction, onRead, decisions, messageActions, 
 function MessageBadge({
   messages,
   canCancel,
+  cancelLabel,
   onRead,
   decisions,
   messageActions,
@@ -262,6 +265,7 @@ function MessageBadge({
 }: Pick<QueueItemProps, 'decisions' | 'messageActions' | 'onAction'> & {
   messages: QueueMessage[];
   canCancel: boolean;
+  cancelLabel: string;
   onRead: (messageId: number) => void;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -306,7 +310,7 @@ function MessageBadge({
             <Stack direction="row">
               {canCancel && (
                 <Button size="small" onClick={() => onAction('cancel')}>
-                  Отменить
+                  {cancelLabel}
                 </Button>
               )}
               <Button size="small" onClick={() => onAction('retry')}>
@@ -360,7 +364,7 @@ function QueueItemMenu({
         </ListItemIcon>
         Показать в папке
       </MenuItem>
-      {item.canCancel && <MenuItem onClick={act('cancel')}>Отменить</MenuItem>}
+      {item.canCancel && <MenuItem onClick={act('cancel')}>{item.cancelLabel ?? 'Отменить'}</MenuItem>}
       {item.pageUrl && (
         <MenuItem
           onClick={() => {

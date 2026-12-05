@@ -38,13 +38,15 @@ describe('actions on both queues', () => {
     expect(sent).toEqual([
       `PUT /api/${queue}/pause {"paused":true}`,
       `POST /api/${queue}/groups/4/pause {"paused":false}`,
-      `POST /api/${queue}/groups/4/cancel`,
+      `GET /api/${queue}/groups/4/cancel`,
+      `POST /api/${queue}/groups/4/cancel {"confirmation":null}`,
       `DELETE /api/${queue}/groups/4`,
       `POST /api/${queue}/groups/4/move {"after":null}`,
       `POST /api/${queue}/jobs/9/pause {"paused":true}`,
       `POST /api/${queue}/jobs/9/move {"after":7}`,
       `POST /api/${queue}/jobs/9/move {"after":"end"}`,
-      `POST /api/${queue}/jobs/9/cancel`,
+      `GET /api/${queue}/jobs/9/cancel`,
+      `POST /api/${queue}/jobs/9/cancel {"confirmation":null}`,
       `POST /api/${queue}/jobs/9/retry`,
       `POST /api/${queue}/jobs/9/show?which=compressed`,
     ]);
