@@ -2,7 +2,7 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import { useState } from 'react';
 import { useSettings } from '@/shared/config';
-import { reindexModels } from '../model/reindex';
+import { reindexErrorText, reindexModels } from '../model/reindex';
 
 /**
  * The "Обновить модели" button of settings (docs/extension/pages/settings.md, section 1); shows itself only when
@@ -19,18 +19,26 @@ export function ReindexModels() {
     setError(undefined);
     const result = await reindexModels(settings.localServicePort, settings.localServiceKey);
     setBusy(false);
-    if (result.ok) return;
-    if (result.reason === 'unreachable') {
-      setError(`Tidy Reel не отвечает на порту ${settings.localServicePort}: запущен ли локальный сервис?`);
-    } else {
-      setError(`Не удалось обновить модели: ${result.message}`);
-    }
+    setError(reindexErrorText(result, settings.localServicePort));
   };
 
+  return <ReindexModelsButton busy={busy} error={error} onReindex={reindex} />;
+}
+
+/** The button in its three states (settings.md, section 1): ready, rebuilding until the service answers, failed. */
+export function ReindexModelsButton({
+  busy,
+  error,
+  onReindex,
+}: {
+  busy: boolean;
+  error: string | undefined;
+  onReindex: () => void;
+}) {
   return (
     <>
       {error && <Alert severity="error">{error}</Alert>}
-      <Button variant="outlined" disabled={busy} onClick={() => void reindex()}>
+      <Button variant="outlined" disabled={busy} onClick={onReindex}>
         {busy ? 'Обновляется…' : 'Обновить модели'}
       </Button>
     </>

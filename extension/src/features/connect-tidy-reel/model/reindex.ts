@@ -22,3 +22,10 @@ export async function reindexModels(port: number, key: string): Promise<ReindexR
     throw error;
   }
 }
+
+/** What the settings tell about a finished request; nothing when the index is rebuilt. */
+export function reindexErrorText(result: ReindexResult, port: number): string | undefined {
+  if (result.ok) return undefined;
+  if (result.reason === 'unreachable') return `Tidy Reel не отвечает на порту ${port}: запущен ли локальный сервис?`;
+  return `Не удалось обновить модели: ${result.message}`;
+}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { reindexModels } from './reindex';
+import { reindexErrorText, reindexModels } from './reindex';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -11,6 +11,22 @@ function answer(status: number, body: string | null = null) {
   });
   return sent;
 }
+
+describe('reindexErrorText', () => {
+  it('tells the port of the service that did not answer', () => {
+    const result = { ok: false, reason: 'unreachable' } as const;
+    expect(reindexErrorText(result, 47810)).toBe('Tidy Reel не отвечает на порту 47810: запущен ли локальный сервис?');
+  });
+
+  it('names the reason of a refused answer', () => {
+    const result = { ok: false, reason: 'error', message: 'Traversal failed' } as const;
+    expect(reindexErrorText(result, 47810)).toBe('Не удалось обновить модели: Traversal failed');
+  });
+
+  it('says nothing after a rebuilt index', () => {
+    expect(reindexErrorText({ ok: true }, 47810)).toBeUndefined();
+  });
+});
 
 describe('reindexModels', () => {
   it('asks the connected service to rebuild the index and waits for the answer', async () => {
