@@ -207,9 +207,11 @@ function NewDownload({
         onDone({ action: 'video', folder });
         return;
       }
-      if (linkTo) await linkModel(linkTo, url);
+      // The link of the model and the subscription are written by the canonical address (downloads.md).
+      const channelUrl = (check as ChannelCheck).channel_url ?? url;
+      if (linkTo) await linkModel(linkTo, channelUrl);
       if (mode === 'download') await enqueueChannel(url, folder, filters, preset, options);
-      else await subscribe(url, folder, filters, preset, onlyNew);
+      else await subscribe(channelUrl, folder, filters, preset, onlyNew);
       onDone({ action: mode === 'download' ? 'channel' : 'subscribed' });
     } catch (e) {
       setError(errorText(e));
@@ -324,7 +326,7 @@ function NewDownload({
           <ChannelTarget
             key={url}
             found={channel}
-            channelUrl={url}
+            channelUrl={channel.channel_url ?? url}
             channelName={channel.title ?? ''}
             onChange={onTarget}
           />
