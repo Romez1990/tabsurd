@@ -1114,70 +1114,6 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/downloads/jobs/{job_id}/play:
-    post:
-      tags:
-      - downloads
-      summary: Play Download
-      operationId: play_download
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: job_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Job Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/jobs/{job_id}/original/play:
-    post:
-      tags:
-      - downloads
-      summary: Play Original
-      operationId: play_original
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: job_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Job Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /api/downloads/jobs/{job_id}/original/done:
     post:
       tags:
@@ -1845,6 +1781,42 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/recompress/jobs/{job_id}/original/done:
+    post:
+      tags:
+      - recompress
+      summary: Recompress Original Done
+      description: '«Done» for one file waiting for it: the original goes to the Recycle Bin, the copy
+        takes its name
+
+        (recompress.md, section 6).'
+      operationId: recompress_original_done
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such file
+        '409':
+          description: The file does not wait or is gone
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/recompress/jobs/next:
     get:
       tags:
@@ -2522,8 +2494,8 @@ paths:
       tags:
       - queues
       summary: Show Item
-      description: 'The file in Explorer. `which=original` is for the downloads only: the kept original
-        (downloader.md, 2.2).'
+      description: 'The file in Explorer: the kept original (the default) or the compressed copy (local_service.md,
+        7.5.0).'
       operationId: show_item
       security:
       - HTTPBearer: []
@@ -2548,10 +2520,65 @@ paths:
         required: false
         schema:
           enum:
-          - compressed
           - original
+          - compressed
           type: string
-          default: compressed
+          default: original
+          title: Which
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/jobs/{job_id}/play:
+    post:
+      tags:
+      - queues
+      summary: Play Item
+      description: 'Open the file of a task in VLC, without a play queue (local_service.md, 7.5.0): the
+        kept original
+
+        (the default) or the compressed copy.'
+      operationId: play_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
+      - name: which
+        in: query
+        required: false
+        schema:
+          enum:
+          - original
+          - compressed
+          type: string
+          default: original
           title: Which
       responses:
         '204':
@@ -2707,7 +2734,7 @@ paths:
       tags:
       - redownload
       summary: Start Redownload
-      description: Put the files into the queue as one paused group; the user starts it (downloader.md,
+      description: Put the files into the queue as one group, on pause only when asked (downloader.md,
         section 10).
       operationId: start_redownload
       requestBody:
@@ -6579,6 +6606,12 @@ components:
           minimum: 1.0
           title: Priority
           default: 5
+        keep_original:
+          type: boolean
+          title: Keep Original
+          description: '«Temporarily keep the original»: a file with a ready copy waits for «Done» (recompress.md,
+            6)'
+          default: false
       type: object
       required:
       - folder
@@ -6591,6 +6624,10 @@ components:
         priority:
           type: integer
           title: Priority
+        keep_original:
+          type: boolean
+          title: Keep Original
+          description: A file with a ready copy waits for «Done» (recompress.md, section 6)
         folder:
           type: string
           title: Folder
@@ -6670,6 +6707,7 @@ components:
       required:
       - id
       - priority
+      - keep_original
       - folder
       - preset_id
       - preset_edits
@@ -6834,6 +6872,11 @@ components:
           type: boolean
           title: Thumbnail Only
           description: '«Only the thumbnail»: the video is not downloaded (downloader.md, section 10)'
+          default: false
+        paused:
+          type: boolean
+          title: Paused
+          description: Create the group on pause
           default: false
       type: object
       required:
@@ -7483,6 +7526,24 @@ components:
           title: Only New
           description: The videos on the channel now are skipped
           default: false
+        keep_original:
+          type: boolean
+          title: Keep Original
+          description: «Temporarily keep the original» of each new group (downloader.md, sections 2.2
+            and 7)
+          default: false
+        priority:
+          type: integer
+          maximum: 9.0
+          minimum: 1.0
+          title: Priority
+          description: Of each new group
+          default: 5
+        group_paused:
+          type: boolean
+          title: Group Paused
+          description: Each new group starts on pause
+          default: false
       type: object
       required:
       - channel_url
@@ -7557,6 +7618,15 @@ components:
           - type: 'null'
           title: Last Error
           description: Reason the latest subscription check failed
+        keep_original:
+          type: boolean
+          title: Keep Original
+        priority:
+          type: integer
+          title: Priority
+        group_paused:
+          type: boolean
+          title: Group Paused
       type: object
       required:
       - id
@@ -7570,6 +7640,9 @@ components:
       - checked_at
       - last_found
       - last_error
+      - keep_original
+      - priority
+      - group_paused
       title: SubscriptionModel
     TermNode:
       properties:
@@ -7747,6 +7820,26 @@ components:
           - type: boolean
           - type: 'null'
           title: Paused
+          description: Pause of the checks of the channel
+        keep_original:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Keep Original
+          description: Of the groups made after the change (downloader.md, sections 2.2 and 7)
+        priority:
+          anyOf:
+          - type: integer
+            maximum: 9.0
+            minimum: 1.0
+          - type: 'null'
+          title: Priority
+        group_paused:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Group Paused
+          description: Of the groups made after the change
       type: object
       title: UpdateRequest
       description: 'What changes; the preset is the pair preset_id and preset_edits: sent — both are replaced.'
@@ -9118,6 +9211,10 @@ components:
         priority:
           title: Priority
           type: integer
+        keep_original:
+          description: A file with a ready copy waits for «Done» (recompress.md, section 6)
+          title: Keep Original
+          type: boolean
         folder:
           title: Folder
           type: string
@@ -9206,6 +9303,7 @@ components:
       required:
       - id
       - priority
+      - keep_original
       - folder
       - preset_id
       - preset_edits
@@ -9240,9 +9338,17 @@ components:
           title: Title
           type: string
         state:
-          description: queued, paused, running, done, error or cancelled
+          description: queued, paused, running, original_waiting (the copy is ready, the original waits
+            for «Done»), done, error or cancelled
           title: State
           type: string
+        compressed_path:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The copy of a file waiting for «Done» (recompress.md, section 6)
+          title: Compressed Path
         can_cancel:
           default: false
           title: Can Cancel

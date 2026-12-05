@@ -553,40 +553,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/jobs/{job_id}/play": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Play Download */
-        post: operations["play_download"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/downloads/jobs/{job_id}/original/play": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Play Original */
-        post: operations["play_original"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/downloads/jobs/{job_id}/original/done": {
         parameters: {
             query?: never;
@@ -944,6 +910,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recompress/jobs/{job_id}/original/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recompress Original Done
+         * @description «Done» for one file waiting for it: the original goes to the Recycle Bin, the copy takes its name
+         *     (recompress.md, section 6).
+         */
+        post: operations["recompress_original_done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recompress/jobs/next": {
         parameters: {
             query?: never;
@@ -1209,9 +1196,30 @@ export interface paths {
         put?: never;
         /**
          * Show Item
-         * @description The file in Explorer. `which=original` is for the downloads only: the kept original (downloader.md, 2.2).
+         * @description The file in Explorer: the kept original (the default) or the compressed copy (local_service.md, 7.5.0).
          */
         post: operations["show_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/{queue}/jobs/{job_id}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Play Item
+         * @description Open the file of a task in VLC, without a play queue (local_service.md, 7.5.0): the kept original
+         *     (the default) or the compressed copy.
+         */
+        post: operations["play_item"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1309,7 +1317,7 @@ export interface paths {
         put?: never;
         /**
          * Start Redownload
-         * @description Put the files into the queue as one paused group; the user starts it (downloader.md, section 10).
+         * @description Put the files into the queue as one group, on pause only when asked (downloader.md, section 10).
          */
         post: operations["start_redownload"];
         delete?: never;
@@ -3382,6 +3390,12 @@ export interface components {
              * @default 5
              */
             priority: number;
+            /**
+             * Keep Original
+             * @description «Temporarily keep the original»: a file with a ready copy waits for «Done» (recompress.md, 6)
+             * @default false
+             */
+            keep_original: boolean;
         };
         /** RecompressGroupSummaryModel */
         RecompressGroupSummaryModel: {
@@ -3389,6 +3403,11 @@ export interface components {
             id: number;
             /** Priority */
             priority: number;
+            /**
+             * Keep Original
+             * @description A file with a ready copy waits for «Done» (recompress.md, section 6)
+             */
+            keep_original: boolean;
             /** Folder */
             folder: string;
             /**
@@ -3546,6 +3565,12 @@ export interface components {
              * @default false
              */
             thumbnail_only: boolean;
+            /**
+             * Paused
+             * @description Create the group on pause
+             * @default false
+             */
+            paused: boolean;
         };
         /**
          * RemainingModel
@@ -3978,6 +4003,24 @@ export interface components {
              * @default false
              */
             only_new: boolean;
+            /**
+             * Keep Original
+             * @description «Temporarily keep the original» of each new group (downloader.md, sections 2.2 and 7)
+             * @default false
+             */
+            keep_original: boolean;
+            /**
+             * Priority
+             * @description Of each new group
+             * @default 5
+             */
+            priority: number;
+            /**
+             * Group Paused
+             * @description Each new group starts on pause
+             * @default false
+             */
+            group_paused: boolean;
         };
         /** SubscriptionKnownRequest */
         SubscriptionKnownRequest: {
@@ -4023,6 +4066,12 @@ export interface components {
              * @description Reason the latest subscription check failed
              */
             last_error: string | null;
+            /** Keep Original */
+            keep_original: boolean;
+            /** Priority */
+            priority: number;
+            /** Group Paused */
+            group_paused: boolean;
         };
         /** TermNode */
         TermNode: {
@@ -4153,8 +4202,23 @@ export interface components {
             preset_edits?: components["schemas"]["PresetFields"] | null;
             /** Folder */
             folder?: string | null;
-            /** Paused */
+            /**
+             * Paused
+             * @description Pause of the checks of the channel
+             */
             paused?: boolean | null;
+            /**
+             * Keep Original
+             * @description Of the groups made after the change (downloader.md, sections 2.2 and 7)
+             */
+            keep_original?: boolean | null;
+            /** Priority */
+            priority?: number | null;
+            /**
+             * Group Paused
+             * @description Of the groups made after the change
+             */
+            group_paused?: boolean | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -5020,6 +5084,11 @@ export interface components {
             id: number;
             /** Priority */
             priority: number;
+            /**
+             * Keep Original
+             * @description A file with a ready copy waits for «Done» (recompress.md, section 6)
+             */
+            keep_original: boolean;
             /** Folder */
             folder: string;
             /**
@@ -5089,9 +5158,15 @@ export interface components {
             title: string;
             /**
              * State
-             * @description queued, paused, running, done, error or cancelled
+             * @description queued, paused, running, original_waiting (the copy is ready, the original waits for «Done»), done, error or cancelled
              */
             state: string;
+            /**
+             * Compressed Path
+             * @description The copy of a file waiting for «Done» (recompress.md, section 6)
+             * @default null
+             */
+            compressed_path: string | null;
             /**
              * Can Cancel
              * @default false
@@ -7115,120 +7190,6 @@ export interface operations {
             };
         };
     };
-    play_download: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such group or download, or no file */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The action does not fit the state */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    play_original: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such group or download, or no file */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The action does not fit the state */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     original_done: {
         parameters: {
             query?: never;
@@ -8244,6 +8205,63 @@ export interface operations {
             };
         };
     };
+    recompress_original_done: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file does not wait or is gone */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     next_recompress_job: {
         parameters: {
             query: {
@@ -9117,7 +9135,67 @@ export interface operations {
     show_item: {
         parameters: {
             query?: {
-                which?: "compressed" | "original";
+                which?: "original" | "compressed";
+            };
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    play_item: {
+        parameters: {
+            query?: {
+                which?: "original" | "compressed";
             };
             header?: never;
             path: {
