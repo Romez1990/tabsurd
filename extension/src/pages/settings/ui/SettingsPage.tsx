@@ -59,7 +59,7 @@ export function SettingsPage() {
 
       <Section
         title="Не закрывать"
-        hint="Отмеченные окна не закрываются автоматически. Закреплённые вкладки не закрываются никогда."
+        hint="Окна из этого списка не закрываются автоматически. Добавить окно можно замочком на странице «Окна», замочек в строке убирает окно из списка. Закреплённые вкладки не закрываются никогда."
       >
         <KeepWindows settings={settings} guard={guard} />
       </Section>
@@ -203,10 +203,6 @@ function Section({ title, hint, children }: { title: string; hint: string; child
   );
 }
 
-/**
- * Windows that are not closed: currently open ones with checkboxes, checked ones are remembered by the permanent
- * window id (docs/extension/specification.md, section 3.1). Checked windows that are closed now are listed too.
- */
 /** «На сайтах» (docs/extension/pages/settings.md, section 6): what is injected into sites, on this computer. */
 function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnType<typeof useSavingGuard> }) {
   const connected = Boolean(settings.localServiceKey);
@@ -321,22 +317,24 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
   );
 }
 
+/**
+ * «Не закрывать» (docs/extension/pages/settings.md, section 3): only the kept windows, open ones first. The lock
+ * removes a window from the list; windows are added by the lock on the windows page, not here.
+ */
 function KeepWindows({ settings, guard }: { settings: Settings; guard: ReturnType<typeof useSavingGuard> }) {
   const { windows, uids, reload } = useWindows();
   // The background script assigns window ids with a delay, so when settings open not every window has one yet: assign the missing ones now.
   useEffect(() => {
     void captureWindows().then(reload);
   }, [reload]);
-  const keep = new Set(settings.keepWindowUids);
-  const toggle = (uid: string, on: boolean) =>
+  const remove = (uid: string) =>
     void guard.track('keepWindowUids', () =>
-      updateSettings({
-        keepWindowUids: on ? [...settings.keepWindowUids, uid] : settings.keepWindowUids.filter((u) => u !== uid),
-      }),
+      updateSettings({ keepWindowUids: settings.keepWindowUids.filter((u) => u !== uid) }),
     );
+  const kept = new Set(settings.keepWindowUids);
   const open = windows.flatMap((w) => {
     const uid = uids.get(w.id);
-    return uid ? [{ uid, window: w }] : [];
+    return uid && kept.has(uid) ? [{ uid, window: w }] : [];
   });
   const openUids = new Set(open.map((o) => o.uid));
   const closed = settings.keepWindowUids.filter((u) => !openUids.has(u));
@@ -346,7 +344,7 @@ function KeepWindows({ settings, guard }: { settings: Settings; guard: ReturnTyp
       {open.map(({ uid, window: w }) => {
         const first = w.tabs[0];
         return (
-          <KeepRow key={uid} kept={keep.has(uid)} onToggle={() => toggle(uid, !keep.has(uid))}>
+          <KeepRow key={uid} kept onToggle={() => remove(uid)}>
             {settings.windowNames[uid] || first?.title || first?.url || 'Окно'}
             <Typography component="span" variant="body2" color="text.secondary">
               {' '}
@@ -356,7 +354,7 @@ function KeepWindows({ settings, guard }: { settings: Settings; guard: ReturnTyp
         );
       })}
       {closed.map((uid) => (
-        <KeepRow key={uid} kept onToggle={() => toggle(uid, false)}>
+        <KeepRow key={uid} kept onToggle={() => remove(uid)}>
           {settings.windowNames[uid] || `Окно ${uid.slice(0, 6)}`}
           <Typography component="span" variant="body2" color="text.secondary">
             {' '}
@@ -364,6 +362,11 @@ function KeepWindows({ settings, guard }: { settings: Settings; guard: ReturnTyp
           </Typography>
         </KeepRow>
       ))}
+      {open.length === 0 && closed.length === 0 && (
+        <Typography variant="body2" color="text.secondary">
+          Нет окон в «Не закрывать». Добавить окно можно замочком на странице «Окна».
+        </Typography>
+      )}
     </Stack>
   );
 }
