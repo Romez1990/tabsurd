@@ -1969,6 +1969,11 @@ export interface components {
              * @description How many will be downloaded with the filters: they pass and are not downloaded yet (downloader.md, section 6.0)
              */
             matching: number | null;
+            /**
+             * Channel Url
+             * @description The canonical address of the channel, for the link of its model and its subscription (downloader.md, section 6.0)
+             */
+            channel_url: string;
             /** Models */
             models: string[];
             /** Found By */

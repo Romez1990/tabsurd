@@ -4353,6 +4353,11 @@ components:
           title: Matching
           description: 'How many will be downloaded with the filters: they pass and are not downloaded
             yet (downloader.md, section 6.0)'
+        channel_url:
+          type: string
+          title: Channel Url
+          description: The canonical address of the channel, for the link of its model and its subscription
+            (downloader.md, section 6.0)
         models:
           items:
             type: string
@@ -4374,6 +4379,7 @@ components:
       - videos
       - downloaded
       - matching
+      - channel_url
       - models
       - found_by
       - folder
