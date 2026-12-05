@@ -25,7 +25,17 @@ describe('trashEntries', () => {
   it('lists records, tabs, groups and subscriptions, the newest first', () => {
     const entries = trashEntries(
       [record('r1', 10), record('r2', undefined, 30)],
-      [{ queue: 'downloads', id: 7, title: 'G', kind: 'channel', videos: 2, deleted_at: new Date(20).toISOString() }],
+      [
+        {
+          queue: 'downloads',
+          id: 7,
+          title: 'G',
+          kind: 'channel',
+          videos: 2,
+          jobs: [],
+          deleted_at: new Date(20).toISOString(),
+        },
+      ],
       [{ id: 3, title: 'S', channel_url: 'u', deleted_at: new Date(40).toISOString() }],
     );
     expect(entries.map((e) => e.key)).toEqual(['subscription:3', 'tab:r2:0', 'group:downloads:7', 'saved:r1']);

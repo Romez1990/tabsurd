@@ -12,6 +12,7 @@ export type TrashEntry =
       place: string;
       deletedAt: number;
       queue: 'downloads' | 'recompress';
+      jobs: TrashedGroup['jobs'];
       id: number;
     }
   | { kind: 'subscription'; key: string; title: string; place: string; deletedAt: number; id: number }
@@ -38,6 +39,7 @@ export function trashEntries(
         place: g.queue === 'downloads' ? 'Очередь скачивания' : 'Очередь сжатия',
         deletedAt: Date.parse(g.deleted_at),
         queue: g.queue,
+        jobs: g.jobs,
         id: g.id,
       }),
     ),

@@ -14,7 +14,13 @@ import {
   type SavedItem,
   TRASH_DAYS,
 } from '@/entities/saved';
-import { restoreTrashedGroup, restoreTrashedMoment, restoreTrashedSubscription, useServiceTopic } from '@/shared/api';
+import {
+  restoreTrashedGroup,
+  restoreTrashedJob,
+  restoreTrashedMoment,
+  restoreTrashedSubscription,
+  useServiceTopic,
+} from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { errorText, formatDateTime, type Hotkey, hotkeyTitle } from '@/shared/lib';
 import {
@@ -58,6 +64,14 @@ export function TrashPage() {
   ];
   const { hint, help } = usePageHotkeys(hotkeys);
 
+  async function restoreJob(queue: 'downloads' | 'recompress', id: number) {
+    try {
+      await restoreTrashedJob(queue, id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
   async function restore(entry: TrashEntry) {
     try {
       await restoreEntry(entry);
@@ -98,10 +112,24 @@ export function TrashPage() {
               </Stack>
               <Tooltip title={hotkeyTitle('Восстановить', 'Enter')}>
                 <Button size="small" onClick={() => void restore(entry)}>
-                  Восстановить
+                  {entry.kind === 'group' ? 'Восстановить группу' : 'Восстановить'}
                 </Button>
               </Tooltip>
             </Stack>
+            {entry.kind === 'group' && entry.jobs.length > 0 && (
+              <Stack component="ul" sx={{ listStyle: 'none', pl: 2, my: 0.5 }}>
+                {entry.jobs.map((job) => (
+                  <Stack key={job.id} component="li" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                    <Typography variant="body2" noWrap sx={{ flex: 1 }} title={job.title}>
+                      {job.title}
+                    </Typography>
+                    <Button size="small" onClick={() => void restoreJob(entry.queue, job.id)}>
+                      Восстановить
+                    </Button>
+                  </Stack>
+                ))}
+              </Stack>
+            )}
           </Paper>
         ))}
         <Stack spacing={1}>{footer}</Stack>

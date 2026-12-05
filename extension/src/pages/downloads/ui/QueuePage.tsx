@@ -50,7 +50,7 @@ import {
   useQueueSlice,
   useScrollTarget,
 } from '@/entities/queue';
-import { restoreTrashedGroup, setQueueGroupPriority, useQueueWindow } from '@/shared/api';
+import { restoreTrashedGroup, setQueueGroupPriority, trashQueueJob, useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
 import { errorText, type Hotkey } from '@/shared/lib';
 import {
@@ -264,7 +264,8 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
     toStart: () => run(() => sendMoves(moveGroup, [[group.id, null]])),
     toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
   };
-  const itemMove = (id: number): QueueMove => ({
+  const itemMove = ({ id, state }: DownloadJob): QueueMove => ({
+    ...(state === 'cancelled' ? { trash: () => run(() => trashQueueJob('downloads', id)) } : {}),
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
@@ -358,7 +359,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
                       run={run}
                       view={view}
                       handle={<DragHandle handle={itemHandle} hint={canMove ? undefined : MOVE_HINT} />}
-                      move={itemMove(d.id)}
+                      move={itemMove(d)}
                     />
                   )}
                 </SortableItem>

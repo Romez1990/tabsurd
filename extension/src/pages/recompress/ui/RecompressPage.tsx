@@ -61,7 +61,14 @@ import {
 } from '@/entities/recompress';
 import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
 import { PresetSection, presetName, usePresets } from '@/features/recompress-presets';
-import { NO_RUN_PRESET, type RunPreset, serviceOrigin, setQueueGroupPriority, useQueueWindow } from '@/shared/api';
+import {
+  NO_RUN_PRESET,
+  type RunPreset,
+  serviceOrigin,
+  setQueueGroupPriority,
+  trashQueueJob,
+  useQueueWindow,
+} from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
 import {
@@ -393,7 +400,8 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
     toStart: () => run(() => sendMoves(moveGroup, [[group.id, null]])),
     toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
   };
-  const fileMove = (id: number): QueueMove => ({
+  const fileMove = ({ id, state }: RecompressJob): QueueMove => ({
+    ...(state === 'cancelled' ? { trash: () => run(() => trashQueueJob('recompress', id)) } : {}),
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
@@ -496,7 +504,7 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
                       run={run}
                       view={view}
                       handle={<DragHandle handle={fileHandle} hint={canMove ? undefined : MOVE_HINT} />}
-                      move={fileMove(f.id)}
+                      move={fileMove(f)}
                     />
                   )}
                 </SortableItem>

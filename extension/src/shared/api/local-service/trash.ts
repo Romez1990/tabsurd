@@ -10,6 +10,16 @@ export async function restoreTrashedGroup(queue: QueueName, id: number): Promise
   done(await c.POST('/api/trash/groups/{group_id}/restore', { params: { path: { group_id: id }, query: { queue } } }));
 }
 
+export async function trashQueueJob(queue: QueueName, id: number): Promise<void> {
+  const c = await client();
+  done(await c.DELETE('/api/{queue}/jobs/{job_id}', { params: { path: { queue, job_id: id } } }));
+}
+
+export async function restoreTrashedJob(queue: QueueName, id: number): Promise<void> {
+  const c = await client();
+  done(await c.POST('/api/trash/jobs/{job_id}/restore', { params: { path: { job_id: id }, query: { queue } } }));
+}
+
 export async function restoreTrashedSubscription(id: number): Promise<void> {
   const c = await client();
   done(
