@@ -5,7 +5,7 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, useEffect, useRef, useState } from 'react';
 import { useAttention } from '@/entities/queue';
 import { AttentionBanner } from '@/features/queue-attention';
 import { ServerLamps } from '@/features/server-lamps';
@@ -21,6 +21,7 @@ import { VideosPage } from '@/pages/videos';
 import { WindowsPage } from '@/pages/windows';
 import { HeaderSlot, TabTitleContext, useBrowserTabTitle, usePageHotkeys } from '@/shared/ui';
 import { Player } from '@/widgets/player';
+import { useWheelScroll } from './use-wheel-scroll';
 
 /** Sections of the extension main page, by the address after `#`. */
 const sections: Record<string, { title: string; page: ComponentType; hidden?: boolean }> = {
@@ -51,6 +52,8 @@ export function AppRouter() {
   // The common keys `/`, `Esc` and `?` work on every page; a page with keys of its own handles them first.
   const { help } = usePageHotkeys([]);
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useWheelScroll(menu);
 
   return (
     <>
@@ -64,7 +67,13 @@ export function AppRouter() {
           >
             Tabsurd
           </Typography>
-          <Tabs value={sections[section]?.hidden ? false : section}>
+          {/* On a narrow screen the sections are scrolled by the wheel, without a scrollbar and arrows. */}
+          <Tabs
+            ref={menu}
+            value={sections[section]?.hidden ? false : section}
+            variant="scrollable"
+            scrollButtons={false}
+          >
             {Object.entries(sections)
               .filter(([, s]) => !s.hidden)
               .map(([name, s]) => (
