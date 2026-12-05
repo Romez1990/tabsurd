@@ -20,9 +20,7 @@ describe('wheelScrollLeft', () => {
     expect(wheelScrollLeft(strip(300, 10), 0, -100)).toBe(0);
   });
 
-  it('leaves the wheel to the page when the strip does not move', () => {
+  it('leaves the wheel to the page only when the strip fits entirely', () => {
     expect(wheelScrollLeft(strip(100), 0, 40)).toBeNull();
-    expect(wheelScrollLeft(strip(300, 0), 0, -40)).toBeNull();
-    expect(wheelScrollLeft(strip(300, 200), 0, 40)).toBeNull();
   });
 });

@@ -5,17 +5,15 @@ const LINE_HEIGHT_PX = 16;
 
 type ScrollBox = Pick<Element, 'scrollLeft' | 'scrollWidth' | 'clientWidth'>;
 
-/** Scroll position of a horizontal strip after a turn of the wheel, or `null` when the strip does not move. */
+/** Scroll position of a horizontal strip after a turn of the wheel, or `null` when the strip has nothing to scroll. */
 export function wheelScrollLeft(scroller: ScrollBox, deltaX: number, deltaY: number): number | null {
   const max = scroller.scrollWidth - scroller.clientWidth;
   if (max <= 0) return null;
   const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
-  const next = Math.max(0, Math.min(max, scroller.scrollLeft + delta));
-  // At the edge the wheel goes back to the page.
-  return next === scroller.scrollLeft ? null : next;
+  return Math.max(0, Math.min(max, scroller.scrollLeft + delta));
 }
 
-/** The wheel over a `Tabs` scrolls it left and right; the page does not scroll while the tabs move. */
+/** The wheel over a `Tabs` scrolls it left and right and never reaches the page while the tabs overflow. */
 export function useWheelScroll(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = ref.current;
