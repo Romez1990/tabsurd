@@ -1416,6 +1416,23 @@ paths:
           description: Not a model of the archive
       security:
       - HTTPBearer: []
+  /api/library/models/reindex:
+    post:
+      tags:
+      - library
+      summary: Reindex Models
+      description: Rebuild the index of links and models now, before the hour of the service (downloader.md,
+        section 4).
+      operationId: reindex_models
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+      security:
+      - HTTPBearer: []
   /api/library/models/search:
     get:
       tags:
