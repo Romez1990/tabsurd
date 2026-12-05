@@ -2411,48 +2411,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/{queue}/jobs/{job_id}/skip:
-    post:
-      tags:
-      - queues
-      summary: Skip Item
-      description: '"Skip" an item with an error: it stays so, the queue goes on (recompress.md, 6.3).'
-      operationId: skip_item
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: queue
-        in: path
-        required: true
-        schema:
-          enum:
-          - downloads
-          - recompress
-          type: string
-          title: Queue
-      - name: job_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Job Id
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or item, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /api/{queue}/jobs/{job_id}/show:
     post:
       tags:

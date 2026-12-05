@@ -1190,26 +1190,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/{queue}/jobs/{job_id}/skip": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Skip Item
-         * @description "Skip" an item with an error: it stays so, the queue goes on (recompress.md, 6.3).
-         */
-        post: operations["skip_item"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/{queue}/jobs/{job_id}/show": {
         parameters: {
             query?: never;
@@ -8900,64 +8880,6 @@ export interface operations {
         };
     };
     retry_item: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                queue: "downloads" | "recompress";
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such group or item, or no file */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The action does not fit the state */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    skip_item: {
         parameters: {
             query?: never;
             header?: never;
