@@ -17,7 +17,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { getQueueSettings, type QueueSettings, saveQueueSettings } from '@/entities/queue';
 import { useWindows } from '@/entities/window';
 import { BackgroundCheck } from '@/features/background-check';
-import { TidyReelConnection } from '@/features/connect-tidy-reel';
+import { ReindexModels, TidyReelConnection } from '@/features/connect-tidy-reel';
 import { ShortcutsLink } from '@/features/global-hotkeys';
 import { RecompressPresets } from '@/features/recompress-presets';
 import { captureWindows } from '@/features/track-windows';
@@ -107,6 +107,7 @@ export function SettingsPage() {
         hint="Локальный сервис Tidy Reel на этом компьютере: время просмотра, оценки, скачивание. Подключён может быть только один профиль Chrome."
       >
         <TidyReelConnection />
+        <ReindexModels />
       </Section>
 
       {settings.localServiceKey && (
