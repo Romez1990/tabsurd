@@ -22,6 +22,26 @@ function recordRequests(status = 204) {
 describe('actions on both queues', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('only sends a deletion token after the listed files are confirmed', async () => {
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const sent: string[] = [];
+    vi.stubGlobal('window', { confirm });
+    vi.stubGlobal('fetch', async (request: Request) => {
+      if (request.method === 'GET') {
+        return Response.json({ files: ['D:/copy.mp4'], protected: ['Оригинал'], confirmation: 'token' });
+      }
+      sent.push(await request.text());
+      return new Response(null, { status: 204 });
+    });
+
+    await queueGroupAction('downloads', 4, 'cancel');
+    expect(sent).toEqual([]);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('D:/copy.mp4'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Оригинал'));
+    await queueGroupAction('downloads', 4, 'cancel');
+    expect(sent.map((body) => JSON.parse(body))).toEqual([{ confirmation: 'token' }]);
+  });
+
   it.each(['downloads', 'recompress'] as const)('sends the same requests for %s', async (queue) => {
     const sent = recordRequests();
     await setQueuePause(queue, true);
