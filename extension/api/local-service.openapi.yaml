@@ -2326,6 +2326,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/jobs/{job_id}:
+    delete:
+      tags:
+      - queues
+      summary: Delete Queue Job
+      description: Send a cancelled job to the trash of its original group.
+      operationId: delete_queue_job
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/{queue}/jobs/{job_id}/retry:
     post:
       tags:
@@ -2704,6 +2746,47 @@ paths:
         schema:
           type: integer
           title: Group Id
+      - name: queue
+        in: query
+        required: false
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          default: downloads
+          title: Queue
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: Not in the trash
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/trash/jobs/{job_id}/restore:
+    post:
+      tags:
+      - trash
+      summary: Restore Trashed Job
+      description: Restore one job to its original group.
+      operationId: restore_trashed_job
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
       - name: queue
         in: query
         required: false
@@ -9350,6 +9433,11 @@ components:
         videos:
           title: Videos
           type: integer
+        jobs:
+          items:
+            $ref: '#/components/schemas/TrashedJobModel'
+          title: Jobs
+          type: array
         deleted_at:
           title: Deleted At
           type: string
@@ -9359,8 +9447,26 @@ components:
       - title
       - kind
       - videos
+      - jobs
       - deleted_at
       title: TrashedGroupModel
+      type: object
+    TrashedJobModel:
+      properties:
+        id:
+          title: Id
+          type: integer
+        title:
+          title: Title
+          type: string
+        deleted_at:
+          title: Deleted At
+          type: string
+      required:
+      - id
+      - title
+      - deleted_at
+      title: TrashedJobModel
       type: object
     TrashedMomentModel:
       description: A removed best moment, by the file it was taken from (hot_moments.md, section 3).
