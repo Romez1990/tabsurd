@@ -207,11 +207,11 @@ function NewDownload({
         onDone({ action: 'video', folder });
         return;
       }
-      // The link of the model and the subscription are written by the canonical address (downloads.md).
+      // Use the canonical link for the model. The service checks both addresses when subscribing.
       const channelUrl = (check as ChannelCheck).channel_url ?? url;
       if (linkTo) await linkModel(linkTo, channelUrl);
       if (mode === 'download') await enqueueChannel(url, folder, filters, preset, options);
-      else await subscribe(channelUrl, folder, filters, preset, onlyNew);
+      else await subscribe(url, folder, filters, preset, onlyNew);
       onDone({ action: mode === 'download' ? 'channel' : 'subscribed' });
     } catch (e) {
       setError(errorText(e));
