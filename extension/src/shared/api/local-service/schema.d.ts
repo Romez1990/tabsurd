@@ -1066,10 +1066,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Preview Cancel Group
+         * @description Show removable results and protected jobs before cancelling a group.
+         */
+        get: operations["preview_cancel_group"];
         put?: never;
         /** Cancel Group */
         post: operations["cancel_group"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/{queue}/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Cancel Item
+         * @description Show removable results before cancelling a job.
+         */
+        get: operations["preview_cancel_item"];
+        put?: never;
+        /** Cancel Item */
+        post: operations["cancel_item"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1127,23 +1152,6 @@ export interface paths {
          * @description A waiting or running item is paused (the work stops, the queue goes on), a paused one goes on.
          */
         post: operations["pause_item"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/{queue}/jobs/{job_id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel Item */
-        post: operations["cancel_item"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1927,6 +1935,20 @@ export interface components {
             /** Items */
             items: components["schemas"]["Node"][];
         };
+        /** CancelPreviewModel */
+        CancelPreviewModel: {
+            /** Files */
+            files: string[];
+            /** Protected */
+            protected: string[];
+            /** Confirmation */
+            confirmation: string | null;
+        };
+        /** CancelRequest */
+        CancelRequest: {
+            /** Confirmation */
+            confirmation?: string | null;
+        };
         /** CandidateModel */
         CandidateModel: {
             /** Url */
@@ -2276,6 +2298,8 @@ export interface components {
              * @default false
              */
             compress_approximate: boolean;
+            /** Cancel Action */
+            cancel_action?: ("cancel" | "delete") | null;
         };
         /** DuplicateRequest */
         DuplicateRequest: {
@@ -3377,6 +3401,11 @@ export interface components {
             mode: string | null;
             /** State */
             state: string;
+            /**
+             * Can Cancel
+             * @default false
+             */
+            can_cancel: boolean;
             /** Total */
             total: number | null;
             /** Done */
@@ -4505,6 +4534,11 @@ export interface components {
             videos: number;
             /** Finished */
             finished: number;
+            /**
+             * Cancel Action
+             * @default null
+             */
+            cancel_action: ("cancel" | "delete") | null;
             remaining: components["schemas"]["RemainingModel"];
             /**
              * Continued
@@ -4571,6 +4605,11 @@ export interface components {
              * @default false
              */
             compress_approximate: boolean;
+            /**
+             * Cancel Action
+             * @default null
+             */
+            cancel_action: ("cancel" | "delete") | null;
             /** Messages */
             messages: components["schemas"]["QueueMessageModel"][];
             /**
@@ -4993,6 +5032,11 @@ export interface components {
             mode: string | null;
             /** State */
             state: string;
+            /**
+             * Can Cancel
+             * @default false
+             */
+            can_cancel: boolean;
             /** Total */
             total: number | null;
             /** Done */
@@ -5048,6 +5092,11 @@ export interface components {
              * @description queued, paused, running, done, error or cancelled
              */
             state: string;
+            /**
+             * Can Cancel
+             * @default false
+             */
+            can_cancel: boolean;
             /**
              * Outcome
              * @description docs/codes.md, section 1; None — not touched
@@ -8523,7 +8572,7 @@ export interface operations {
             };
         };
     };
-    cancel_group: {
+    preview_cancel_group: {
         parameters: {
             query?: never;
             header?: never;
@@ -8534,6 +8583,192 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelPreviewModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_cancel_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelPreviewModel"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -8716,64 +8951,6 @@ export interface operations {
                 "application/json": components["schemas"]["PauseRequest"];
             };
         };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such group or item, or no file */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The action does not fit the state */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    cancel_item: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                queue: "downloads" | "recompress";
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

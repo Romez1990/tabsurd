@@ -2107,6 +2107,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
   /api/{queue}/groups/{group_id}/cancel:
+    get:
+      tags:
+      - queues
+      summary: Preview Cancel Group
+      description: Show removable results and protected jobs before cancelling a group.
+      operationId: preview_cancel_group
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Group Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelPreviewModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
     post:
       tags:
       - queues
@@ -2130,6 +2175,108 @@ paths:
         schema:
           type: integer
           title: Group Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/CancelRequest'
+              - type: 'null'
+              title: Body
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/jobs/{job_id}/cancel:
+    get:
+      tags:
+      - queues
+      summary: Preview Cancel Item
+      description: Show removable results before cancelling a job.
+      operationId: preview_cancel_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelPreviewModel'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - queues
+      summary: Cancel Item
+      operationId: cancel_item
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/CancelRequest'
+              - type: 'null'
+              title: Body
       responses:
         '204':
           description: Successful Response
@@ -2268,47 +2415,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PauseRequest'
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or item, or no file
-        '409':
-          description: The action does not fit the state
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /api/{queue}/jobs/{job_id}/cancel:
-    post:
-      tags:
-      - queues
-      summary: Cancel Item
-      operationId: cancel_item
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: queue
-        in: path
-        required: true
-        schema:
-          enum:
-          - downloads
-          - recompress
-          type: string
-          title: Queue
-      - name: job_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Job Id
       responses:
         '204':
           description: Successful Response
@@ -4301,6 +4407,38 @@ components:
       - op
       - items
       title: AndNode
+    CancelPreviewModel:
+      properties:
+        files:
+          items:
+            type: string
+          type: array
+          title: Files
+        protected:
+          items:
+            type: string
+          type: array
+          title: Protected
+        confirmation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Confirmation
+      type: object
+      required:
+      - files
+      - protected
+      - confirmation
+      title: CancelPreviewModel
+    CancelRequest:
+      properties:
+        confirmation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Confirmation
+      type: object
+      title: CancelRequest
     CandidateModel:
       properties:
         url:
@@ -4860,6 +4998,14 @@ components:
           type: boolean
           title: Compress Approximate
           default: false
+        cancel_action:
+          anyOf:
+          - type: string
+            enum:
+            - cancel
+            - delete
+          - type: 'null'
+          title: Cancel Action
       type: object
       required:
       - id
@@ -6466,6 +6612,10 @@ components:
         state:
           type: string
           title: State
+        can_cancel:
+          type: boolean
+          title: Can Cancel
+          default: false
         total:
           anyOf:
           - type: integer
@@ -8239,6 +8389,15 @@ components:
         finished:
           title: Finished
           type: integer
+        cancel_action:
+          anyOf:
+          - enum:
+            - cancel
+            - delete
+            type: string
+          - type: 'null'
+          default: null
+          title: Cancel Action
         remaining:
           $ref: '#/components/schemas/RemainingModel'
         continued:
@@ -8349,6 +8508,15 @@ components:
           default: false
           title: Compress Approximate
           type: boolean
+        cancel_action:
+          anyOf:
+          - enum:
+            - cancel
+            - delete
+            type: string
+          - type: 'null'
+          default: null
+          title: Cancel Action
         messages:
           items:
             $ref: '#/components/schemas/QueueMessageModel'
@@ -8971,6 +9139,10 @@ components:
         state:
           title: State
           type: string
+        can_cancel:
+          default: false
+          title: Can Cancel
+          type: boolean
         total:
           anyOf:
           - type: integer
@@ -9071,6 +9243,10 @@ components:
           description: queued, paused, running, done, error or cancelled
           title: State
           type: string
+        can_cancel:
+          default: false
+          title: Can Cancel
+          type: boolean
         outcome:
           anyOf:
           - type: string
