@@ -14,7 +14,7 @@ export type GroupAction = 'pause' | 'resume' | 'cancel' | 'delete';
 export type QueueAfter = components['schemas']['MoveRequest']['after'];
 
 /** `show-original` is for the download queue only: the temporarily kept original. */
-export type ItemAction = 'pause' | 'resume' | 'cancel' | 'retry' | 'skip' | 'show' | 'show-original';
+export type ItemAction = 'pause' | 'resume' | 'cancel' | 'retry' | 'show' | 'show-original';
 
 /** Pause the whole queue or go on. */
 export async function setQueuePause(queue: QueueName, paused: boolean): Promise<void> {
@@ -64,7 +64,6 @@ export async function queueItemAction(queue: QueueName, id: number, action: Item
   const route = {
     cancel: '/api/{queue}/jobs/{job_id}/cancel',
     retry: '/api/{queue}/jobs/{job_id}/retry',
-    skip: '/api/{queue}/jobs/{job_id}/skip',
   } as const;
   done(await c.POST(route[action], { params: { path } }));
 }

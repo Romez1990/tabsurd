@@ -100,7 +100,7 @@ export function videoView(download: DownloadJob, open: () => void): QueueItemVie
     // With the kept original, the folder button shows it: the compressed one is what a click plays.
     showAction: download.state === 'original_waiting' ? 'show-original' : 'show',
     canRetry: isError || download.state === 'cancelled',
-    canSkip: isError,
+    canCancel: isError || LIVE.has(download.state),
     pageUrl: download.url,
     open: playable ? open : undefined,
   };

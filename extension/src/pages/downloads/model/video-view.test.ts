@@ -50,11 +50,11 @@ describe('videoView', () => {
     );
   });
 
-  it('offers retry for an error and a cancelled video, skip only for an error', () => {
+  it('offers retry for an error and a cancelled video, cancel for an error', () => {
     const failed = videoView(video({ state: 'error' }), open);
-    expect([failed.canRetry, failed.canSkip]).toEqual([true, true]);
+    expect([failed.canRetry, failed.canCancel]).toEqual([true, true]);
     const cancelled = videoView(video({ state: 'cancelled' }), open);
-    expect([cancelled.canRetry, cancelled.canSkip]).toEqual([true, false]);
+    expect([cancelled.canRetry, cancelled.canCancel]).toEqual([true, false]);
     expect(videoView(video({ state: 'queued' }), open).canRetry).toBe(false);
   });
 

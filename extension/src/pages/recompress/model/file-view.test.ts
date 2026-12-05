@@ -32,7 +32,7 @@ describe('fileView', () => {
     }
     expect(fileView(file({ state: 'paused' }), '', null).isPaused).toBe(true);
     const failed = fileView(file({ state: 'error' }), '', null);
-    expect([failed.canRetry, failed.canSkip]).toEqual([true, true]);
+    expect([failed.canRetry, failed.canCancel]).toEqual([true, true]);
     expect(fileView(file({ state: 'cancelled' }), '', null).canRetry).toBe(true);
   });
 

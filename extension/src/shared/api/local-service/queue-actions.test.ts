@@ -34,7 +34,6 @@ describe('actions on both queues', () => {
     await moveQueueItem(queue, 9, 'end');
     await queueItemAction(queue, 9, 'cancel');
     await queueItemAction(queue, 9, 'retry');
-    await queueItemAction(queue, 9, 'skip');
     await queueItemAction(queue, 9, 'show');
     expect(sent).toEqual([
       `PUT /api/${queue}/pause {"paused":true}`,
@@ -47,7 +46,6 @@ describe('actions on both queues', () => {
       `POST /api/${queue}/jobs/9/move {"after":"end"}`,
       `POST /api/${queue}/jobs/9/cancel`,
       `POST /api/${queue}/jobs/9/retry`,
-      `POST /api/${queue}/jobs/9/skip`,
       `POST /api/${queue}/jobs/9/show?which=compressed`,
     ]);
   });
