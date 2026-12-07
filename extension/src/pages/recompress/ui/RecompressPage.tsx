@@ -560,7 +560,12 @@ function FileItem({
       onAction={act}
       onRead={(id) => run(() => readMessage(id))}
       decisions={
-        file.state === 'original_waiting' ? (
+        file.state === 'decision_waiting' &&
+        file.messages.some((message) => message.code === 'queue_files_missing' && !message.done) ? (
+          <Button size="small" onClick={() => act('original-done')}>
+            Проверить файлы
+          </Button>
+        ) : file.state === 'original_waiting' ? (
           <Button size="small" variant="contained" onClick={() => act('original-done')}>
             Готово
           </Button>

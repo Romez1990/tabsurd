@@ -404,7 +404,12 @@ function VideoItem({
       /* A click on the row opens the compressed copy, the folder icon shows the original: only «Готово» is
          a button of its own (docs/extension/pages/downloads.md, section 1). */
       decisions={
-        download.state === 'original_waiting' ? (
+        download.state === 'decision_waiting' &&
+        download.messages.some((message) => message.code === 'queue_files_missing' && !message.done) ? (
+          <Button size="small" onClick={() => act('original-done')}>
+            Проверить файлы
+          </Button>
+        ) : download.state === 'original_waiting' ? (
           <Button size="small" variant="contained" onClick={() => act('original-done')}>
             Готово
           </Button>
