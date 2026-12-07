@@ -12,6 +12,7 @@ import { folderTree } from '../api/tree';
 import {
   buildTree,
   checkableRows,
+  folderPaths,
   lastPart,
   type ReasonOf,
   selectable,
@@ -22,7 +23,7 @@ import {
 const INDENT = 2.5; // theme spacing per level
 
 /**
- * The videos of a folder with checkboxes (docs/extension/queues.md, section 1.1): one level open at first, all checked
+ * The videos of a folder with checkboxes (docs/extension/queues.md, section 1.1): all folders open at first, all checked
  * that can be. `extra` is what the form shows at the right of a file: warnings, marks.
  */
 export function FolderTree({
@@ -38,7 +39,8 @@ export function FolderTree({
   reasonOf: ReasonOf;
   extra?: (file: TreeFile) => ReactNode;
 }) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(folderPaths(tree)));
+  useEffect(() => setOpen(new Set(folderPaths(tree))), [tree]);
   const all = selectable(tree, reasonOf);
   const on = all.filter((path) => checked.has(path)).length;
   const rows = checkableRows(tree, open, reasonOf);

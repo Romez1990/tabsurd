@@ -49,6 +49,11 @@ export function filesOf(folder: TreeFolder): TreeFile[] {
   return [...folder.files, ...folder.folders.flatMap(filesOf)];
 }
 
+/** The paths of all folders below the root. */
+export function folderPaths(folder: TreeFolder): string[] {
+  return folder.folders.flatMap((child) => [child.path, ...folderPaths(child)]);
+}
+
 /** The files that can be checked, in the order of the tree. */
 export function selectable(folder: TreeFolder, reasonOf: ReasonOf): string[] {
   return filesOf(folder)
