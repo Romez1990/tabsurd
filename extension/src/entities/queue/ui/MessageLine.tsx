@@ -3,7 +3,7 @@ import PriorityHigh from '@mui/icons-material/PriorityHigh';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { LocalServiceSchemas } from '@/shared/api';
 
 export type QueueMessage = LocalServiceSchemas['QueueMessageModel'];
@@ -24,6 +24,9 @@ export function MessageLine({
   /** The text goes on several lines (a message in the window of a card) instead of being cut. */
   wrap?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const expandedText = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } as const;
+
   return (
     <Stack
       direction="row"
@@ -31,9 +34,38 @@ export function MessageLine({
       sx={{ alignItems: 'center', opacity: message.done ? 0.55 : 1, pl: wrap ? 0 : 4 }}
     >
       <MessageKindIcon kind={message.kind} />
-      <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap={!wrap} title={message.text}>
-        {message.text}
-      </Typography>
+      {wrap ? (
+        <Typography variant="body2" sx={{ flex: 1, minWidth: 0, ...expandedText }}>
+          {message.text}
+        </Typography>
+      ) : (
+        <Typography
+          component="button"
+          type="button"
+          variant="body2"
+          aria-expanded={expanded}
+          noWrap={!expanded}
+          title={expanded ? undefined : message.text}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (!window.getSelection()?.toString()) setExpanded((value) => !value);
+          }}
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            border: 0,
+            p: 0,
+            bgcolor: 'transparent',
+            color: 'inherit',
+            textAlign: 'start',
+            cursor: 'pointer',
+            userSelect: 'text',
+            ...(expanded && expandedText),
+          }}
+        >
+          {message.text}
+        </Typography>
+      )}
       {!message.done && children}
       {!message.done && message.kind !== 'decision' && (
         <Button size="small" onClick={onRead}>
