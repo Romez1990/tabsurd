@@ -3226,11 +3226,6 @@ export interface components {
              */
             trim_end?: string;
             /**
-             * Bitrate Threshold
-             * @description bit/s; a video below it is not recompressed (section 2.8)
-             */
-            bitrate_threshold?: number;
-            /**
              * Normalize
              * @description Normalize the audio (section 2.9)
              */

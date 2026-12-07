@@ -6372,11 +6372,6 @@ components:
           type: string
           title: Trim End
           description: Cut from the end (section 2.7)
-        bitrate_threshold:
-          type: integer
-          minimum: 0.0
-          title: Bitrate Threshold
-          description: bit/s; a video below it is not recompressed (section 2.8)
         normalize:
           type: boolean
           title: Normalize
