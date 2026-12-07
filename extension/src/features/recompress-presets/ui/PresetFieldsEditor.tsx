@@ -123,19 +123,6 @@ export function PresetFieldsEditor({
           <SmartHint rows={SMART_TIME_HINT} />
         </Box>
       </Stack>
-      {own(
-        'bitrate_threshold',
-        <TextField
-          type="number"
-          size="small"
-          label="Порог битрейта, кбит/с"
-          helperText="Сжимать, только если битрейт исходника выше. 0 — сжимать всё."
-          disabled={disabled}
-          value={Math.round(full.bitrate_threshold / 1000)}
-          onChange={(e) => set({ bitrate_threshold: Math.max(0, Math.round(Number(e.target.value) || 0)) * 1000 })}
-          sx={{ width: 320 }}
-        />,
-      )}
     </Stack>
   );
 }
