@@ -972,6 +972,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/{queue}/jobs/{job_id}/compressed-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose Compressed Copy
+         * @description Apply the user's decision for a file occupying the compression path.
+         */
+        post: operations["choose_compressed_copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/{queue}/pause": {
         parameters: {
             query?: never;
@@ -2179,6 +2199,13 @@ export interface components {
             sites: {
                 [key: string]: components["schemas"]["Cookie"][];
             };
+        };
+        /** CopyDecisionRequest */
+        CopyDecisionRequest: {
+            /** Message Id */
+            message_id: number;
+            /** Use Copy */
+            use_copy: boolean;
         };
         /** CpuModel */
         CpuModel: {
@@ -3455,16 +3482,10 @@ export interface components {
         RedownloadFileModel: {
             /** Path */
             path: string;
-            /**
-             * Content Id
-             * @description None — the file is not in the files database
-             */
+            /** Content Id */
             content_id?: number | null;
-            /**
-             * Not In Files
-             * @description The file is not in the database: it cannot be queued
-             */
-            not_in_files: boolean;
+            /** Error */
+            error: string | null;
             /**
              * Censored
              * @description A censored version: it is not redownloaded
@@ -4157,15 +4178,16 @@ export interface components {
              */
             path: string;
             /**
-             * In Files
-             * @description The files database knows it; otherwise it needs the indexing
-             */
-            in_files: boolean;
-            /**
              * Censored
              * @description A censored version: it is not redownloaded
              */
             censored: boolean;
+            /** Compressed Copy */
+            compressed_copy: boolean;
+            /** Modified Ms */
+            modified_ms: number | null;
+            /** Error */
+            error: string | null;
         };
         /** TreeRequest */
         TreeRequest: {
@@ -4182,6 +4204,10 @@ export interface components {
              * @description The videos of the folder and of its folders inside, by path
              */
             files: components["schemas"]["TreeFileModel"][];
+            /** Folders Modified Ms */
+            folders_modified_ms: {
+                [key: string]: number | null;
+            };
         };
         /**
          * UpdateRequest
@@ -4461,8 +4487,6 @@ export interface components {
              * @description recompress.md, sections 6.1 and 6.2
              */
             files: components["schemas"]["FileCheckModel"][];
-            /** Not Indexed */
-            not_indexed: number;
             /**
              * Seconds
              * @description Estimate of the whole group
@@ -5901,7 +5925,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5960,7 +5984,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6012,7 +6036,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6066,7 +6090,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6120,7 +6144,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6170,7 +6194,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6226,7 +6250,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6284,7 +6308,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6343,7 +6367,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6402,7 +6426,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6461,7 +6485,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved: indexing is needed */
+            /** @description The file was not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6513,7 +6537,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The file was moved (indexing is needed) or no thumbnail can be taken from it */
+            /** @description The file was not found or no thumbnail can be taken from it */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8352,6 +8376,68 @@ export interface operations {
             };
         };
     };
+    choose_compressed_copy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pause_queue: {
         parameters: {
             query?: never;
@@ -9485,7 +9571,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A file is not in the database or is a censored version */
+            /** @description A file is unavailable or cannot be selected */
             422: {
                 headers: {
                     [name: string]: unknown;

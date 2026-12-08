@@ -269,7 +269,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '503':
           description: VLC is not found
         '422':
@@ -309,7 +309,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '422':
           description: Validation Error
           content:
@@ -343,7 +343,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '422':
           description: Validation Error
           content:
@@ -379,7 +379,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '422':
           description: Validation Error
           content:
@@ -415,7 +415,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '422':
           description: Validation Error
           content:
@@ -447,7 +447,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '422':
           description: Validation Error
           content:
@@ -489,7 +489,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '409':
           description: Another file already has the new name (name_taken)
         '422':
@@ -528,7 +528,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '409':
           description: Another file already has the new name (name_taken)
         '422':
@@ -566,7 +566,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '409':
           description: The video cannot be read or the thumbnail cannot be embedded
         '422':
@@ -603,7 +603,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '409':
           description: The video cannot be read or the thumbnail cannot be embedded
         '422':
@@ -642,7 +642,7 @@ paths:
         '403':
           description: Not the connected extension
         '404':
-          description: 'The file was moved: indexing is needed'
+          description: The file was not found
         '409':
           description: The video cannot be read or the thumbnail cannot be embedded
         '422':
@@ -677,7 +677,7 @@ paths:
         '403':
           description: No signature, a wrong one, or no connected profile
         '404':
-          description: The file was moved (indexing is needed) or no thumbnail can be taken from it
+          description: The file was not found or no thumbnail can be taken from it
         '422':
           description: Validation Error
           content:
@@ -1898,6 +1898,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/jobs/{job_id}/compressed-copy:
+    post:
+      tags:
+      - queues
+      summary: Choose Compressed Copy
+      description: Apply the user's decision for a file occupying the compression path.
+      operationId: choose_compressed_copy
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyDecisionRequest'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/{queue}/pause:
     put:
       tags:
@@ -2757,7 +2805,7 @@ paths:
         '404':
           description: No such preset
         '422':
-          description: A file is not in the database or is a censored version
+          description: A file is unavailable or cannot be selected
       security:
       - HTTPBearer: []
   /api/attention/mute:
@@ -4817,6 +4865,19 @@ components:
       required:
       - sites
       title: CookiesRequest
+    CopyDecisionRequest:
+      properties:
+        message_id:
+          type: integer
+          title: Message Id
+        use_copy:
+          type: boolean
+          title: Use Copy
+      type: object
+      required:
+      - message_id
+      - use_copy
+      title: CopyDecisionRequest
     CpuModel:
       properties:
         threads:
@@ -6730,11 +6791,11 @@ components:
           - type: integer
           - type: 'null'
           title: Content Id
-          description: None — the file is not in the files database
-        not_in_files:
-          type: boolean
-          title: Not In Files
-          description: 'The file is not in the database: it cannot be queued'
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
         censored:
           type: boolean
           title: Censored
@@ -6771,7 +6832,7 @@ components:
       type: object
       required:
       - path
-      - not_in_files
+      - error
       - censored
       - has_thumbnail_frame
       title: RedownloadFileModel
@@ -7751,19 +7812,30 @@ components:
           type: string
           title: Path
           description: Full path
-        in_files:
-          type: boolean
-          title: In Files
-          description: The files database knows it; otherwise it needs the indexing
         censored:
           type: boolean
           title: Censored
           description: 'A censored version: it is not redownloaded'
+        compressed_copy:
+          type: boolean
+          title: Compressed Copy
+        modified_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Modified Ms
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
       type: object
       required:
       - path
-      - in_files
       - censored
+      - compressed_copy
+      - modified_ms
+      - error
       title: TreeFileModel
     TreeRequest:
       properties:
@@ -7784,9 +7856,17 @@ components:
           type: array
           title: Files
           description: The videos of the folder and of its folders inside, by path
+        folders_modified_ms:
+          additionalProperties:
+            anyOf:
+            - type: integer
+            - type: 'null'
+          type: object
+          title: Folders Modified Ms
       type: object
       required:
       - files
+      - folders_modified_ms
       title: TreeResponse
     UpdateRequest:
       properties:
@@ -8279,9 +8359,6 @@ components:
           type: array
           title: Files
           description: recompress.md, sections 6.1 and 6.2
-        not_indexed:
-          type: integer
-          title: Not Indexed
         seconds:
           type: number
           title: Seconds
@@ -8293,7 +8370,6 @@ components:
       type: object
       required:
       - files
-      - not_indexed
       - seconds
       - frees
       title: CheckResponse
