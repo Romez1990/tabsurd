@@ -4,6 +4,7 @@ export { type AttentionCase, type AttentionSnapshot, saveAttention, useAttention
 export { type QueueColor, queueColor, readyShare } from './model/colors';
 export { formatDuration, formatSize, type Remaining, remainingText } from './model/format';
 export { dropMoves, type QueueMoving, sendMoves } from './model/move';
+export { CopyDecisionActions } from './ui/CopyDecisionActions';
 export { MessageKindIcon, MessageLine, type QueueMessage } from './ui/MessageLine';
 export { QueueFooter, type QueueSlice, useQueueSlice } from './ui/QueueFooter';
 export { QueueItem, type QueueItemProps, QueueItems, type QueueItemView } from './ui/QueueItem';

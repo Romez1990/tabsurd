@@ -88,7 +88,7 @@ export async function playFile(fileId: number, startSeconds: number | null = nul
 /** The file is not where the database says. */
 export class FileMovedError extends Error {
   constructor() {
-    super('Файл переместили, нужна индексация');
+    super('Файл не найден');
   }
 }
 

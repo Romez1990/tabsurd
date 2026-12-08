@@ -24,7 +24,7 @@ import {
   startRedownload,
 } from '@/entities/download';
 import { DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
-import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
+import { FolderTree, queueFileReason, type ReasonOf, useFolderTree } from '@/features/folder-tree';
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
@@ -41,10 +41,10 @@ import {
   withoutLink,
 } from '../model/rows';
 
-/** A censored version is made from the original, the database must know a file (tidy-reel/docs/downloader.md, 10). */
+/** A censored version is made from the original (tidy-reel/docs/downloader.md, 10). */
 const redownloadable: ReasonOf = (file) => {
   if (file.censored) return 'Цензурная версия не перескачивается';
-  return file.in_files ? null : 'Файла нет в базе: нужна индексация';
+  return queueFileReason(file);
 };
 
 /**
@@ -294,8 +294,8 @@ function FileRow({
           </Typography>
           {file.censored ? (
             <Typography variant="body2">Цензурная версия не перескачивается</Typography>
-          ) : file.not_in_files ? (
-            <Typography variant="body2">Файла нет в базе: нужна индексация</Typography>
+          ) : file.error ? (
+            <Typography variant="body2">{file.error}</Typography>
           ) : file.reuploads.length > 0 ? (
             <TextField
               select

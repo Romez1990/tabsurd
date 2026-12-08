@@ -73,5 +73,5 @@ export function withLink(row: RedownloadRow, url: string): RedownloadRow {
 }
 
 export function canGo(file: RedownloadFile): boolean {
-  return !file.not_in_files && !file.censored;
+  return !file.error && !file.censored;
 }

@@ -15,9 +15,7 @@ export async function showArchive(fileId: number, shortcut?: string): Promise<st
       params: { path: { file_id: fileId }, ...(shortcut === undefined ? {} : { query: { shortcut } }) },
     });
     if (response.ok) return undefined;
-    return response.status === 404
-      ? 'Файл переместили, нужна индексация'
-      : `Ошибка ${response.status}: ${JSON.stringify(error)}`;
+    return response.status === 404 ? 'Файл не найден' : `Ошибка ${response.status}: ${JSON.stringify(error)}`;
   } catch (error) {
     if (!(error instanceof ServerUnreachableError)) throw error;
     return error.message;

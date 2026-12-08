@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import {
+  CopyDecisionActions,
   type CounterKind,
   DEFAULT_QUEUE_PRIORITY,
   dropMoves,
@@ -58,7 +59,7 @@ import {
   type RecompressJob,
   readMessage,
 } from '@/entities/recompress';
-import { FolderTree, type ReasonOf, useFolderTree } from '@/features/folder-tree';
+import { FolderTree, queueFileReason, useFolderTree } from '@/features/folder-tree';
 import { GroupSettings, GroupSettingsFooter, presetName, usePresets } from '@/features/recompress-presets';
 import {
   NO_RUN_PRESET,
@@ -182,8 +183,6 @@ export function RecompressPage() {
 
 /** New group: folder, preset with edits in the common field order, file check, initial group pause. */
 /** Files the database does not know cannot go into a group (docs/extension/queues.md, section 1.1). */
-const indexedOnly: ReasonOf = (file) => (file.in_files ? null : 'Файла нет в базе: нужна индексация');
-
 /** How long after the last edit of the preset the folder is checked again. */
 const CHECK_DELAY_MS = 600;
 
@@ -197,7 +196,7 @@ function NewGroup({ run }: { run: Run }) {
   // «Временно сохранить оригинал»: a file with a ready copy waits for «Готово» (recompress.md, section 6).
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [busy, setBusy] = useState(false);
-  const files = useFolderTree(folder, indexedOnly);
+  const files = useFolderTree(folder, queueFileReason);
   const runOf = useRef(run);
   runOf.current = run;
   // The folder is checked when it is chosen and again when the preset changes (docs/extension/pages/recompress.md).
@@ -267,7 +266,7 @@ function NewGroup({ run }: { run: Run }) {
                 tree={files.tree}
                 checked={files.checked}
                 onChange={files.setChecked}
-                reasonOf={indexedOnly}
+                reasonOf={queueFileReason}
                 extra={(file) => {
                   const planned = byPath.get(file.path);
                   return planned ? (
@@ -559,6 +558,7 @@ function FileItem({
       move={move}
       onAction={act}
       onRead={(id) => run(() => readMessage(id))}
+      messageActions={(message) => <CopyDecisionActions queue="recompress" id={file.id} message={message} run={run} />}
       decisions={
         file.state === 'decision_waiting' &&
         file.messages.some((message) => message.code === 'queue_files_missing' && !message.done) ? (

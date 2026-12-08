@@ -26,6 +26,7 @@ import {
   readMessage,
 } from '@/entities/download';
 import {
+  CopyDecisionActions,
   type CounterKind,
   dropMoves,
   MOVE_HINT,
@@ -424,6 +425,9 @@ function VideoItem({
 function MessageActions({ message, download, run }: { message: QueueMessage; download: DownloadJob; run: Run }) {
   const archive = (action: 'play' | 'show', startSeconds: number | null = null) =>
     run(() => messageAction(message.id, action, startSeconds));
+  if (message.code === 'compressed_copy_occupied') {
+    return <CopyDecisionActions queue="downloads" id={download.id} message={message} run={run} />;
+  }
   const data = message.data;
   if (message.code === 'duplicate_found') {
     // The better copy by quality is highlighted, nothing is applied by itself (downloads.md, section 1).

@@ -37,6 +37,21 @@ export async function doneKeptOriginal(queue: QueueName, id: number): Promise<vo
   done(await (await client()).POST(path, { params: { path: { job_id: id } } }));
 }
 
+/** Send the user's decision for the copy shown in the message (recompress.md, section 6.7). */
+export async function chooseCompressedCopy(
+  queue: QueueName,
+  id: number,
+  messageId: number,
+  useCopy: boolean,
+): Promise<void> {
+  done(
+    await (await client()).POST('/api/{queue}/jobs/{job_id}/compressed-copy', {
+      params: { path: { queue, job_id: id } },
+      body: { message_id: messageId, use_copy: useCopy },
+    }),
+  );
+}
+
 /** Pause the whole queue or go on. */
 export async function setQueuePause(queue: QueueName, paused: boolean): Promise<void> {
   done(await (await client()).PUT('/api/{queue}/pause', { params: { path: { queue } }, body: { paused } }));

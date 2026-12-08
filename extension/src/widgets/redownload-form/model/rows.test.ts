@@ -11,7 +11,7 @@ function file(
 ): RedownloadFile {
   return {
     path,
-    not_in_files: notInFiles,
+    error: notInFiles ? 'Файл не найден' : null,
     has_thumbnail_frame: frame,
     censored,
     reuploads: urls.map(([url, main]) => ({ site: 'YouTube', video_id: url, url, main })),

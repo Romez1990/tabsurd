@@ -6,6 +6,7 @@ export {
 } from './local-service/client';
 export { connectedClient, serviceErrorText } from './local-service/connected';
 export {
+  chooseCompressedCopy,
   doneKeptOriginal,
   type GroupAction,
   type ItemAction,

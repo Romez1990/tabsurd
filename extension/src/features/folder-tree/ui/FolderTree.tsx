@@ -14,6 +14,7 @@ import {
   checkableRows,
   folderPaths,
   lastPart,
+  orderedChildren,
   type ReasonOf,
   selectable,
   type TreeFile,
@@ -81,39 +82,40 @@ function Level(props: LevelProps) {
   const { folder, depth, list, reasonOf, extra, open, onOpen } = props;
   return (
     <>
-      {folder.folders.map((child) => {
-        const isOpen = open.has(child.path);
-        return (
-          <Box key={child.path}>
-            <Stack direction="row" sx={{ alignItems: 'center', pl: depth * INDENT }}>
-              <IconButton
-                size="small"
-                aria-label={isOpen ? 'Свернуть' : 'Развернуть'}
-                onClick={() => {
-                  const next = new Set(open);
-                  if (isOpen) next.delete(child.path);
-                  else next.add(child.path);
-                  onOpen(next);
-                }}
-              >
-                {isOpen ? <ExpandMore fontSize="small" /> : <ChevronRight fontSize="small" />}
-              </IconButton>
-              <CheckRow
-                row={child.path}
-                list={list}
-                disabled={selectable(child, reasonOf).length === 0}
-                sx={{ flex: 1 }}
-              >
-                <Typography variant="body2" noWrap>
-                  {child.name}
-                </Typography>
-              </CheckRow>
-            </Stack>
-            {isOpen && <Level {...props} folder={child} depth={depth + 1} />}
-          </Box>
-        );
-      })}
-      {folder.files.map((file) => {
+      {orderedChildren(folder).map((child) => {
+        if ('folders' in child) {
+          const isOpen = open.has(child.path);
+          return (
+            <Box key={child.path}>
+              <Stack direction="row" sx={{ alignItems: 'center', pl: depth * INDENT }}>
+                <IconButton
+                  size="small"
+                  aria-label={isOpen ? 'Свернуть' : 'Развернуть'}
+                  onClick={() => {
+                    const next = new Set(open);
+                    if (isOpen) next.delete(child.path);
+                    else next.add(child.path);
+                    onOpen(next);
+                  }}
+                >
+                  {isOpen ? <ExpandMore fontSize="small" /> : <ChevronRight fontSize="small" />}
+                </IconButton>
+                <CheckRow
+                  row={child.path}
+                  list={list}
+                  disabled={selectable(child, reasonOf).length === 0}
+                  sx={{ flex: 1 }}
+                >
+                  <Typography variant="body2" noWrap>
+                    {child.name}
+                  </Typography>
+                </CheckRow>
+              </Stack>
+              {isOpen && <Level {...props} folder={child} depth={depth + 1} />}
+            </Box>
+          );
+        }
+        const file = child;
         const reason = reasonOf(file);
         return (
           <Stack key={file.path} direction="row" spacing={1} sx={{ alignItems: 'center', pl: depth * INDENT + 4 }}>
@@ -123,7 +125,7 @@ function Level(props: LevelProps) {
                   {lastPart(file.path)}
                 </Typography>
                 {reason && (
-                  <Typography variant="body2" color="text.secondary" noWrap>
+                  <Typography variant="body2" color="text.secondary" title={reason} noWrap>
                     {reason}
                   </Typography>
                 )}
@@ -150,7 +152,7 @@ export function useFolderTree(
   error: string;
   loading: boolean;
 } {
-  const [files, setFiles] = useState<TreeFile[] | null>(null);
+  const [files, setFiles] = useState<Awaited<ReturnType<typeof folderTree>> | null>(null);
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -166,7 +168,7 @@ export function useFolderTree(
       .then((found) => {
         if (!current) return;
         setFiles(found);
-        setChecked(new Set(found.filter((file) => reasonOf(file) === null).map((file) => file.path)));
+        setChecked(new Set(found.files.filter((file) => reasonOf(file) === null).map((file) => file.path)));
       })
       .catch((e: unknown) => current && setError(errorText(e)))
       .finally(() => current && setLoading(false));
@@ -174,6 +176,9 @@ export function useFolderTree(
       current = false;
     };
   }, [folder]);
-  const tree = useMemo(() => (files && folder ? buildTree(folder, files) : null), [files, folder]);
+  const tree = useMemo(
+    () => (files && folder ? buildTree(folder, files.files, files.folders_modified_ms) : null),
+    [files, folder],
+  );
   return { tree, checked, setChecked, error, loading };
 }
