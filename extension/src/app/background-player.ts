@@ -1,0 +1,244 @@
+import {
+  knownWatch,
+  PLAYER_LIVE_KEY,
+  PLAYER_PORT,
+  PLAYER_STATE_KEY,
+  type PlayerPosition,
+  type PlayerVideo,
+  remainsClosed,
+  type SharedPlayer,
+  videoCard,
+} from '@/entities/watch';
+import { sendBrowserPlayback, subscribeToPlayer } from '@/features/service-events';
+import { BROWSER_PLAYING_KEY, type BrowserPlaying, onBrowserObservationsRecorded } from '@/features/watch-tracking';
+import type { NowPlayingMessage } from '@/shared/api';
+import { type Browser, browser } from '@/shared/browser';
+
+const VLC_KEY = 'playerVlcKey';
+const views = new Set<Browser.runtime.Port>();
+let shared: SharedPlayer | null = null;
+let browserVideo: BrowserPlaying | null = null;
+let vlcKey: string | null = null;
+let subscriptionId = 0;
+let topicKey = '';
+let pending: Promise<void> = Promise.resolve();
+let cardRequest = 0;
+let lookingUp: PlayerVideo | null = null;
+
+function serial(action: () => void | Promise<void>): void {
+  pending = pending.then(action).catch((error: unknown) => console.error('Shared player', error));
+}
+
+/** Restore the shared card and register ports synchronously on worker wake-up (player.md, sections 1–3). */
+export function startSharedPlayer(): void {
+  serial(async () => {
+    const values = await browser.storage.session.get([PLAYER_STATE_KEY, BROWSER_PLAYING_KEY, VLC_KEY]);
+    shared = (values[PLAYER_STATE_KEY] as SharedPlayer | undefined) ?? null;
+    browserVideo = (values[BROWSER_PLAYING_KEY] as BrowserPlaying | undefined) ?? null;
+    vlcKey = typeof values[VLC_KEY] === 'string' ? values[VLC_KEY] : null;
+    if (!shared && browserVideo) selectBrowser(browserVideo);
+    if (shared?.card === 'loading') {
+      if (shared.video.videoId !== null) loadCard(shared.video.key, shared.video.videoId);
+      else resolveBrowserId();
+    }
+    subscribe();
+  });
+
+  onBrowserObservationsRecorded(() => serial(resolveBrowserId));
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'session' || !changes[BROWSER_PLAYING_KEY]?.newValue) return;
+    const value = changes[BROWSER_PLAYING_KEY].newValue as BrowserPlaying;
+    serial(() => {
+      const starts =
+        value.startedAt !== browserVideo?.startedAt || value.observation.url !== browserVideo?.observation.url;
+      browserVideo = value;
+      if (value.observation.state === 'playing' && starts) selectBrowser(value);
+      forwardBrowser();
+    });
+  });
+  browser.runtime.onConnect.addListener((port) => {
+    if (port.name !== PLAYER_PORT || !port.sender?.url?.startsWith(browser.runtime.getURL('/'))) return;
+    port.onMessage.addListener((message) =>
+      serial(() => {
+        const current = shared;
+        if (message === 'visible') views.add(port);
+        else if (message === 'hidden') views.delete(port);
+        else if (current && message?.close === current.video.key) {
+          shared = { ...current, closed: true };
+          save();
+        } else if (current && typeof message?.refresh === 'number' && current.video.videoId === message.refresh) {
+          if (message.previewChanged) {
+            shared = { ...current, previewRevision: Date.now() };
+            save();
+          }
+          loadCard(current.video.key, message.refresh);
+        }
+        subscribe();
+      }),
+    );
+    port.onDisconnect.addListener(() =>
+      serial(() => {
+        views.delete(port);
+        subscribe();
+      }),
+    );
+  });
+}
+
+/** Apply the current subscription's snapshot; the last video survives a disconnected VLC (player.md, section 1). */
+export function onPlayerSnapshot(message: NowPlayingMessage): void {
+  serial(() => {
+    if (message.subscription_id !== subscriptionId) return;
+    const vlc = message.now_playing;
+    if (vlc?.video) {
+      const video = vlc.video;
+      const key = `vlc:${video.key}`;
+      if (key !== vlcKey) {
+        vlcKey = key;
+        void browser.storage.session.set({ [VLC_KEY]: key }).catch(console.error);
+        select({
+          key,
+          source: 'vlc',
+          videoId: video.id,
+          fileId: video.file_id,
+          title: video.title,
+          preview: video.preview,
+          url: null,
+          tabId: null,
+        });
+      }
+    }
+    const selected = shared?.video;
+    if (!selected || !live() || message.subscription_id !== subscriptionId) return;
+    if (selected.source === 'browser') {
+      const reading = message.browser;
+      if (reading && reading.video_id === selected.videoId) {
+        storePosition({
+          key: selected.key,
+          position: reading.position,
+          length: reading.length ?? 0,
+          queue: null,
+          loop: false,
+          hasNext: false,
+          hasPrevious: false,
+          map: reading.map,
+        });
+      } else forwardBrowser();
+    } else if (vlc && 'position' in vlc && vlc.video && selected.key === `vlc:${vlc.video.key}`) {
+      storePosition({
+        key: selected.key,
+        position: vlc.position,
+        length: vlc.length,
+        queue: vlc.queue,
+        loop: vlc.loop,
+        hasNext: vlc.has_next,
+        hasPrevious: vlc.has_previous,
+        map: message.map,
+      });
+    }
+  });
+}
+
+function selectBrowser(value: BrowserPlaying): void {
+  const observation = value.observation;
+  select({
+    key: `browser:${observation.url}`,
+    source: 'browser',
+    videoId: null,
+    fileId: null,
+    title: observation.title || observation.url,
+    preview: observation.thumbnail_url ?? null,
+    url: observation.url,
+    tabId: value.tabId,
+  });
+}
+
+function select(video: PlayerVideo): void {
+  if (shared?.video.key === video.key) {
+    if (shared.video.tabId !== video.tabId) {
+      shared = { ...shared, video: { ...shared.video, tabId: video.tabId } };
+      save();
+    }
+    return;
+  }
+  cardRequest++;
+  shared = { video, card: 'loading', closed: remainsClosed(shared, video) };
+  void browser.storage.session.remove(PLAYER_LIVE_KEY).catch(console.error);
+  save();
+  subscribe();
+  if (video.videoId !== null) loadCard(video.key, video.videoId);
+  else resolveBrowserId();
+}
+
+function resolveBrowserId(): void {
+  const video = shared?.video;
+  if (!video?.url || video.videoId !== null || lookingUp === video) return;
+  lookingUp = video;
+  void knownWatch(video.url)
+    .then(({ video_id }) =>
+      serial(() => {
+        if (shared?.video !== video || video_id === null) return;
+        shared = { ...shared, video: { ...video, videoId: video_id } };
+        save();
+        loadCard(video.key, video_id);
+        forwardBrowser();
+      }),
+    )
+    .catch((error: unknown) => console.error('Player video lookup', error))
+    .finally(() => {
+      if (lookingUp === video) lookingUp = null;
+    });
+}
+
+function loadCard(key: string, videoId: number): void {
+  const request = ++cardRequest;
+  void videoCard(videoId)
+    .then((card) =>
+      serial(() => {
+        if (shared?.video.key !== key || request !== cardRequest) return;
+        shared = { ...shared, card: { data: card } };
+        save();
+      }),
+    )
+    .catch((error: unknown) =>
+      serial(() => {
+        if (shared?.video.key !== key || request !== cardRequest) return;
+        console.error('Player card', error);
+        shared = { ...shared, card: 'failed' };
+        save();
+      }),
+    );
+}
+
+function live(): boolean {
+  return views.size > 0 && Boolean(shared && !shared.closed);
+}
+
+function subscribe(): void {
+  const mode = live() ? 'live' : 'video';
+  const next = mode === 'live' ? `${mode}:${shared?.video.key}` : mode;
+  if (topicKey === next) return;
+  topicKey = next;
+  subscribeToPlayer({ mode, source: shared?.video.source ?? 'vlc', subscription_id: ++subscriptionId });
+  forwardBrowser();
+}
+
+function forwardBrowser(): void {
+  const observation = browserVideo?.observation;
+  if (!live() || shared?.video.source !== 'browser' || observation?.url !== shared.video.url || !observation) return;
+  sendBrowserPlayback({
+    subscription_id: subscriptionId,
+    video_id: shared.video.videoId,
+    position: observation.position,
+    length: observation.length ?? null,
+    state: observation.state,
+  });
+}
+
+function save(): void {
+  void browser.storage.session.set({ [PLAYER_STATE_KEY]: shared }).catch(console.error);
+}
+
+function storePosition(position: PlayerPosition): void {
+  void browser.storage.session.set({ [PLAYER_LIVE_KEY]: position }).catch(console.error);
+}

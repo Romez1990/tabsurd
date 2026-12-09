@@ -18,7 +18,7 @@ import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { type ReactNode, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, type PointerEvent as ReactPointerEvent, useEffect, useState } from 'react';
 import {
   addMoment,
   formatInterest,
@@ -30,15 +30,13 @@ import {
   type Moment,
   type MomentsWarning,
   makeMainReupload,
+  type Playing,
   playFile,
   removeMoment,
   SympathySlider,
   showFile,
   trashFile,
   type VideoCard,
-  type VideoDetail,
-  videoCard,
-  videoDetail,
   type WatchMap,
 } from '@/entities/watch';
 import { restoreTrashedMoment } from '@/shared/api';
@@ -48,7 +46,6 @@ import { Thumbnail } from '@/shared/ui';
 import { type Load, loaded, type SectionState, sectionState } from '../model/load';
 import { invalidText } from '../model/moments';
 import { clampPanelWidth } from '../model/panel';
-import type { Playing } from '../model/playing';
 import { type PlayerControl, StepButtons } from './controls';
 import { FramePicker, MergeDialog } from './dialogs';
 import { PlayerMap } from './PlayerMap';
@@ -60,15 +57,23 @@ import { PlayerMap } from './PlayerMap';
  */
 export function PlayerPanel({
   playing,
+  cardLoad,
   map,
   preview,
   control,
   width,
+  reload,
+  tabButton,
+  error: controlError,
   onResize,
   onCollapse,
   onClose,
 }: {
   playing: Playing;
+  cardLoad: Load<VideoCard>;
+  reload: (previewChanged?: boolean) => void;
+  tabButton: ReactNode;
+  error: string;
   /** The watch map, kept fresh by the player while the video plays (section 3.1). */
   map: WatchMap | null | undefined;
   preview: string | null | undefined;
@@ -78,31 +83,12 @@ export function PlayerPanel({
   onCollapse: () => void;
   onClose: () => void;
 }) {
-  const [cardLoad, setCardLoad] = useState<Load<VideoCard>>('loading');
-  const [detailLoad, setDetailLoad] = useState<Load<VideoDetail>>('loading');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
   const [warnings, setWarnings] = useState<MomentsWarning[]>([]);
   const [dialog, setDialog] = useState<'frame' | 'merge' | null>(null);
   const { videoId } = playing;
-  // A new video shows the placeholders; a reload after an action keeps what is shown until the answer.
-  const [shownVideoId, setShownVideoId] = useState(videoId);
-  if (shownVideoId !== videoId) {
-    setShownVideoId(videoId);
-    setCardLoad('loading');
-    setDetailLoad('loading');
-  }
-  const reload = useCallback(() => {
-    if (videoId === null) return;
-    void videoCard(videoId)
-      .then((data) => setCardLoad({ data }))
-      .catch((e: unknown) => setCardLoad(failed(e)));
-    void videoDetail(videoId)
-      .then((data) => setDetailLoad({ data }))
-      .catch((e: unknown) => setDetailLoad(failed(e)));
-  }, [videoId]);
-  useEffect(reload, [reload]);
 
   const vlc = playing.source === 'vlc';
   const run = (action: () => Promise<unknown>, done?: string) =>
@@ -114,7 +100,6 @@ export function PlayerPanel({
       .catch((e: unknown) => setError(errorText(e)));
   const seek = (seconds: number) => control.canSeek && control.seek(seconds);
   const card = loaded(cardLoad);
-  const detail = loaded(detailLoad);
   const moments = card?.moments ?? [];
   const fileId = card?.file_id ?? null;
   const length = card?.seconds ?? playing.length;
@@ -126,6 +111,7 @@ export function PlayerPanel({
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap title={card?.title ?? playing.title}>
             {card?.title ?? playing.title}
           </Typography>
+          {tabButton}
           <Tooltip title="Свернуть">
             <IconButton aria-label="Свернуть" onClick={onCollapse}>
               <KeyboardArrowDownIcon />
@@ -142,6 +128,7 @@ export function PlayerPanel({
             {error}
           </Alert>
         )}
+        {controlError && <Alert severity="error">{controlError}</Alert>}
         <Thumbnail url={preview} fluid />
         <PlayerMap
           map={map ?? null}
@@ -213,8 +200,8 @@ export function PlayerPanel({
           )}
         </Section>
 
-        <Section title="Статистика" state={sectionState(cardLoad, detailLoad)}>
-          <Stats card={card} detail={detail} />
+        <Section title="Статистика" state={sectionState(cardLoad)}>
+          <Stats card={card} />
         </Section>
 
         <Section title="Перезаливы" state={sectionState(cardLoad)}>
@@ -266,7 +253,7 @@ export function PlayerPanel({
             key={videoId}
             playing={playing}
             fileId={fileId}
-            sympathy={detail?.video.sympathy ?? null}
+            sympathy={card?.video.sympathy ?? null}
             onLoop={(on) => run(() => loopPlayer(on))}
             onShow={(id) => run(() => showFile(id))}
             onTrash={(id) =>
@@ -301,7 +288,9 @@ export function PlayerPanel({
           )}
         </Section>
       </Stack>
-      {dialog === 'frame' && fileId !== null && <FramePicker fileId={fileId} onClose={() => setDialog(null)} />}
+      {dialog === 'frame' && fileId !== null && (
+        <FramePicker fileId={fileId} onSaved={() => reload(true)} onClose={() => setDialog(null)} />
+      )}
       {dialog === 'merge' && fileId !== null && (
         <MergeDialog
           fileId={fileId}
@@ -432,12 +421,6 @@ function Section({ title, state, children }: { title: string; state: SectionStat
 
 function NoData() {
   return <Typography color="text.secondary">Нет данных</Typography>;
-}
-
-/** The answer failed: the section says so, the error goes to the log. */
-function failed(error: unknown): 'failed' {
-  errorText(error);
-  return 'failed';
 }
 
 /**
@@ -600,12 +583,12 @@ function MomentLine({
 }
 
 /** Interest, views for all time, played, the last view, dates and the numbers of the sites (section 3.3). */
-function Stats({ card, detail }: { card: VideoCard | null; detail: VideoDetail | null }) {
-  const score = detail?.video.score;
+function Stats({ card }: { card: VideoCard | null }) {
+  const score = card?.video.score;
   const lines = [
     score ? `Интерес ${formatInterest(score.interest)}` : null,
     score ? `Просмотров ${score.opens}, проиграно ${formatWatched(score.played_seconds)}` : null,
-    detail ? `Последний просмотр ${new Date(detail.video.last_viewed).toLocaleString('ru')}` : null,
+    card ? `Последний просмотр ${new Date(card.video.last_viewed).toLocaleString('ru')}` : null,
     card?.downloaded_at ? `Скачано ${card.downloaded_at}` : null,
     card?.published_at ? `Опубликовано ${card.published_at}` : null,
     [

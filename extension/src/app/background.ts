@@ -44,6 +44,7 @@ import {
   startServerStatus,
 } from '@/shared/api';
 import { type Browser, browser } from '@/shared/browser';
+import { onPlayerSnapshot, startSharedPlayer } from './background-player';
 
 /** Background script handlers. Registered synchronously on every wake-up, otherwise Chrome does not call them. */
 export function startBackground(): void {
@@ -148,7 +149,8 @@ export function startBackground(): void {
     if (server === 'local' && status === 'online') scheduleSend();
   });
   startVisiblePageStatuses(subscribeToPageStatuses);
-  startServiceEvents(onPageStatusSignal, onVisibleChannelSubscriptionsChanged);
+  startSharedPlayer();
+  startServiceEvents(onPageStatusSignal, onVisibleChannelSubscriptionsChanged, onPlayerSnapshot);
   void resumeBackgroundCheck();
   syncWatch();
   void startTracking();

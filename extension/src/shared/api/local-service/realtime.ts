@@ -9,6 +9,9 @@ import type { components } from './schema';
  */
 
 type S = components['schemas'];
+export type PlayerTopic = S['NowPlayingTopic'];
+export type BrowserPlayback = S['BrowserPlayback'];
+export type NowPlayingMessage = S['NowPlayingMessage'];
 /** Fields with defaults may be left out: the generator marks them required. */
 export type QueueTopic = Partial<S['QueueTopic']>;
 export type ServiceTopics = Partial<Omit<S['Topics'], 'downloads' | 'recompress'>> & {
@@ -28,7 +31,6 @@ export type ServiceMessage =
   | S['PrimeTimeMessage']
   | S['EncodingSpeedMessage']
   | S['NowPlayingMessage']
-  | S['WatchMapMessage']
   | S['PingMessage']
   | S['ErrorMessage'];
 
@@ -46,6 +48,7 @@ export interface RealtimeHandlers {
 export interface ServiceConnection {
   /** Replace the topics; `{}` — the service only pings. */
   subscribe(topics: ServiceTopics): void;
+  sendBrowserPlayback(playback: BrowserPlayback): void;
   close(): void;
   /** Connect at once, not waiting out the current pause: a page opened and asked for a check (section 2.6.1). */
   reopen(): void;
@@ -112,6 +115,9 @@ export function connectToService(
     subscribe(next) {
       topics = next;
       send({ subscribe: topics });
+    },
+    sendBrowserPlayback(playback) {
+      send({ browser_playback: playback });
     },
     close() {
       closed = true;

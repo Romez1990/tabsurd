@@ -1,11 +1,15 @@
 import { downloadAction, sendSiteCookies } from '@/entities/download';
 import { saveAttention } from '@/entities/queue';
 import {
+  type BrowserPlayback,
   connectToService,
   FIRST_RETRY_MS,
+  type NowPlayingMessage,
   onLocalSocket,
+  type PlayerTopic,
   type ServiceConnection,
   type ServiceMessage,
+  type ServiceTopics,
   savePrimeTimeStatus,
   setLocalRecheck,
 } from '@/shared/api';
@@ -24,6 +28,7 @@ export const SUBSCRIPTION_NOTIFICATION_PREFIX = 'subscription:';
 const DOWNLOADED_PREFIX = `${SUBSCRIPTION_NOTIFICATION_PREFIX}downloaded:`;
 
 let connection: ServiceConnection | null = null;
+const topics: ServiceTopics = { attention: true, subscriptions: true, prime_time: true };
 
 /**
  * Open the connection once per wake-up of the background script (queues.md, section 6).
@@ -31,6 +36,7 @@ let connection: ServiceConnection | null = null;
 export function startServiceEvents(
   onPageStatus: (change: Extract<ServiceMessage, { page_status: unknown }>['page_status']) => void,
   onSubscriptionsChanged: () => void,
+  onPlayer: (message: NowPlayingMessage) => void,
 ): void {
   if (connection) return;
   connection = connectToService(
@@ -38,6 +44,7 @@ export function startServiceEvents(
       onMessage: (message) => {
         if ('page_status' in message) onPageStatus(message.page_status);
         else if ('subscriptions' in message) onSubscriptionsChanged();
+        else if ('now_playing' in message) onPlayer(message);
         else void onServiceMessage(message);
       },
       onOnline: (online) => {
@@ -54,17 +61,24 @@ export function startServiceEvents(
     () => FIRST_RETRY_MS,
   );
   setLocalRecheck(() => connection?.reopen());
-  subscribeToPageStatuses([], 0);
+  connection.subscribe({ ...topics });
 }
 
 /** Replace the shown video addresses on the existing background connection (queues.md, section 6). */
 export function subscribeToPageStatuses(urls: string[], subscriptionId: number): void {
-  connection?.subscribe({
-    attention: true,
-    subscriptions: true,
-    prime_time: true,
-    page_status: urls.length ? { urls, subscription_id: subscriptionId } : null,
-  });
+  topics.page_status = urls.length ? { urls, subscription_id: subscriptionId } : null;
+  connection?.subscribe({ ...topics });
+}
+
+/** Change the player's mode on the background connection (player.md, section 3.1). */
+export function subscribeToPlayer(topic: PlayerTopic): void {
+  topics.now_playing = topic;
+  connection?.subscribe({ ...topics });
+}
+
+/** Forward a browser position on the background connection (player.md, section 3.1). */
+export function sendBrowserPlayback(playback: BrowserPlayback): void {
+  connection?.sendBrowserPlayback(playback);
 }
 
 async function onServiceMessage(message: ServiceMessage): Promise<void> {

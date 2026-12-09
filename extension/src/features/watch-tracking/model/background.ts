@@ -3,7 +3,7 @@ import { ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import { OBSERVATION_MESSAGE, SEEK_DONE_MESSAGE, SEEK_TAKE_MESSAGE, SEEK_WAIT_MS } from '@/shared/watch-messages';
-import { BROWSER_PLAYING_KEY, type BrowserPlaying } from './browser-playing';
+import { BROWSER_PLAYING_KEY, type BrowserPlaying, selectBrowserPlayback } from './browser-playing';
 
 /**
  * The background side of watch tracking (docs/extension/technologies.md, section 2.7): the script on sites is
@@ -12,7 +12,7 @@ import { BROWSER_PLAYING_KEY, type BrowserPlaying } from './browser-playing';
  */
 const SCRIPT_ID = 'tabsurd-watch-tracker';
 const SCRIPT_FILE = '/content-scripts/watch-tracker.js';
-/** A run of observations goes in one request: a pause after the last one. */
+/** A batch goes out after this delay, even while observations keep arriving. */
 const SEND_DELAY_MS = 2000;
 const seekKey = (tabId: number) => `watchSeek:${tabId}`;
 
@@ -65,25 +65,54 @@ async function collect(observation: Observation, tabId: number | null): Promise<
   await queueObservation(observation);
   // The player of the extension pages shows the last video played in a tab and goes to that tab
   // (docs/extension/pages/player.md, sections 1 and 2).
-  const playing: BrowserPlaying = { observation, tabId };
-  await browser.storage.session.set({ [BROWSER_PLAYING_KEY]: playing });
   scheduleSend();
+  const values = await browser.storage.session.get(BROWSER_PLAYING_KEY);
+  const previous = currentBrowser ?? (values[BROWSER_PLAYING_KEY] as BrowserPlaying | undefined);
+  const selected = selectBrowserPlayback(previous, observation, tabId, observedStates);
+  if (!selected) return;
+  currentBrowser = selected;
+  await browser.storage.session.set({ [BROWSER_PLAYING_KEY]: currentBrowser });
 }
 
+let onRecorded: (() => void) | undefined;
+
+/** Notify the player after a batch makes new browser videos available (player.md, section 1). */
+export function onBrowserObservationsRecorded(callback: () => void): void {
+  onRecorded = callback;
+}
+
+const observedStates = new Map<string, Observation['state']>();
+let currentBrowser: BrowserPlaying | undefined;
 let sendTimer: ReturnType<typeof setTimeout> | undefined;
+let sending = false;
+let sendAgain = false;
 
 /** Sends the queue soon; also when Tidy Reel answers again (the queue waited for it). */
 export function scheduleSend(): void {
-  clearTimeout(sendTimer);
-  sendTimer = setTimeout(() => void sendNow(), SEND_DELAY_MS);
+  if (sending) {
+    sendAgain = true;
+    return;
+  }
+  if (sendTimer !== undefined) return;
+  sendTimer = setTimeout(() => {
+    sendTimer = undefined;
+    void sendNow();
+  }, SEND_DELAY_MS);
 }
 
 async function sendNow(): Promise<void> {
+  sending = true;
   try {
-    await sendQueuedObservations();
+    if ((await sendQueuedObservations()) > 0) onRecorded?.();
   } catch (error) {
     // The service is down: the observations wait in the queue and go when it is online again.
     if (!(error instanceof ServerUnreachableError)) console.error('sending observations failed', error);
+  } finally {
+    sending = false;
+    if (sendAgain) {
+      sendAgain = false;
+      scheduleSend();
+    }
   }
 }
 

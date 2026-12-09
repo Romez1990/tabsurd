@@ -2,7 +2,7 @@ import SkipNextIcon from '@mui/icons-material/SkipNext';
 import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
-import type { Playing } from '../model/playing';
+import type { Playing } from '@/entities/watch';
 
 /** What the mini player and the panel do with the video: the seek and the steps. */
 export interface PlayerControl {

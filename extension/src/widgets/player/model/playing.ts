@@ -1,116 +1,78 @@
-import { useEffect, useRef, useState } from 'react';
-import { knownWatch, type NowPlaying } from '@/entities/watch';
-import { type BrowserPlaying, useBrowserPlaying } from '@/features/watch-tracking';
-import { useServiceTopic } from '@/shared/api';
-import type { LivePlayback } from './closed';
+import { useEffect, useRef } from 'react';
+import {
+  PLAYER_LIVE_KEY,
+  PLAYER_PORT,
+  PLAYER_STATE_KEY,
+  type PlayerPosition,
+  type SharedPlayer,
+} from '@/entities/watch';
+import { type Browser, browser } from '@/shared/browser';
+import { useVisibleState } from '@/shared/ui';
 
-/**
- * What plays now (docs/extension/pages/player.md, section 1): VLC by the `now_playing` topic, controlled by the
- * player; otherwise the last video played in a tab of the browser, shown only.
- */
-export interface Playing {
-  source: 'vlc' | 'browser';
-  /** The video in the viewing statistics; null while it is not known there yet. */
-  videoId: number | null;
-  /** VLC only: the file of the archive, for «Показать в папке»; null for a file not in it. */
-  fileId: number | null;
-  title: string;
-  preview: string | null;
-  position: number;
-  length: number;
-  /** VLC only: the play queue of the list it was started from; null for a video not from a list. */
-  queue: NowPlaying['queue'];
-  loop: boolean;
-  /** VLC only: whether «Дальше» and «Назад» have somewhere to go (of the list, else of the folder). */
-  hasNext: boolean;
-  hasPrevious: boolean;
-  /** The browser only: the page of the video and its tab. */
-  url: string | null;
-  tabId: number | null;
-}
+/** Read a single background snapshot and signal whether this page needs live updates (player.md, sections 1–3). */
+export function usePlaying(expanded: boolean) {
+  const [shared, setShared] = useVisibleState<SharedPlayer | null>(null);
+  const [position, setPosition] = useVisibleState<PlayerPosition | null>(null);
+  const port = useRef<Browser.runtime.Port | null>(null);
+  const expandedRef = useRef(expanded);
+  useEffect(() => {
+    expandedRef.current = expanded;
+    port.current?.postMessage(expanded && document.visibilityState === 'visible' ? 'visible' : 'hidden');
+  }, [expanded]);
 
-/**
- * VLC with a video (playing, or stopped on its last one) and a tab of the browser: the one that started later is
- * `preferred` while both play; a stopped VLC never covers a tab. Nothing known — null.
- */
-export function playingOf(
-  vlc: NowPlaying | null,
-  browserTab: BrowserPlaying | null,
-  tabVideoId: number | null,
-  preferred: Playing['source'] = 'vlc',
-): Playing | null {
-  const isVlcLive = vlc?.state !== 'stopped';
-  if (vlc?.video && (!browserTab || (isVlcLive && preferred === 'vlc')))
-    return {
-      source: 'vlc',
-      videoId: vlc.video.id,
-      fileId: vlc.video.file_id,
-      title: vlc.video.title,
-      preview: vlc.video.preview,
-      position: vlc.position,
-      length: vlc.length,
-      queue: vlc.queue,
-      loop: vlc.loop,
-      hasNext: vlc.has_next,
-      hasPrevious: vlc.has_previous,
-      url: null,
-      tabId: null,
+  useEffect(() => {
+    let active = true;
+    const seen = new Set<string>();
+    const read = (key: string, value: unknown) => {
+      if (key === PLAYER_STATE_KEY) setShared((value as SharedPlayer | undefined) ?? null);
+      if (key === PLAYER_LIVE_KEY) setPosition((value as PlayerPosition | undefined) ?? null);
     };
-  if (!browserTab) return null;
-  const tab = browserTab.observation;
-  return {
-    source: 'browser',
-    videoId: tabVideoId,
-    fileId: null,
-    title: tab.title || tab.url,
-    preview: tab.thumbnail_url ?? null,
-    position: tab.position,
-    length: tab.length ?? 0,
-    queue: null,
-    loop: false,
-    hasNext: false,
-    hasPrevious: false,
-    url: tab.url,
-    tabId: browserTab.tabId,
-  };
-}
+    const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area !== 'session') return;
+      for (const key of [PLAYER_STATE_KEY, PLAYER_LIVE_KEY]) {
+        if (key in changes) {
+          seen.add(key);
+          read(key, changes[key]?.newValue);
+        }
+      }
+    };
+    browser.storage.onChanged.addListener(listener);
+    void browser.storage.session
+      .get([PLAYER_STATE_KEY, PLAYER_LIVE_KEY])
+      .then((values) => {
+        if (!active) return;
+        for (const key of [PLAYER_STATE_KEY, PLAYER_LIVE_KEY]) if (!seen.has(key)) read(key, values[key]);
+      })
+      .catch(console.error);
 
-/** What plays right now in VLC and in a tab, for the closed player: a paused or stopped source plays nothing. */
-export function livePlaybackOf(vlc: NowPlaying | null, browserTab: BrowserPlaying | null): LivePlayback {
-  return {
-    vlc: vlc?.video && vlc.state === 'playing' ? `${vlc.video.id}:${vlc.video.title}` : null,
-    browser: browserTab?.observation.state === 'playing' ? browserTab.observation.url : null,
-  };
-}
+    const sync = () =>
+      port.current?.postMessage(expandedRef.current && document.visibilityState === 'visible' ? 'visible' : 'hidden');
+    const connect = () => {
+      if (!active) return;
+      const current = browser.runtime.connect({ name: PLAYER_PORT });
+      port.current = current;
+      current.onDisconnect.addListener(() => {
+        if (port.current !== current) return;
+        port.current = null;
+        if (active) window.setTimeout(connect, 1000);
+      });
+      sync();
+    };
+    connect();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      active = false;
+      browser.storage.onChanged.removeListener(listener);
+      document.removeEventListener('visibilitychange', sync);
+      port.current?.disconnect();
+      port.current = null;
+    };
+  }, [setShared, setPosition]);
 
-/**
- * The live state of the player for every extension page and what plays right now. It does not clear by itself: when
- * nothing is reported any more (VLC stopped and not answering, a tab gone) the last shown stays until a new video
- * starts.
- */
-export function usePlaying(): { playing: Playing | null; live: LivePlayback } {
-  const { snapshot } = useServiceTopic('now_playing', true);
-  const browserTab = useBrowserPlaying();
-  const [tabVideo, setTabVideo] = useState<{ url: string; id: number | null } | null>(null);
-  const [preferred, setPreferred] = useState<Playing['source']>('vlc');
-  const lastShown = useRef<Playing | null>(null);
-  const url = browserTab?.observation.url ?? null;
-  useEffect(() => {
-    if (!url) return;
-    // The page becomes a video of the statistics with its first observation; it is asked once per address.
-    void knownWatch(url)
-      .then((known) => setTabVideo({ url, id: known.video_id }))
-      .catch(() => setTabVideo({ url, id: null }));
-  }, [url]);
-  const vlcVideo =
-    snapshot?.video && snapshot.state !== 'stopped' ? `${snapshot.video.id}:${snapshot.video.title}` : null;
-  useEffect(() => {
-    if (vlcVideo) setPreferred('vlc');
-  }, [vlcVideo]);
-  useEffect(() => {
-    if (url) setPreferred('browser');
-  }, [url]);
-  const current = playingOf(snapshot, browserTab, tabVideo?.url === url ? (tabVideo?.id ?? null) : null, preferred);
-  if (current) lastShown.current = current;
-  return { playing: current ?? lastShown.current, live: livePlaybackOf(snapshot, browserTab) };
+  return {
+    shared,
+    position,
+    send: (message: { close: string } | { refresh: number; previewChanged?: boolean }) =>
+      port.current?.postMessage(message),
+  };
 }

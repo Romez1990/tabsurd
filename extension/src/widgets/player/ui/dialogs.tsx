@@ -39,7 +39,15 @@ import { CheckRow, useCheckList } from '@/shared/ui';
  * file has other versions, it first lists them with «Применить и к ним» ticks, all on (tidy-reel/docs/recompress.md,
  * section 2.13.1).
  */
-export function FramePicker({ fileId, onClose }: { fileId: number; onClose: () => void }) {
+export function FramePicker({
+  fileId,
+  onClose,
+  onSaved,
+}: {
+  fileId: number;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const [info, setInfo] = useState<{
     fps: number;
     count: number;
@@ -79,7 +87,10 @@ export function FramePicker({ fileId, onClose }: { fileId: number; onClose: () =
   }, [fileId, index, info]);
   const run = (action: () => Promise<void>) =>
     void action()
-      .then(onClose)
+      .then(() => {
+        onSaved();
+        onClose();
+      })
       .catch((e: unknown) => setError(errorText(e)));
   const last = Math.max(0, (info?.count ?? 1) - 1);
   const save = () => {

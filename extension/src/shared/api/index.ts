@@ -23,9 +23,12 @@ export {
 } from './local-service/queue-actions';
 export type { QueueWindow } from './local-service/queue-window';
 export {
+  type BrowserPlayback,
   connectToService,
   FIRST_RETRY_MS,
+  type NowPlayingMessage,
   nextRetryDelay,
+  type PlayerTopic,
   type QueueTopic,
   type RealtimeHandlers,
   type ServiceConnection,
