@@ -1701,28 +1701,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/watch/prime-time/written": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Prime Time Written
-         * @description Prime Time wrote a session of a long video: its watch map goes to the player (section 7.8).
-         *
-         *     Prime Time is another process, so its writes reach the bus of the service only this way; only with the local key.
-         */
-        post: operations["prime_time_written"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/watch/player/seek": {
         parameters: {
             query?: never;
@@ -3324,14 +3302,6 @@ export interface components {
              */
             state: "watching" | "idle" | "vlc_unreachable";
         };
-        /** PrimeTimeWritten */
-        PrimeTimeWritten: {
-            /**
-             * Video Id
-             * @description The video of the session of a long video Prime Time wrote
-             */
-            video_id: number;
-        };
         /**
          * Priority
          * @description The priority classes of Windows; no REALTIME: it starves even the input (section 6.6).
@@ -4312,6 +4282,7 @@ export interface components {
              * @description The user chose a frame: the panel shows «Превью с сайта»
              */
             thumbnail_frame: boolean;
+            video: components["schemas"]["VideoReportModel"];
         };
         /** VideoDetailModel */
         VideoDetailModel: {
@@ -4555,6 +4526,43 @@ export interface components {
              * @description The key; the first message, else the service closes the socket
              */
             auth: string;
+        };
+        /** BrowserPlayback */
+        BrowserPlayback: {
+            /** Subscription Id */
+            subscription_id: number;
+            /** Video Id */
+            video_id: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "playing" | "paused" | "stopped";
+            /** Position */
+            position: number;
+            /** Length */
+            length: number | null;
+        };
+        /** BrowserPlaybackMessage */
+        BrowserPlaybackMessage: {
+            browser_playback: components["schemas"]["BrowserPlayback"];
+        };
+        /** BrowserPlaybackSnapshot */
+        BrowserPlaybackSnapshot: {
+            /** Subscription Id */
+            subscription_id: number;
+            /** Video Id */
+            video_id: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "playing" | "paused" | "stopped";
+            /** Position */
+            position: number;
+            /** Length */
+            length: number | null;
+            map: components["schemas"]["WatchMapModel"] | null;
         };
         /** CaseModel */
         CaseModel: {
@@ -4853,9 +4861,18 @@ export interface components {
              */
             need_cookies: string;
         };
+        /** NowPlayingHeader */
+        NowPlayingHeader: {
+            video: components["schemas"]["NowPlayingVideo"];
+        };
         /** NowPlayingMessage */
         NowPlayingMessage: {
-            now_playing: components["schemas"]["NowPlayingSnapshot"] | null;
+            /** Now Playing */
+            now_playing: components["schemas"]["NowPlayingHeader"] | components["schemas"]["NowPlayingSnapshot"] | null;
+            /** Subscription Id */
+            subscription_id: number;
+            browser: components["schemas"]["BrowserPlaybackSnapshot"] | null;
+            map: components["schemas"]["WatchMapModel"] | null;
         };
         /**
          * NowPlayingQueue
@@ -4902,8 +4919,29 @@ export interface components {
             /** @description None when the video was not opened from a list */
             queue: components["schemas"]["NowPlayingQueue"] | null;
         };
+        /** NowPlayingTopic */
+        NowPlayingTopic: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "video" | "live";
+            /**
+             * Source
+             * @default vlc
+             * @enum {string}
+             */
+            source: "vlc" | "browser";
+            /**
+             * Subscription Id
+             * @default 0
+             */
+            subscription_id: number;
+        };
         /** NowPlayingVideo */
         NowPlayingVideo: {
+            /** Key */
+            key: string;
             /**
              * Id
              * @description The video of the viewing statistics, if the file belongs to one
@@ -5350,11 +5388,8 @@ export interface components {
              * @default false
              */
             trash: boolean;
-            /**
-             * Now Playing
-             * @default false
-             */
-            now_playing: boolean;
+            /** @default null */
+            now_playing: components["schemas"]["NowPlayingTopic"] | null;
             /**
              * Prime Time
              * @default false
@@ -5365,8 +5400,6 @@ export interface components {
              * @default false
              */
             encoding_speed: boolean;
-            /** @default null */
-            watch_map: components["schemas"]["WatchMapTopic"] | null;
             /** @default null */
             page_status: components["schemas"]["PageStatusTopic"] | null;
         };
@@ -5447,28 +5480,6 @@ export interface components {
             channel_url: string;
             /** Deleted At */
             deleted_at: string;
-        };
-        /** WatchMapMessage */
-        WatchMapMessage: {
-            watch_map: components["schemas"]["WatchMapSnapshot"];
-        };
-        /** WatchMapSnapshot */
-        WatchMapSnapshot: {
-            /**
-             * Video Id
-             * @description The video of the subscription; a map of another one is dropped
-             */
-            video_id: number;
-            /** @description None - no map: a short video or not watched yet */
-            map: components["schemas"]["WatchMapModel"] | null;
-        };
-        /** WatchMapTopic */
-        WatchMapTopic: {
-            /**
-             * Video Id
-             * @description The video whose watch map is wanted: the one playing
-             */
-            video_id: number;
         };
     };
     responses: never;
@@ -10464,44 +10475,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PrimeTimePulse"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong local key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    prime_time_written: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PrimeTimeWritten"];
             };
         };
         responses: {

@@ -3657,35 +3657,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/watch/prime-time/written:
-    post:
-      tags:
-      - watch
-      summary: Prime Time Written
-      description: 'Prime Time wrote a session of a long video: its watch map goes to the player (section
-        7.8).
-
-
-        Prime Time is another process, so its writes reach the bus of the service only this way; only
-        with the local key.'
-      operationId: prime_time_written
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PrimeTimeWritten'
-        required: true
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong local key
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /api/watch/player/seek:
     post:
       tags:
@@ -6543,16 +6514,6 @@ components:
       required:
       - state
       title: PrimeTimePulse
-    PrimeTimeWritten:
-      properties:
-        video_id:
-          type: integer
-          title: Video Id
-          description: The video of the session of a long video Prime Time wrote
-      type: object
-      required:
-      - video_id
-      title: PrimeTimeWritten
     Priority:
       type: string
       enum:
@@ -8016,6 +7977,8 @@ components:
           type: boolean
           title: Thumbnail Frame
           description: 'The user chose a frame: the panel shows «Превью с сайта»'
+        video:
+          $ref: '#/components/schemas/VideoReportModel'
       type: object
       required:
       - title
@@ -8031,6 +7994,7 @@ components:
       - songs
       - similar
       - thumbnail_frame
+      - video
       title: VideoCardModel
       description: Everything for the expanded player at once (local_service.md, section 7.8).
     VideoDetailModel:
@@ -8467,6 +8431,89 @@ components:
       required:
       - auth
       title: AuthMessage
+      type: object
+    BrowserPlayback:
+      properties:
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        video_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Video Id
+        state:
+          enum:
+          - playing
+          - paused
+          - stopped
+          title: State
+          type: string
+        position:
+          minimum: 0
+          title: Position
+          type: number
+        length:
+          anyOf:
+          - minimum: 0
+            type: number
+          - type: 'null'
+          title: Length
+      required:
+      - subscription_id
+      - video_id
+      - state
+      - position
+      - length
+      title: BrowserPlayback
+      type: object
+    BrowserPlaybackMessage:
+      properties:
+        browser_playback:
+          $ref: '#/components/schemas/BrowserPlayback'
+      required:
+      - browser_playback
+      title: BrowserPlaybackMessage
+      type: object
+    BrowserPlaybackSnapshot:
+      properties:
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        video_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Video Id
+        state:
+          enum:
+          - playing
+          - paused
+          - stopped
+          title: State
+          type: string
+        position:
+          minimum: 0
+          title: Position
+          type: number
+        length:
+          anyOf:
+          - minimum: 0
+            type: number
+          - type: 'null'
+          title: Length
+        map:
+          anyOf:
+          - $ref: '#/components/schemas/WatchMapModel'
+          - type: 'null'
+      required:
+      - subscription_id
+      - video_id
+      - state
+      - position
+      - length
+      - map
+      title: BrowserPlaybackSnapshot
       type: object
     CaseModel:
       properties:
@@ -8928,14 +8975,38 @@ components:
       - need_cookies
       title: NeedCookiesMessage
       type: object
+    NowPlayingHeader:
+      properties:
+        video:
+          $ref: '#/components/schemas/NowPlayingVideo'
+      required:
+      - video
+      title: NowPlayingHeader
+      type: object
     NowPlayingMessage:
       properties:
         now_playing:
           anyOf:
+          - $ref: '#/components/schemas/NowPlayingHeader'
           - $ref: '#/components/schemas/NowPlayingSnapshot'
+          - type: 'null'
+          title: Now Playing
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        browser:
+          anyOf:
+          - $ref: '#/components/schemas/BrowserPlaybackSnapshot'
+          - type: 'null'
+        map:
+          anyOf:
+          - $ref: '#/components/schemas/WatchMapModel'
           - type: 'null'
       required:
       - now_playing
+      - subscription_id
+      - browser
+      - map
       title: NowPlayingMessage
       type: object
     NowPlayingQueue:
@@ -9002,8 +9073,34 @@ components:
       - queue
       title: NowPlayingSnapshot
       type: object
+    NowPlayingTopic:
+      properties:
+        mode:
+          enum:
+          - video
+          - live
+          title: Mode
+          type: string
+        source:
+          default: vlc
+          enum:
+          - vlc
+          - browser
+          title: Source
+          type: string
+        subscription_id:
+          default: 0
+          title: Subscription Id
+          type: integer
+      required:
+      - mode
+      title: NowPlayingTopic
+      type: object
     NowPlayingVideo:
       properties:
+        key:
+          title: Key
+          type: string
         id:
           anyOf:
           - type: integer
@@ -9032,6 +9129,7 @@ components:
           description: The signed thumbnail address, without the host; None if unknown
           title: Preview
       required:
+      - key
       - id
       - content_id
       - file_id
@@ -9670,9 +9768,10 @@ components:
           title: Trash
           type: boolean
         now_playing:
-          default: false
-          title: Now Playing
-          type: boolean
+          anyOf:
+          - $ref: '#/components/schemas/NowPlayingTopic'
+          - type: 'null'
+          default: null
         prime_time:
           default: false
           title: Prime Time
@@ -9681,11 +9780,6 @@ components:
           default: false
           title: Encoding Speed
           type: boolean
-        watch_map:
-          anyOf:
-          - $ref: '#/components/schemas/WatchMapTopic'
-          - type: 'null'
-          default: null
         page_status:
           anyOf:
           - $ref: '#/components/schemas/PageStatusTopic'
@@ -9827,40 +9921,6 @@ components:
       - channel_url
       - deleted_at
       title: TrashedSubscriptionModel
-      type: object
-    WatchMapMessage:
-      properties:
-        watch_map:
-          $ref: '#/components/schemas/WatchMapSnapshot'
-      required:
-      - watch_map
-      title: WatchMapMessage
-      type: object
-    WatchMapSnapshot:
-      properties:
-        video_id:
-          description: The video of the subscription; a map of another one is dropped
-          title: Video Id
-          type: integer
-        map:
-          anyOf:
-          - $ref: '#/components/schemas/WatchMapModel'
-          - type: 'null'
-          description: 'None - no map: a short video or not watched yet'
-      required:
-      - video_id
-      - map
-      title: WatchMapSnapshot
-      type: object
-    WatchMapTopic:
-      properties:
-        video_id:
-          description: 'The video whose watch map is wanted: the one playing'
-          title: Video Id
-          type: integer
-      required:
-      - video_id
-      title: WatchMapTopic
       type: object
   securitySchemes:
     HTTPBearer:
