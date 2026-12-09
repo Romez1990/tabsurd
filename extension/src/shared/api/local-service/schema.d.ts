@@ -1712,7 +1712,7 @@ export interface paths {
         put?: never;
         /**
          * Player Seek
-         * @description Move VLC to the second of the video (the watch map, the best moments).
+         * @description Seek the current VLC video, bring its window forward and resume playback if paused.
          */
         post: operations["player_seek"];
         delete?: never;
@@ -5952,7 +5952,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description VLC is not found */
+            /** @description VLC is unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

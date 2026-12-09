@@ -271,7 +271,7 @@ paths:
         '404':
           description: The file was not found
         '503':
-          description: VLC is not found
+          description: VLC is unavailable
         '422':
           description: Validation Error
           content:
@@ -3662,7 +3662,7 @@ paths:
       tags:
       - watch
       summary: Player Seek
-      description: Move VLC to the second of the video (the watch map, the best moments).
+      description: Seek the current VLC video, bring its window forward and resume playback if paused.
       operationId: player_seek
       requestBody:
         content:
