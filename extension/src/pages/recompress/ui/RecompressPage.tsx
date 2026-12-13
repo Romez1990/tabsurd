@@ -71,14 +71,8 @@ import {
 } from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
-import {
-  DragHandle,
-  type DragHandleProps,
-  ServiceDown,
-  SortableItem,
-  SortableList,
-  useBrowserTabTitle,
-} from '@/shared/ui';
+import { DragHandle, type DragHandleProps, SortableItem, SortableList } from '@/shared/sortable';
+import { ServiceDown, useBrowserTabTitle } from '@/shared/ui';
 
 import { fileName, fileView, JOB_STATES } from '../model/file-view';
 

@@ -56,14 +56,12 @@ import {
   mostCommonHostUrl,
   SEARCH_FIELD_ATTRIBUTE,
 } from '@/shared/lib';
+import { DragHandle, SortableItem, SortableList } from '@/shared/sortable';
 import {
-  DragHandle,
   Favicon,
   groupColor,
   LIST_ITEM_ATTRIBUTE,
   SELECTED_ROW_SX,
-  SortableItem,
-  SortableList,
   selectionHotkeys,
   useBrowserTabTitle,
   usePageHotkeys,

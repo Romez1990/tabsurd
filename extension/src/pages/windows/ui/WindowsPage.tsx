@@ -17,16 +17,8 @@ import { SaveCloseButton } from '@/features/save-close';
 import { browser } from '@/shared/browser';
 import { type Settings, updateSettings, useSettings } from '@/shared/config';
 import { errorText } from '@/shared/lib';
-import {
-  DragHandle,
-  type DragHandleProps,
-  groupColor,
-  KeepLockButton,
-  SortableItem,
-  SortableList,
-  type SortableMove,
-  useSavingGuard,
-} from '@/shared/ui';
+import { DragHandle, type DragHandleProps, SortableItem, SortableList, type SortableMove } from '@/shared/sortable';
+import { groupColor, KeepLockButton, useSavingGuard } from '@/shared/ui';
 
 /**
  * "Windows" (docs/extension/pages/windows.md, section 1): window names, order by dragging (windows are recreated

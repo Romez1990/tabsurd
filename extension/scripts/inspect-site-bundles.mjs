@@ -32,7 +32,8 @@ try {
             for (const [file, output] of Object.entries(bundle)) {
               if (output.type !== 'chunk') continue;
               sources.set(file, {
-                modules: Object.keys(output.modules),
+                // Rolldown also lists modules whose entire contents were removed during tree shaking.
+                modules: Object.keys(output.modules).filter((id) => output.modules[id].renderedLength > 0),
                 imports: output.imports,
                 dynamic: output.dynamicImports,
               });
@@ -44,7 +45,25 @@ try {
   });
   if (mode === 'production') {
     const folder = join(outDir, 'extension');
-    const popup = graph(await htmlScripts(folder, 'popup.html'));
+    const entries = await htmlScripts(folder, 'popup.html');
+    const popup = graph(entries);
+    const html = await readFile(join(folder, 'popup.html'), 'utf8');
+    const forbidden = [
+      '/node_modules/@dnd-kit/',
+      '/src/entities/watch/',
+      '/src/entities/queue/ui/QueueItem.tsx',
+      '/src/entities/queue/ui/QueueMoveMenu.tsx',
+      '/src/features/recompress-presets/ui/RecompressPresets.tsx',
+    ];
+    const modules = [...popup.files].flatMap((file) => sources.get(file).modules.map((id) => id.replaceAll('\\', '/')));
+    const unexpected = forbidden.filter((part) => modules.some((id) => id.includes(part)));
+    if (
+      entries.length !== 1 ||
+      popup.files.size !== 1 ||
+      /<link\b[^>]*(?:modulepreload|as="script")/i.test(html) ||
+      unexpected.length
+    )
+      throw new Error(`Popup loads ${popup.files.size} scripts. Unexpected modules: ${unexpected.join(', ')}`);
     const app = graph(await htmlScripts(folder, 'app.html'));
     if (popup.dynamic.size || popup.player || popup.router || [...popup.pages].join() !== 'popup')
       throw new Error(`Unexpected popup dependencies: ${[...popup.pages].join()}`);

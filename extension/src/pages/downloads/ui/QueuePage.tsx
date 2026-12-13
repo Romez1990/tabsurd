@@ -54,11 +54,9 @@ import {
 import { restoreTrashedGroup, setQueueGroupPriority, trashQueueJob, useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
 import { errorText, type Hotkey } from '@/shared/lib';
+import { DragHandle, SortableItem, SortableList } from '@/shared/sortable';
 import {
-  DragHandle,
   ServiceDown,
-  SortableItem,
-  SortableList,
   selectionHotkeys,
   useBrowserTabTitle,
   usePageHotkeys,

@@ -15,6 +15,17 @@ mkdirSync(CHROME_PROFILE, { recursive: true });
 export default defineConfig({
   srcDir: 'src',
   hooks: {
+    // A separate HTML build lets Vite tree-shake the popup independently of the app routes.
+    'entrypoints:grouped': ({ config }, groups) => {
+      if (config.mode !== 'production') return;
+      for (const group of groups) {
+        if (!Array.isArray(group) || group.length < 2) continue;
+        const index = group.findIndex((entry) => entry.type === 'popup');
+        if (index < 0) continue;
+        groups.push(group.splice(index, 1));
+        break;
+      }
+    },
     // Prepare also needs the icons for typed notification URLs.
     ready: ({ config }) => generateIcons(config.root, config.publicDir),
   },
