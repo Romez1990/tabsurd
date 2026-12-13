@@ -653,6 +653,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/downloads/popup-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Popup Defaults
+         * @description Read the top job at popup time, even when site metadata was cached.
+         */
+        post: operations["popup_defaults"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/models": {
         parameters: {
             query?: never;
@@ -2365,6 +2385,9 @@ export interface components {
         };
         /** EnqueueRequest */
         EnqueueRequest: {
+            /** Append To */
+            append_to?: number | null;
+            lookup?: components["schemas"]["PopupLookup"] | null;
             /** Url */
             url: string;
             /**
@@ -3216,6 +3239,32 @@ export interface components {
          * @enum {string}
          */
         PlayerState: "playing" | "paused" | "stopped";
+        /** PopupDefaults */
+        PopupDefaults: {
+            /** Job Id */
+            job_id: number;
+            /** Folder */
+            folder: string;
+            /** Preset Id */
+            preset_id: number | null;
+            preset_edits: components["schemas"]["PresetFields"] | null;
+            /** Priority */
+            priority: number;
+            /** Paused */
+            paused: boolean;
+            /** Music Only */
+            music_only: boolean;
+            /** Keep No Music */
+            keep_no_music: boolean;
+            /** Keep Original */
+            keep_original: boolean;
+        };
+        /** PopupLookup */
+        PopupLookup: {
+            /** Models */
+            models: string[];
+            video: components["schemas"]["VideoInfoModel"];
+        };
         /**
          * PresetFields
          * @description The fields a preset sets (section 3): a field it does not set is absent.
@@ -7557,6 +7606,53 @@ export interface operations {
             };
             /** @description No such message with an archive video, or the video is gone */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    popup_defaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PopupLookup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupDefaults"] | null;
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1297,6 +1297,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/downloads/popup-defaults:
+    post:
+      tags:
+      - downloads
+      summary: Popup Defaults
+      description: Read the top job at popup time, even when site metadata was cached.
+      operationId: popup_defaults
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PopupLookup'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/PopupDefaults'
+                - type: 'null'
+                title: Response Popup Defaults
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/library/models:
     post:
       tags:
@@ -5187,6 +5222,15 @@ components:
       title: DuplicateRequest
     EnqueueRequest:
       properties:
+        append_to:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Append To
+        lookup:
+          anyOf:
+          - $ref: '#/components/schemas/PopupLookup'
+          - type: 'null'
         url:
           type: string
           maxLength: 2000
@@ -6426,6 +6470,64 @@ components:
       - paused
       - stopped
       title: PlayerState
+    PopupDefaults:
+      properties:
+        job_id:
+          type: integer
+          title: Job Id
+        folder:
+          type: string
+          title: Folder
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
+        priority:
+          type: integer
+          title: Priority
+        paused:
+          type: boolean
+          title: Paused
+        music_only:
+          type: boolean
+          title: Music Only
+        keep_no_music:
+          type: boolean
+          title: Keep No Music
+        keep_original:
+          type: boolean
+          title: Keep Original
+      type: object
+      required:
+      - job_id
+      - folder
+      - preset_id
+      - preset_edits
+      - priority
+      - paused
+      - music_only
+      - keep_no_music
+      - keep_original
+      title: PopupDefaults
+    PopupLookup:
+      properties:
+        models:
+          items:
+            type: string
+          type: array
+          title: Models
+        video:
+          $ref: '#/components/schemas/VideoInfoModel'
+      type: object
+      required:
+      - models
+      - video
+      title: PopupLookup
     PresetFields:
       properties:
         enabled:
