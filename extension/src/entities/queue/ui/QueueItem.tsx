@@ -395,6 +395,6 @@ function usePercent(item: QueueItemView) {
     prev.current = { state, time: now, value };
   }, [progress, state]);
   return progress != null && ['running', 'compressing', 'downloading'].includes(state)
-    ? ' ' + progressText(progress, speed)
+    ? ` ${progressText(progress, speed)}`
     : '';
 }

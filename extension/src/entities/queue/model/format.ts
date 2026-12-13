@@ -18,14 +18,14 @@ export function remainingText(remaining: Remaining, unit: keyof typeof UNITS): s
   const items = plural(count, UNITS[unit]);
   if (remaining.counting) return count ? `осталось ${count} ${items} · подсчитывается…` : 'подсчитывается…';
   if (remaining.frees != null) {
-    const time = count && remaining.seconds ? ' · ' + formatDuration(remaining.seconds) : '';
+    const time = count && remaining.seconds ? ` · ${formatDuration(remaining.seconds)}` : '';
     const space =
       remaining.frees > 0
-        ? ' · ≈ освободится ' + formatSize(remaining.frees)
+        ? ` · ≈ освободится ${formatSize(remaining.frees)}`
         : remaining.frees < 0
-          ? ' · ≈ потребуется ' + formatSize(-remaining.frees)
+          ? ` · ≈ потребуется ${formatSize(-remaining.frees)}`
           : '';
-    return 'осталось ' + count + ' ' + items + time + space;
+    return `осталось ${count} ${items}${time}${space}`;
   }
   if (!count) return 'ничего не осталось';
   if (remaining.seconds == null) return `осталось ${count} ${items}`;
@@ -73,5 +73,5 @@ export function formatSize(bytes: number): string {
 export function progressText(share: number, speed: number) {
   const digits = speed >= 1 ? 0 : speed >= 0.1 ? 1 : 2;
   const value = share >= 1 ? 100 : Math.min(share * 100, 100 - 10 ** -digits);
-  return '(' + value.toFixed(digits).replace('.', ',') + '%)';
+  return `(${value.toFixed(digits).replace('.', ',')}%)`;
 }

@@ -163,8 +163,8 @@ export function CreateFooter({
 }) {
   return (
     <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-      {children}
       <GroupPauseBox paused={paused} onPaused={onPaused} />
+      {children}
     </Stack>
   );
 }

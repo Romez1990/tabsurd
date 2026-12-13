@@ -390,8 +390,8 @@ export type ChannelsMatch = S['MatchModel'];
 export type MatchCandidate = S['CandidateModel'];
 
 /** The files checked in the tree, with their reuploads and quality. */
-export async function redownloadFiles(paths: string[]): Promise<RedownloadFile[]> {
-  return unwrap(await (await client()).POST('/api/redownload/files', { body: { paths } })).files;
+export async function redownloadFiles(paths: string[]) {
+  return unwrap(await (await client()).POST('/api/redownload/files', { body: { paths } }));
 }
 
 /** The channels of the models of the files: the .url links in the model folders. */

@@ -7,6 +7,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
+
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
@@ -19,11 +20,10 @@ import {
   matchOnChannels,
   pickFolder,
   qualityText,
-  redownloadChannels,
   redownloadFiles,
   startRedownload,
 } from '@/entities/download';
-import { DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
+import { CreateQueueGroup, DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
 import { FolderTree, queueFileReason, type ReasonOf, useFolderTree } from '@/features/folder-tree';
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
@@ -51,7 +51,7 @@ const redownloadable: ReasonOf = (file) => {
  * «Перескачать папку…» (docs/extension/pages/downloads.md, section 3): the checked videos of a folder are downloaded
  * again and replace the old files. `onDone` — the group is in the queue, the form folds.
  */
-export function RedownloadForm({ onDone }: { onDone: () => void }) {
+export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
   const [folder, setFolder] = useState('');
   const files = useFolderTree(folder, redownloadable);
   const [rows, setRows] = useState<RedownloadRow[] | null>(null);
@@ -65,14 +65,32 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
   const [paused, setPaused] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  // Another folder or other checks: the list is made again by «Дальше».
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the values are triggers, the effect does not read them.
+  const [fetching, setFetching] = useState(false);
   useEffect(() => {
     setRows(null);
     setChannels([]);
     setChannelErrors(new Map());
-  }, [folder, files.checked]);
-
+    setError('');
+    setFetching(!!files.available.length);
+    if (!files.available.length) return;
+    let current = true;
+    redownloadFiles([...files.available])
+      .then(({ files: found, channels: models }) => {
+        if (!current) return;
+        setRows(initialRows(found));
+        setChannels(models);
+        setOnChannels(new Set(models.map((channel) => channel.url)));
+      })
+      .catch((e: unknown) => {
+        if (current) setError(errorText(e));
+      })
+      .finally(() => {
+        if (current) setFetching(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [files.available]);
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError('');
@@ -84,31 +102,27 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
       setBusy(false);
     }
   };
-  const items = rows ? readyItems(rows) : null;
-  const lookFor = rows ? withoutLink(rows) : [];
-
+  const selected = rows?.filter((row) => files.checked.has(row.file.path)) ?? [];
+  const items = readyItems(selected);
+  const lookFor = withoutLink(selected);
+  const choose = () =>
+    void run(async () => {
+      const picked = await pickFolder('Папка для перескачивания', folder || undefined);
+      if (picked) setFolder(picked);
+    });
   return (
-    <Paper variant="outlined" sx={{ p: 1.5 }}>
+    <CreateQueueGroup open={open} onOpen={onOpen} empty={!folder} title="Перескачать" choose={choose}>
       <Stack spacing={1.5}>
-        <Typography variant="subtitle1">Перескачивание</Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Typography noWrap sx={{ flex: 1 }} color={folder ? 'text.primary' : 'text.secondary'}>
             {folder ? displayPath(folder) : 'Папка не выбрана'}
           </Typography>
-          <Button
-            size="small"
-            onClick={() =>
-              void run(async () => {
-                const picked = await pickFolder('Папка для перескачивания', folder || undefined);
-                if (picked) setFolder(picked);
-              })
-            }
-          >
+          <Button size="small" onClick={choose}>
             Выбрать папку…
           </Button>
         </Stack>
         {(files.error || error) && <Alert severity="error">{files.error || error}</Alert>}
-        {(files.loading || busy) && <LinearProgress />}
+        {(files.loading || fetching || busy) && <LinearProgress />}
         {files.tree &&
           (files.tree.files.length + files.tree.folders.length === 0 ? (
             <Typography color="text.secondary">В папке нет видео</Typography>
@@ -120,32 +134,15 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
               reasonOf={redownloadable}
             />
           ))}
-        {files.tree && !rows && (
-          <Box>
-            <Button
-              variant="outlined"
-              disabled={files.checked.size === 0 || busy}
-              onClick={() =>
-                void run(async () => {
-                  const paths = [...files.checked];
-                  const [found, models] = await Promise.all([redownloadFiles(paths), redownloadChannels(paths)]);
-                  setRows(initialRows(found));
-                  setChannels(models);
-                  setOnChannels(new Set(models.map((channel) => channel.url)));
-                })
-              }
-            >
-              Дальше
-            </Button>
-          </Box>
-        )}
         {rows && (
           <>
-            {rows.map((row, index) => (
+            {selected.map((row) => (
               <FileRow
                 key={row.file.path}
                 row={row}
-                onChange={(changed) => setRows(rows.map((r, at) => (at === index ? { ...r, ...changed } : r)))}
+                onChange={(changed) =>
+                  setRows(rows.map((r) => (r.file.path === row.file.path ? { ...r, ...changed } : r)))
+                }
                 onPreview={() => {
                   if (!needsLinkPreview(row)) return;
                   const url = row.url.trim();
@@ -205,17 +202,17 @@ export function RedownloadForm({ onDone }: { onDone: () => void }) {
                     if (!items) return;
                     await startRedownload(items, preset, { keepOriginal, thumbnailOnly, priority, paused });
                     setFolder('');
-                    onDone();
+                    onOpen(false);
                   })
                 }
               >
-                В очередь
+                Скачать
               </Button>
             </GroupSettingsFooter>
           </>
         )}
       </Stack>
-    </Paper>
+    </CreateQueueGroup>
   );
 }
 

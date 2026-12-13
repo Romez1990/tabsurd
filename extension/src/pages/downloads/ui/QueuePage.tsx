@@ -171,17 +171,7 @@ export function QueuePage() {
       {/* While the service is down the last snapshot stays, dimmed (docs/extension/queues.md, section 6). */}
       <ServiceDown online={online}>
         <Stack spacing={1}>
-          {/* Redownload of a folder: its form over the queue (docs/extension/pages/downloads.md, section 3). */}
-          <Box>
-            <Button
-              size="small"
-              variant={redownload ? 'contained' : 'outlined'}
-              onClick={() => setRedownload((on) => !on)}
-            >
-              Перескачать папку…
-            </Button>
-          </Box>
-          {redownload && <RedownloadForm onDone={() => setRedownload(false)} />}
+          <RedownloadForm open={redownload} onOpen={setRedownload} />
           <Queue
             controls={
               <>

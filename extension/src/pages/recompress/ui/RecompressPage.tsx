@@ -17,6 +17,7 @@ import { pickFolder } from '@/entities/download';
 import {
   CopyDecisionActions,
   type CounterKind,
+  CreateQueueGroup,
   DEFAULT_QUEUE_PRIORITY,
   dropMoves,
   formatDuration,
@@ -234,95 +235,89 @@ function NewGroup({ run }: { run: Run }) {
       }
     });
 
+  const [open, setOpen] = useState(false);
+  const choose = () =>
+    run(async () => {
+      const picked = await pickFolder('Папка для сжатия', folder || undefined);
+      if (picked) {
+        setFolder(picked);
+        setConfirmed(new Set());
+      }
+    });
   return (
-    <Accordion disableGutters variant="outlined">
-      <AccordionSummary>
-        <Typography>Новая группа</Typography>
-      </AccordionSummary>
-      <AccordionDetails>
-        <Stack spacing={2}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Typography noWrap sx={{ flex: 1 }} color={folder ? 'text.primary' : 'text.secondary'}>
-              {folder ? displayPath(folder) : 'Папка не выбрана'}
-            </Typography>
-            <Button
-              size="small"
-              onClick={() =>
-                run(async () => {
-                  const picked = await pickFolder('Папка для сжатия', folder || undefined);
-                  if (picked) {
-                    setFolder(picked);
-                    setConfirmed(new Set());
-                  }
-                })
-              }
-            >
-              Выбрать папку…
-            </Button>
-          </Stack>
-          {files.error && <Alert severity="error">{files.error}</Alert>}
-          {(files.loading || (folder && !check)) && <LinearProgress />}
-          {files.tree &&
-            (files.tree.files.length + files.tree.folders.length === 0 ? (
-              <Typography color="text.secondary">В папке нет видео</Typography>
-            ) : (
-              <FolderTree
-                tree={files.tree}
-                checked={files.checked}
-                onChange={files.setChecked}
-                reasonOf={queueFileReason}
-                extra={(file) => {
-                  const planned = byPath.get(file.path);
-                  return planned ? (
-                    <FileNotes
-                      file={planned}
-                      confirmed={confirmed.has(file.path)}
-                      onConfirm={(on) =>
-                        setConfirmed((s) => {
-                          const next = new Set(s);
-                          if (on) next.add(file.path);
-                          else next.delete(file.path);
-                          return next;
-                        })
-                      }
-                    />
-                  ) : null;
-                }}
-              />
-            ))}
-          <GroupSettings
-            preset={preset}
-            onPreset={setPreset}
-            bySite={false}
-            keepOriginal={keepOriginal}
-            onKeepOriginal={setKeepOriginal}
-          />
-
-          {check && <Summary files={chosen.map((path) => byPath.get(path) as FileCheck)} />}
-          <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
-            <Button
-              variant="contained"
-              disabled={!check || busy || chosen.length === 0}
-              onClick={() =>
-                busyRun(async () => {
-                  await createRecompressGroup(
-                    folder,
-                    preset,
-                    [...confirmed].filter((path) => files.checked.has(path)),
-                    chosen,
-                    { paused, priority, keepOriginal },
-                  );
-                  setFolder('');
-                  setConfirmed(new Set());
-                })
-              }
-            >
-              Сжать
-            </Button>
-          </GroupSettingsFooter>
+    <CreateQueueGroup open={open} onOpen={setOpen} empty={!folder} choose={choose} title="Сжать">
+      <Stack spacing={2}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography noWrap sx={{ flex: 1 }} color={folder ? 'text.primary' : 'text.secondary'}>
+            {folder ? displayPath(folder) : 'Папка не выбрана'}
+          </Typography>
+          <Button size="small" onClick={choose}>
+            Выбрать папку…
+          </Button>
         </Stack>
-      </AccordionDetails>
-    </Accordion>
+        {files.error && <Alert severity="error">{files.error}</Alert>}
+        {(files.loading || (folder && !check)) && <LinearProgress />}
+        {files.tree &&
+          (files.tree.files.length + files.tree.folders.length === 0 ? (
+            <Typography color="text.secondary">В папке нет видео</Typography>
+          ) : (
+            <FolderTree
+              tree={files.tree}
+              checked={files.checked}
+              onChange={files.setChecked}
+              reasonOf={queueFileReason}
+              extra={(file) => {
+                const planned = byPath.get(file.path);
+                return planned ? (
+                  <FileNotes
+                    file={planned}
+                    confirmed={confirmed.has(file.path)}
+                    onConfirm={(on) =>
+                      setConfirmed((s) => {
+                        const next = new Set(s);
+                        if (on) next.add(file.path);
+                        else next.delete(file.path);
+                        return next;
+                      })
+                    }
+                  />
+                ) : null;
+              }}
+            />
+          ))}
+        <GroupSettings
+          preset={preset}
+          onPreset={setPreset}
+          bySite={false}
+          keepOriginal={keepOriginal}
+          onKeepOriginal={setKeepOriginal}
+        />
+
+        {check && <Summary files={chosen.map((path) => byPath.get(path) as FileCheck)} />}
+        <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
+          <Button
+            variant="contained"
+            disabled={!check || busy || chosen.length === 0}
+            onClick={() =>
+              busyRun(async () => {
+                await createRecompressGroup(
+                  folder,
+                  preset,
+                  [...confirmed].filter((path) => files.checked.has(path)),
+                  chosen,
+                  { paused, priority, keepOriginal },
+                );
+                setFolder('');
+                setOpen(false);
+                setConfirmed(new Set());
+              })
+            }
+          >
+            Сжать
+          </Button>
+        </GroupSettingsFooter>
+      </Stack>
+    </CreateQueueGroup>
   );
 }
 

@@ -146,6 +146,7 @@ export function useFolderTree(
   folder: string,
   reasonOf: ReasonOf,
 ): {
+  available: readonly string[];
   tree: TreeFolder | null;
   checked: ReadonlySet<string>;
   setChecked: (checked: ReadonlySet<string>) => void;
@@ -180,5 +181,9 @@ export function useFolderTree(
     () => (files && folder ? buildTree(folder, files.files, files.folders_modified_ms) : null),
     [files, folder],
   );
-  return { tree, checked, setChecked, error, loading };
+  const available = useMemo(
+    () => files?.files.filter((file) => reasonOf(file) === null).map((file) => file.path) ?? [],
+    [files, reasonOf],
+  );
+  return { tree, available, checked, setChecked, error, loading };
 }
