@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img">
+  <title>Tabsurd - Tab whale</title>
+  <path fill="#3556CC" d="M2 26q0-7 7-7h13q4 0 7 4l3 4h6q6 0 6 6v5q6-1 7-7 0-9-9-13 9-2 14 5 2-6 7-8 1 10-6 16-2 26-31 26Q2 57 2 35Z"/>
+  <path fill="#71DFFB" d="M4 44q22 11 44 5-8 9-22 9Q9 58 4 44ZM19 15Q6 12 10 6q6-4 9 9Zm4 0Q24 1 31 4q6 6-8 11Z"/>
+  <circle cx="15" cy="34" r="5" fill="#FFF"/>
+  <circle cx="14" cy="34" r="2.6" fill="#172456"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img">
+  <title>Tabsurd - Tab stack</title>
+  <rect x="18" y="4" width="32" height="14" rx="5" fill="#92ABFF"/>
+  <rect x="10" y="12" width="44" height="16" rx="6" fill="#597BFA"/>
+  <path fill="#304BCE" d="M2 28a8 8 0 0 1 8-8h14c6 0 6 6 12 6h18a8 8 0 0 1 8 8v18a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8Z"/>
+  <path fill="#FFF" d="M16 32h32l-3 7h-9v14h-8V39H16Z"/>
+</svg>

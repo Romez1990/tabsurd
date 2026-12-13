@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img">
+  <title>Tabsurd - Tab cat</title>
+  <path fill="#20234B" d="M3 9Q3 4 8 7l14 10h20L56 7q5-3 5 2v28q0 22-29 22T3 37Z"/>
+  <g fill="#85F8C7">
+    <path d="M11 28h10l6 5v3a8 8 0 0 1-16 0Zm42 0H43l-6 5v3a8 8 0 0 0 16 0Z"/>
+  </g>
+  <path stroke="#20234B" stroke-width="4" stroke-linecap="round" d="M21 33v5m22-5v5"/>
+  <path fill="#FF8D9A" d="M27 45h10l-5 6Z"/>
+</svg>

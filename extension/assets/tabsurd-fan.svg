@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img">
+  <title>Tabsurd - Tab fan</title>
+  <rect x="23" y="5" width="23" height="51" rx="6" fill="#FF7051" transform="rotate(-39 34 46)"/>
+  <rect x="23" y="4" width="23" height="52" rx="6" fill="#FFC54A" transform="rotate(-7 34 46)"/>
+  <g transform="rotate(25 34 46)">
+    <path fill="#3B5BDB" d="M22 10q0-5 5-5h8l5 5h3q4 0 4 5v31a12.5 12.5 0 0 1-25 0Z"/>
+    <circle cx="34.5" cy="46" r="5" fill="#FFF"/>
+  </g>
+</svg>

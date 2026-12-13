@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img">
+  <title>Tabsurd - Tiled T</title>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#152E40"/>
+  <path fill="#62E6CF" d="M10 16q0-5 5-5h13v13H10Z"/>
+  <path fill="#FFF" d="M36 11h13q5 0 5 5v8H36ZM25 31h14v22H25Z"/>
+  <path fill="#398BA1" d="M10 31h8v22h-3q-5 0-5-5Zm36 0h8v17q0 5-5 5h-3Z"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img">
+  <title>Tabsurd - Night owl</title>
+  <path fill="#4928A0" d="M3 6 19 14Q32 9 45 14L61 6v26a29 29 0 0 1-58 0Z"/>
+  <path fill="#FFF" d="M8 26q0-6 6-6h10q4 0 8 6 4-6 8-6h10q6 0 6 6v5a12 12 0 0 1-24 0 12 12 0 0 1-24 0Z"/>
+  <g fill="#251451">
+    <circle cx="22" cy="31" r="6"/>
+    <circle cx="42" cy="31" r="6"/>
+  </g>
+  <path fill="#FFB941" d="m32 39 6 6-6 8-6-8Z"/>
+</svg>

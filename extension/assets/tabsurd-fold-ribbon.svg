@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img">
+  <title>Tabsurd - Folded T - ribbon</title>
+  <path fill="#3450C8" d="M23 18h18v43l-9-8-9 8Z"/>
+  <path fill="#3B5BDB" d="M3 9q0-5 5-5h48q5 0 5 5v13H3Z"/>
+  <path fill="#70DEFF" d="M23 22h18v17Z"/>
+  <path fill="#829EFF" d="M3 22h20v10Z"/>
+  <path fill="#5679F6" d="M41 22h20L41 32Z"/>
+  <path fill="#20349D" d="M23 22l18 17-18 9Z"/>
+</svg>
