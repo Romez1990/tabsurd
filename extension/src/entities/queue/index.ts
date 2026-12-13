@@ -7,6 +7,7 @@ export { dropMoves, type QueueMoving, sendMoves } from './model/move';
 export { CopyDecisionActions } from './ui/CopyDecisionActions';
 export { CreateQueueGroup } from './ui/CreateQueueGroup';
 export { MessageKindIcon, MessageLine, type QueueMessage } from './ui/MessageLine';
+export { Queue, QueueGrip } from './ui/Queue';
 export { QueueFooter, type QueueSlice, useQueueSlice } from './ui/QueueFooter';
 export { QueueItem, type QueueItemProps, QueueItems, type QueueItemView } from './ui/QueueItem';
 export { QueueGroupMenu, type QueueMove, QueueTrashButton } from './ui/QueueMoveMenu';
@@ -14,7 +15,6 @@ export {
   type CounterKind,
   CreateFooter,
   PauseButton,
-  Queue,
   QueueCounters,
   QueueFilters,
   QueuePanel,

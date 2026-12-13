@@ -22,6 +22,7 @@ import { LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
 import { progressText } from '../model/format';
 import { MessageKindIcon, MessageLine, type QueueMessage } from './MessageLine';
+import { useSelection } from './Queue';
 import { MoveMenuItems, type QueueMove, QueueTrashButton } from './QueueMoveMenu';
 import { queueRowSx } from './queue-row-sx';
 
@@ -89,6 +90,7 @@ export interface QueueItemProps {
 /** One item of a queue in the view «Строки» or «Сетка», with the menu on the right button. */
 export function QueueItem(props: QueueItemProps) {
   const { item } = props;
+  const selected = useSelection()?.selection.jobs.includes(item.id);
   const percent = usePercent(item);
   const display = {
     ...item,
@@ -99,8 +101,15 @@ export function QueueItem(props: QueueItemProps) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   return (
     <Box
+      data-q-job={item.id}
       id={`queue-item-${item.id}`}
-      sx={props.selected ? SELECTED_ROW_SX : undefined}
+      sx={
+        selected
+          ? { outline: '2px solid', outlineColor: 'primary.main', bgcolor: 'action.selected' }
+          : props.selected
+            ? SELECTED_ROW_SX
+            : undefined
+      }
       onContextMenu={(event) => {
         event.preventDefault();
         setMenu({ x: event.clientX, y: event.clientY });

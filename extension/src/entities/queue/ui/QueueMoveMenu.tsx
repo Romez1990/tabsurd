@@ -6,11 +6,15 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Tooltip from '@mui/material/Tooltip';
 import { type MouseEvent, type ReactNode, useState } from 'react';
+import { useSelection } from './Queue';
 import { QUEUE_PRIORITIES, QueuePriorityBadge } from './QueuePriority';
 
 /** The far moves of an item or a group, for the menu on the right button. */
 export interface QueueMove {
   disabled: boolean;
+  id?: number;
+  group?: number;
+  title?: string;
   toStart: () => void;
   toEnd: () => void;
   priority?: { value: number; change: (value: number) => void };
@@ -25,9 +29,49 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
     onClose();
     action();
   };
-  const priority = move.priority;
+  const selection = useSelection();
+  const id = move.id ?? 0;
+  const kind = move.priority ? 'groups' : 'jobs';
+  const ids = selection?.batch(kind, id) ?? [id];
+  const priority =
+    move.priority && selection
+      ? {
+          value: move.priority.value,
+          change: (value: number) => selection.send({ action: 'priority', ids, priority: value }),
+        }
+      : move.priority;
+  const far = (after: null | 'end') => {
+    if (!selection || !move.id) return after ? move.toEnd() : move.toStart();
+    selection.send({ action: kind, ids, after, target: move.group ?? null });
+  };
+
   const pause = move.groupPause;
   return [
+    ...(selection && id
+      ? kind === 'groups'
+        ? [
+            <MenuItem
+              key="rename"
+              onClick={act(() => {
+                const title = window.prompt(
+                  'Название группы. Очистите поле для автоматического названия',
+                  move.title ?? '',
+                );
+                if (title !== null) selection.send({ action: 'rename', ids: [id], title });
+              })}
+            >
+              Переименовать…
+            </MenuItem>,
+            <MenuItem key="reset" onClick={act(() => selection.send({ action: 'rename', ids: [id] }))}>
+              Сбросить название
+            </MenuItem>,
+          ]
+        : [
+            <MenuItem key="create" onClick={act(() => selection.send({ action: 'create', ids }))}>
+              Создать новую группу
+            </MenuItem>,
+          ]
+      : []),
     ...(move.trash
       ? [
           <MenuItem key="trash" onClick={act(move.trash)}>
@@ -50,10 +94,10 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
         ]
       : []),
     ...(priority ? [<PriorityMenu key="priority" priority={priority} onClose={onClose} />] : []),
-    <MenuItem key="start" disabled={move.disabled} onClick={act(move.toStart)}>
+    <MenuItem key="start" disabled={move.disabled} onClick={act(() => far(null))}>
       Вниз списка
     </MenuItem>,
-    <MenuItem key="end" disabled={move.disabled} onClick={act(move.toEnd)}>
+    <MenuItem key="end" disabled={move.disabled} onClick={act(() => far('end'))}>
       Вверх списка
     </MenuItem>,
   ];
@@ -78,9 +122,12 @@ export function QueueTrashButton({ onTrash }: { onTrash: () => void }) {
 
 /** The header of a group with the menu on the right button: «Вниз списка», «Вверх списка». */
 export function QueueGroupMenu({ move, children }: { move: QueueMove; children: ReactNode }) {
+  const selected = useSelection()?.selection.groups.includes(move.id ?? 0);
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   return (
     <Box
+      data-q-group={move.id}
+      sx={selected ? { outline: '2px solid', outlineColor: 'primary.main' } : undefined}
       onContextMenu={(event: MouseEvent) => {
         // The items of the group have their own menu
         if (event.defaultPrevented) return;
@@ -88,7 +135,9 @@ export function QueueGroupMenu({ move, children }: { move: QueueMove; children: 
         setPosition({ x: event.clientX, y: event.clientY });
       }}
     >
+      <Box data-q-gap="above" sx={{ height: 7 }} />
       {children}
+      <Box data-q-gap="below" sx={{ height: 7 }} />
       <Menu
         open={position !== null}
         onClose={() => setPosition(null)}

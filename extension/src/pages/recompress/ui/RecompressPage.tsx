@@ -27,6 +27,7 @@ import {
   QueueCounters,
   QueueFilters,
   QueueFooter,
+  QueueGrip,
   QueueGroupMenu,
   QueueItem,
   QueueItems,
@@ -73,7 +74,7 @@ import {
 } from '@/shared/api';
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
-import { DragHandle, type DragHandleProps, SortableItem, SortableList } from '@/shared/sortable';
+import { type DragHandleProps, SortableItem, SortableList } from '@/shared/sortable';
 import { ServiceDown, useBrowserTabTitle } from '@/shared/ui';
 
 import { fileName, JOB_STATES, toQueueItemView } from '../model/queue-item-view';
@@ -130,6 +131,11 @@ export function RecompressPage() {
         <Stack spacing={1}>
           <NewGroup run={run} />
           <Queue
+            queue="recompress"
+            run={run}
+            hold={hold}
+            filters={address.filters.join(',')}
+            page={address.page}
             controls={
               <>
                 {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
@@ -392,6 +398,8 @@ function GroupItem({ group, origin, target, moving, handle, view, cardSize, ends
   const live = group.state === 'queued' || group.state === 'paused' || group.state === 'running';
   const state = JOB_STATES[group.state] ?? { label: group.state, color: 'default' as const };
   const groupMove: QueueMove = {
+    id: group.id,
+    title: group.title,
     ...(group.can_cancel
       ? {
           cancel: {
@@ -410,6 +418,8 @@ function GroupItem({ group, origin, target, moving, handle, view, cardSize, ends
     toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
   };
   const fileMove = ({ id, state }: RecompressJob): QueueMove => ({
+    id,
+    group: group.id,
     ...(state === 'cancelled' ? { trash: () => run(() => trashQueueJob('recompress', id)) } : {}),
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
@@ -421,7 +431,7 @@ function GroupItem({ group, origin, target, moving, handle, view, cardSize, ends
         {/* The bar of the group is the share of the finished files (docs/extension/queues.md, section 7). */}
         <AccordionSummary component="div" sx={queueRowSx(queueColor(group.state), readyShare(group.done, group.total))}>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-            <DragHandle handle={handle} />
+            <QueueGrip handle={handle} kind="groups" id={group.id} />
             <QueuePriorityBadge value={group.priority} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap title={displayPath(group.folder)}>
@@ -474,7 +484,7 @@ function GroupItem({ group, origin, target, moving, handle, view, cardSize, ends
                       target={target === f.id}
                       run={run}
                       view={view}
-                      handle={<DragHandle handle={fileHandle} />}
+                      handle={<QueueGrip handle={fileHandle} kind="jobs" id={f.id} />}
                       move={fileMove(f)}
                     />
                   )}

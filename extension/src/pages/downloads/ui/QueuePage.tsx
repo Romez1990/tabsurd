@@ -34,6 +34,7 @@ import {
   QueueCounters,
   QueueFilters,
   QueueFooter,
+  QueueGrip,
   QueueGroupMenu,
   QueueItem,
   QueueItems,
@@ -55,7 +56,7 @@ import {
 import { restoreTrashedGroup, setQueueGroupPriority, trashQueueJob, useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
 import { errorText, type Hotkey } from '@/shared/lib';
-import { DragHandle, SortableItem, SortableList } from '@/shared/sortable';
+import { SortableItem, SortableList } from '@/shared/sortable';
 import {
   ServiceDown,
   selectionHotkeys,
@@ -173,6 +174,11 @@ export function QueuePage() {
         <Stack spacing={1}>
           <RedownloadForm open={redownload} onOpen={setRedownload} />
           <Queue
+            queue="downloads"
+            run={run}
+            hold={hold}
+            filters={address.filters.join(',')}
+            page={address.page}
             controls={
               <>
                 {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
@@ -213,7 +219,7 @@ export function QueuePage() {
                         endsMidway={endsMidway && index === groups.length - 1}
                         target={target}
                         moving={moving}
-                        handle={<DragHandle handle={handle} />}
+                        handle={<QueueGrip handle={handle} kind="groups" id={group.id} />}
                         view={view}
                         cardSize={cardSize}
                         selected={chosenId}
@@ -256,6 +262,8 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
   const groupMove: QueueMove = {
+    id: group.id,
+    title: group.title,
     ...(group.cancel_action
       ? {
           cancel: {
@@ -274,6 +282,8 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
     toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
   };
   const itemMove = ({ id, state }: DownloadJob): QueueMove => ({
+    id,
+    group: group.id,
     ...(['cancelled', 'no_music'].includes(state) ? { trash: () => run(() => trashQueueJob('downloads', id)) } : {}),
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
@@ -340,7 +350,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
                       selected={selected === d.id}
                       run={run}
                       view={view}
-                      handle={<DragHandle handle={itemHandle} />}
+                      handle={<QueueGrip handle={itemHandle} kind="jobs" id={d.id} />}
                       move={itemMove(d)}
                     />
                   )}

@@ -179,18 +179,6 @@ function GroupPauseBox({ paused, onPaused }: { paused: boolean; onPaused: (pause
   );
 }
 
-/** Keep the common status and filters visible above either queue (queues.md). */
-export function Queue({ controls, children }: { controls: ReactNode; children: ReactNode }) {
-  return (
-    <Stack spacing={1}>
-      <Stack spacing={0.75} sx={{ position: 'sticky', top: 68, zIndex: 3, bgcolor: 'background.default', py: 0.75 }}>
-        {controls}
-      </Stack>
-      {children}
-    </Stack>
-  );
-}
-
 /** The same control pauses a queue or a group. */
 export function PauseButton({ paused, onClick }: { paused: boolean; onClick: () => void }) {
   const label = paused ? 'Продолжить' : 'Пауза';
