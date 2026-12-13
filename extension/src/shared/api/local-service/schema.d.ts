@@ -1246,6 +1246,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/{queue}/arrange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arrange Queue
+         * @description Move a batch by persistent anchors or change group metadata.
+         */
+        post: operations["arrange_queue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/redownload/files": {
         parameters: {
             query?: never;
@@ -1940,6 +1960,26 @@ export interface components {
             op: "and";
             /** Items */
             items: components["schemas"]["Node"][];
+        };
+        /** Arrangement */
+        Arrangement: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "groups" | "jobs" | "create" | "rename" | "priority";
+            /** Ids */
+            ids: number[];
+            /** Target */
+            target?: number | null;
+            /** After */
+            after?: number | "end" | null;
+            /** Before */
+            before?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Priority */
+            priority?: number | null;
         };
         /** CancelPreviewModel */
         CancelPreviewModel: {
@@ -3494,6 +3534,8 @@ export interface components {
         RedownloadFilesModel: {
             /** Files */
             files: components["schemas"]["RedownloadFileModel"][];
+            /** Channels */
+            channels: components["schemas"]["ModelChannelModel"][];
         };
         /** RedownloadItemModel */
         RedownloadItemModel: {
@@ -9325,6 +9367,67 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arrange_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Arrangement"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

@@ -2644,6 +2644,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/arrange:
+    post:
+      tags:
+      - queues
+      summary: Arrange Queue
+      description: Move a batch by persistent anchors or change group metadata.
+      operationId: arrange_queue
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Arrangement'
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/redownload/files:
     post:
       tags:
@@ -4452,6 +4494,58 @@ components:
       - op
       - items
       title: AndNode
+    Arrangement:
+      properties:
+        action:
+          type: string
+          enum:
+          - groups
+          - jobs
+          - create
+          - rename
+          - priority
+          title: Action
+        ids:
+          items:
+            type: integer
+          type: array
+          minItems: 1
+          title: Ids
+        target:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Target
+        after:
+          anyOf:
+          - type: integer
+          - type: string
+            const: end
+          - type: 'null'
+          title: After
+        before:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Before
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Title
+        priority:
+          anyOf:
+          - type: integer
+            maximum: 9.0
+            minimum: 1.0
+          - type: 'null'
+          title: Priority
+      type: object
+      required:
+      - action
+      - ids
+      title: Arrangement
     CancelPreviewModel:
       properties:
         files:
@@ -6808,9 +6902,15 @@ components:
             $ref: '#/components/schemas/RedownloadFileModel'
           type: array
           title: Files
+        channels:
+          items:
+            $ref: '#/components/schemas/ModelChannelModel'
+          type: array
+          title: Channels
       type: object
       required:
       - files
+      - channels
       title: RedownloadFilesModel
     RedownloadItemModel:
       properties:
