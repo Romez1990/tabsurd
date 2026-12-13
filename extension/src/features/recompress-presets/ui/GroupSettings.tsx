@@ -4,10 +4,12 @@ import Stack from '@mui/material/Stack';
 import type { ReactNode } from 'react';
 import { CreateFooter, QueuePriorityField } from '@/entities/queue';
 import type { RunPreset } from '@/shared/api';
+import type { Preset } from '../api/presets';
 import { PresetSection } from './PresetSection';
 
 /** Settings shared by queue creation and subscriptions (docs/extension/queues.md, section 1). */
 export function GroupSettings({
+  presets,
   preset,
   onPreset,
   bySite,
@@ -15,6 +17,7 @@ export function GroupSettings({
   keepOriginal,
   onKeepOriginal,
 }: {
+  presets?: Preset[] | undefined;
   preset: RunPreset;
   onPreset: (value: RunPreset) => void;
   bySite: boolean;
@@ -24,7 +27,7 @@ export function GroupSettings({
 }) {
   return (
     <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
-      <PresetSection value={preset} onChange={onPreset} bySite={bySite} url={url} />
+      <PresetSection presets={presets} value={preset} onChange={onPreset} bySite={bySite} url={url} />
       <FormControlLabel
         control={<Checkbox size="small" checked={keepOriginal} onChange={(_, value) => onKeepOriginal(value)} />}
         label="Временно сохранить оригинал"

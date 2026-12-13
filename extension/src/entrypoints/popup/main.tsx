@@ -1,4 +1,4 @@
 import { renderPage } from '@/app';
-import { PopupPage } from '@/pages/popup';
+import { createPopup } from '@/pages/popup';
 
-renderPage(<PopupPage />);
+void createPopup().then(renderPage);

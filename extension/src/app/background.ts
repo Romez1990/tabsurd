@@ -124,14 +124,14 @@ export function startBackground(): void {
   });
   browser.permissions.onAdded.addListener(syncWatch);
   browser.permissions.onRemoved.addListener(syncWatch);
-  browser.runtime.onMessage.addListener((message, _sender, sendResponse) =>
-    onDownloadFormMessage(message, sendResponse),
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) =>
+    onDownloadFormMessage(message, sendResponse, sender.tab),
   );
   startDownloadBannerActions();
   browser.commands.onCommand.addListener((command) => {
     void runGlobalCommand(command, {
       saveCloseWindow: (id) => saveAndCloseWindow(id, 'manual'),
-      openDownloadForm: (url) => openDownloadForm(url),
+      openDownloadForm: (url, tabId) => openDownloadForm(url, 'download', undefined, tabId),
     }).catch((e: unknown) => console.error(e));
   });
 

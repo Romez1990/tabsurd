@@ -1,1 +1,1 @@
-export { PopupPage } from './ui/PopupPage';
+export { createPopup } from './ui/PopupPage';

@@ -1,4 +1,4 @@
-export { listPresets, type Preset } from './api/presets';
+export { listPresets, loadPresets, type Preset } from './api/presets';
 export { type FullPresetFields, mergedFields, type PresetFields } from './model/fields';
 export { presetName } from './model/preset-name';
 export { GroupSettings, GroupSettingsFooter } from './ui/GroupSettings';

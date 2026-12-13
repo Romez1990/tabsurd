@@ -37,7 +37,7 @@ export function PopupTabAnalysis({
   tabs: readonly Browser.tabs.Tab[];
   saveTabs: readonly Browser.tabs.Tab[];
   online: boolean;
-  onOpen: (url: string) => void;
+  onOpen: (url: string, id: number) => void;
   onActiveSupport: (kind: 'video' | 'channel' | null) => void;
 }) {
   const find = usePageMatches();
@@ -82,7 +82,7 @@ function TabAnalysis({
   online: boolean;
   find: ReturnType<typeof usePageMatches>;
   selection: ReadonlySet<number>;
-  onOpen: (url: string) => void;
+  onOpen: (url: string, id: number) => void;
   onSupport?: ((kind: 'video' | 'channel' | null) => void) | undefined;
 }) {
   const [check, setCheck] = useState<Check | null>(null);
@@ -149,7 +149,7 @@ function TabAnalysis({
       )}
       <PageMatchLinks matches={find?.(url, id, selection) ?? []} onError={setError} />
       {online && supported && !busy && !error && !statusError && (
-        <PageVideoStatus url={url} status={status} check={check} onOpen={() => onOpen(url)} onError={setError} />
+        <PageVideoStatus url={url} status={status} check={check} onOpen={() => onOpen(url, id)} onError={setError} />
       )}
       {channelUrl && <PageMatchLinks matches={find?.(channelUrl, id, selection) ?? []} onError={setError} />}
       {(error || statusError) && (

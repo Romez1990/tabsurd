@@ -6,6 +6,12 @@ export type PresetInput = LocalServiceSchemas['PresetRequest'];
 
 export class PresetsUnavailableError extends Error {}
 
+export async function loadPresets(): Promise<Preset[]> {
+  const result = await (await client()).GET('/api/presets');
+  if (!result.data) throw new PresetsUnavailableError(serviceErrorText(result.response.status, result.error));
+  return result.data;
+}
+
 export async function listPresets(): Promise<{ presets: Preset[]; sites: string[] }> {
   const c = await client();
   const [presets, sites] = await Promise.all([c.GET('/api/presets'), c.GET('/api/presets/sites')]);

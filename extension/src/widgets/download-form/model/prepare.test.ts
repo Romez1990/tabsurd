@@ -1,0 +1,80 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import {
+  checkChannel,
+  checkVideo,
+  folderHistory,
+  libraryRoots,
+  readPageCheck,
+  requestPageCheck,
+} from '@/entities/download';
+import { loadPresets } from '@/features/recompress-presets';
+import { prepareForm } from './prepare';
+
+vi.mock('@/entities/download', () => ({
+  checkChannel: vi.fn(),
+  checkVideo: vi.fn(),
+  folderHistory: vi.fn(),
+  libraryRoots: vi.fn(),
+  readPageCheck: vi.fn(),
+  requestPageCheck: vi.fn(),
+}));
+vi.mock('@/features/recompress-presets', () => ({ loadPresets: vi.fn() }));
+
+const url = 'https://example.com/video';
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(loadPresets).mockResolvedValue([]);
+});
+
+it.each(['presets', 'roots'])('starts independent work together and waits when %s arrive last', async (last) => {
+  const roots = Promise.withResolvers<never[]>();
+  const presets = Promise.withResolvers<never[]>();
+  vi.mocked(loadPresets).mockReturnValue(presets.promise);
+  vi.mocked(libraryRoots).mockReturnValue(roots.promise);
+  const ready = vi.fn();
+  const result = prepareForm(url, 'video', undefined).then(ready);
+  expect(checkVideo).toHaveBeenCalledWith(url);
+  expect(folderHistory).toHaveBeenCalledOnce();
+  expect(loadPresets).toHaveBeenCalledOnce();
+  const [firstResponse, lastResponse] = last === 'roots' ? [presets, roots] : [roots, presets];
+  firstResponse.resolve([]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(ready).not.toHaveBeenCalled();
+  lastResponse.resolve([]);
+  await result;
+  expect(ready).toHaveBeenCalledOnce();
+});
+
+it.each(['video', 'channel'] as const)('uses the current %s check for the originating tab', async (kind) => {
+  const common = { models: [], found_by: null, folder: null, downloaded: null };
+  const data =
+    kind === 'video'
+      ? {
+          ...common,
+          channel_folders: [],
+          video: {
+            url,
+            site: null,
+            video_id: null,
+            title: null,
+            channel: null,
+            channel_url: null,
+            published_at: null,
+            duration: null,
+          },
+        }
+      : { ...common, title: 'Channel', videos: null, matching: null, channel_url: url };
+  vi.mocked(readPageCheck).mockResolvedValue({ url, kind, expiresAt: Date.now() + 1000, data });
+  expect((await prepareForm(url, kind, 7)).check).toBe(data);
+  expect(readPageCheck).toHaveBeenCalledWith(7, url, kind);
+  expect(requestPageCheck).not.toHaveBeenCalled();
+});
+
+it('retries a failed check and skips video folders for a channel', async () => {
+  vi.mocked(requestPageCheck).mockRejectedValueOnce(new Error('offline'));
+  await expect(prepareForm(url, 'channel', 5)).rejects.toThrow('offline');
+  await prepareForm(url, 'channel', 5);
+  expect(requestPageCheck).toHaveBeenCalledTimes(2);
+  expect(libraryRoots).not.toHaveBeenCalled();
+  expect(checkChannel).not.toHaveBeenCalled();
+});

@@ -19,6 +19,11 @@ interface Stored {
 
 export type SessionStore = Pick<typeof browser.storage.session, 'get' | 'set'>;
 
+export async function folderHistory(store: SessionStore = browser.storage.session) {
+  const { models, recent } = await read(store);
+  return { recent, last: (model: string) => models[modelKey(model)] ?? null };
+}
+
 /** The folder the last download of the model went to, or null. */
 export async function lastModelFolder(model: string, store: SessionStore = browser.storage.session) {
   return (await read(store)).models[modelKey(model)] ?? null;

@@ -4,7 +4,7 @@ import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { ModelMatch } from '@/entities/download';
 import { displayPath } from '@/shared/lib';
 import { canSaveLink, linkTarget } from '../model/link-target';
@@ -45,7 +45,7 @@ export function ChannelTarget({
   const picked = choice === ADD;
   const linkTo = choice === CREATE ? null : linkTarget({ model, picked, foundBy: found.found_by, saveLink });
 
-  useEffect(() => onChange(model, linkTo), [model, linkTo, onChange]);
+  useLayoutEffect(() => onChange(model, linkTo), [model, linkTo, onChange]);
 
   return (
     <Stack spacing={1}>

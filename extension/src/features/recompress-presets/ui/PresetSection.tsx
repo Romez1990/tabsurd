@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import type { RunPreset } from '@/shared/api';
 import { hostOf } from '@/shared/lib';
-import { listPresets, type Preset } from '../api/presets';
+import { loadPresets, type Preset } from '../api/presets';
 import { mergedFields, type PresetFields } from '../model/fields';
 import { PresetFieldsEditor } from './PresetFieldsEditor';
 
@@ -20,17 +20,19 @@ const NONE = '';
  * site of each video (downloads); otherwise it is «По умолчанию» (compression). `url` names the site, if known.
  */
 export function PresetSection({
+  presets: supplied,
   value,
   onChange,
   bySite,
   url,
 }: {
+  presets?: Preset[] | undefined;
   value: RunPreset;
   onChange: (value: RunPreset) => void;
   bySite: boolean;
   url?: string | undefined;
 }) {
-  const presets = usePresets();
+  const presets = usePresets(supplied);
   const [open, setOpen] = useState(false);
 
   if (presets.length === 0) return null;
@@ -78,17 +80,18 @@ export function PresetSection({
 }
 
 /** The presets of the service; empty while loading or when it does not answer (the section hides). */
-export function usePresets(): Preset[] {
+export function usePresets(supplied?: Preset[]): Preset[] {
   const [presets, setPresets] = useState<Preset[]>([]);
   useEffect(() => {
-    void listPresets()
-      .then((r) => setPresets(r.presets))
+    if (supplied) return;
+    void loadPresets()
+      .then(setPresets)
       .catch((e: unknown) => {
         console.error(e);
         setPresets([]);
       });
-  }, []);
-  return presets;
+  }, [supplied]);
+  return supplied ?? presets;
 }
 
 /** Site preset by address: the site label appears in the domain (YouTube for youtube.com). */

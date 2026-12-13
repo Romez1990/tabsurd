@@ -31,6 +31,7 @@ const PENDING_FORM_TTL = 15_000;
 
 /** The form the popup shows at once: for which address and in which mode (docs/extension/pages/downloads.md, section 0.1). */
 export interface PendingForm {
+  tabId?: number | undefined;
   url: string;
   mode: FormMode;
   kind?: PageKind | undefined;
@@ -40,8 +41,13 @@ export interface PendingForm {
  * Opens the popup straight with the form (docs/extension/pages/downloads.md, section 0): the background script
  * leaves a mark for the popup in `storage.session` and opens it. False if the browser did not open the popup.
  */
-export async function openDownloadForm(url: string, mode: FormMode = 'download', kind?: PageKind): Promise<boolean> {
-  await browser.storage.session.set({ [PENDING_FORM_KEY]: { url, mode, kind, at: Date.now() } });
+export async function openDownloadForm(
+  url: string,
+  mode: FormMode = 'download',
+  kind?: PageKind,
+  tabId?: number,
+): Promise<boolean> {
+  await browser.storage.session.set({ [PENDING_FORM_KEY]: { url, mode, kind, tabId, at: Date.now() } });
   try {
     await browser.action.openPopup();
     return true;
@@ -59,7 +65,9 @@ export async function takePendingForm(): Promise<PendingForm | null> {
     | undefined;
   if (!stored) return null;
   await browser.storage.session.remove(PENDING_FORM_KEY);
-  return Date.now() - stored.at <= PENDING_FORM_TTL ? { url: stored.url, mode: stored.mode, kind: stored.kind } : null;
+  return Date.now() - stored.at <= PENDING_FORM_TTL
+    ? { tabId: stored.tabId, url: stored.url, mode: stored.mode, kind: stored.kind }
+    : null;
 }
 
 /** From the banner (an extension page in a frame): the background script opens the popup with the form. */
@@ -68,10 +76,16 @@ export async function requestDownloadForm(url: string, mode: FormMode = 'downloa
 }
 
 /** Background script: answers `requestDownloadForm`. */
-export function onDownloadFormMessage(message: unknown, sendResponse: (opened: boolean) => void): boolean {
+export function onDownloadFormMessage(
+  message: unknown,
+  sendResponse: (opened: boolean) => void,
+  tab?: { id?: number | undefined; url?: string | undefined },
+): boolean {
   const request = message as { type?: string; url?: string; mode?: FormMode; kind?: PageKind } | undefined;
   if (request?.type !== OPEN_FORM_MESSAGE || !request.url) return false;
-  void openDownloadForm(request.url, request.mode, request.kind).then(sendResponse);
+  void openDownloadForm(request.url, request.mode, request.kind, tab?.url === request.url ? tab.id : undefined).then(
+    sendResponse,
+  );
   return true;
 }
 

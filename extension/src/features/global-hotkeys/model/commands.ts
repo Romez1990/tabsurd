@@ -7,7 +7,7 @@ export const COMMAND_DOWNLOAD_FORM = 'download-form';
 /** What the commands do; passed in, because a feature does not use another feature. */
 export interface CommandActions {
   saveCloseWindow: (windowId: number) => Promise<unknown>;
-  openDownloadForm: (url: string) => Promise<unknown>;
+  openDownloadForm: (url: string, tabId: number | undefined) => Promise<unknown>;
 }
 
 /** Alt+Shift+S saves and closes the current window; Alt+Shift+D opens the "Download" form for the current page. */
@@ -18,7 +18,7 @@ export async function runGlobalCommand(command: string, actions: CommandActions)
   }
   if (command === COMMAND_DOWNLOAD_FORM) {
     const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
-    if (tab?.url && /^https?:/i.test(tab.url)) await actions.openDownloadForm(tab.url);
+    if (tab?.url && /^https?:/i.test(tab.url)) await actions.openDownloadForm(tab.url, tab.id);
   }
 }
 

@@ -27,13 +27,20 @@ import { hotkeyTitle } from '@/shared/lib';
 import { DownloadForm } from '@/widgets/download-form';
 import { PopupTabAnalysis } from './PopupTabAnalysis';
 
-export function PopupPage() {
+export async function createPopup() {
+  const initial = await takePendingForm().catch((error: unknown) => {
+    console.error(error);
+    return null;
+  });
+  return <Popup initial={initial} />;
+}
+
+function Popup({ initial }: { initial: PendingForm | null }) {
   const [tabUrl, setTabUrl] = useState('');
   const [tabId, setTabId] = useState<number>();
   const [support, setSupport] = useState<'video' | 'channel' | null>();
-  const [isTabLoaded, setTabLoaded] = useState(false);
   /** The form that is open (the address and the mode); null — the list of buttons. */
-  const [form, setForm] = useState<PendingForm | null>(null);
+  const [form, setForm] = useState<PendingForm | null>(initial);
   // "Download" works for any page, including sites outside the banner patterns (docs/extension/pages/site_page.md, section 3).
   const connected = Boolean(useSettings()?.localServiceKey);
   // While Tidy Reel does not answer, "Download" is disabled with a hint (docs/extension/technologies.md, section 2.6.1).
@@ -49,25 +56,18 @@ export function PopupPage() {
     downloads: attention?.downloads.decisions ?? 0,
     recompress: attention?.recompress.decisions ?? 0,
   };
-  // The form opens at once from the banner or the key (docs/extension/pages/downloads.md, section 0).
   useEffect(() => {
-    void takePendingForm().then(setForm);
-  }, []);
-  useEffect(() => {
+    if (form !== null) return;
     void browser.tabs
       .query({ active: true, currentWindow: true })
       .then(([tab]) => {
         setTabUrl(tab?.url ?? '');
         setTabId(tab?.id);
-        setTabLoaded(true);
       })
       .catch((error: unknown) => {
         console.error(error);
-        setTabLoaded(true);
       });
-  }, []);
-
-  if (form !== null && !isTabLoaded) return <Box sx={{ width: 600 }} />;
+  }, [form]);
 
   if (form !== null) {
     return (
@@ -76,7 +76,7 @@ export function PopupPage() {
           url={form.url}
           mode={form.mode}
           initialKind={form.kind}
-          {...(tabId !== undefined && tabUrl === form.url ? { tabId } : {})}
+          {...(form.tabId !== undefined ? { tabId: form.tabId } : {})}
           onDone={() => window.close()}
           onClose={() => window.close()}
         />
@@ -103,7 +103,7 @@ export function PopupPage() {
             <span>
               <IconButton
                 disabled={!localOnline}
-                onClick={() => setForm({ url: tabUrl, mode: 'download', kind: support ?? undefined })}
+                onClick={() => setForm({ tabId, url: tabUrl, mode: 'download', kind: support ?? undefined })}
               >
                 <DownloadIcon />
               </IconButton>
@@ -167,7 +167,7 @@ export function PopupPage() {
             saveTabs={saveTabs}
             online={connected && localOnline}
             onActiveSupport={setSupport}
-            onOpen={(url) => setForm({ url, mode: 'download', kind: 'video' })}
+            onOpen={(url, id) => setForm({ tabId: id, url, mode: 'download', kind: 'video' })}
           />
         )}
       />

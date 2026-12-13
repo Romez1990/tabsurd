@@ -4,6 +4,7 @@ import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -61,7 +62,9 @@ export function PathField({
 }) {
   const knowledge = useMemo(() => new PathKnowledge(), []);
   const [hints, setHints] = useState<FolderHint[]>([]);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const firstPath = useRef(true);
   const highlighted = useRef<PathOption | null>(null);
   const full = prefix ? `${prefix}/${value}` : value;
   // Read on every render: the hints state changes after the knowledge learns an answer.
@@ -76,22 +79,32 @@ export function PathField({
 
   useEffect(() => {
     const controller = new AbortController();
-    const timer = setTimeout(() => {
-      const parts = full.split('/');
-      folderHints(full, insideModel, controller.signal)
-        .then((found) => {
-          knowledge.learn(
-            parts.slice(0, -1).map((part) => part.trim()),
-            parts.at(-1) ?? '',
-            found,
-          );
-          setHints(found);
-          setError('');
-        })
-        .catch((e: unknown) => {
-          if (!controller.signal.aborted) setError(errorText(e));
-        });
-    }, HINT_PAUSE);
+    setLoading(true);
+    setHints([]);
+    const timer = setTimeout(
+      () => {
+        const parts = full.split('/');
+        folderHints(full, insideModel, controller.signal)
+          .then((found) => {
+            if (controller.signal.aborted) return;
+            knowledge.learn(
+              parts.slice(0, -1).map((part) => part.trim()),
+              parts.at(-1) ?? '',
+              found,
+            );
+            setHints(found);
+            setError('');
+          })
+          .catch((e: unknown) => {
+            if (!controller.signal.aborted) setError(errorText(e));
+          })
+          .finally(() => {
+            if (!controller.signal.aborted) setLoading(false);
+          });
+      },
+      firstPath.current ? 0 : HINT_PAUSE,
+    );
+    firstPath.current = false;
     return () => {
       controller.abort();
       clearTimeout(timer);
@@ -111,6 +124,8 @@ export function PathField({
     <Stack spacing={0.5}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
         <Autocomplete
+          loading={loading}
+          loadingText={<CircularProgress size={16} aria-label="Загрузка подсказок" />}
           freeSolo
           autoHighlight
           size="small"
@@ -164,14 +179,18 @@ export function PathField({
           {PICK_TITLE}
         </Button>
       </Stack>
-      {willCreate && (
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          <ErrorOutline fontSize="small" color="warning" />
-          <Typography variant="body2">
-            {insideModel ? 'Такая папка будет создана' : 'Такая папка будет создана. Теги вне моделей начинаются с «_»'}
-          </Typography>
-        </Stack>
-      )}
+      <Box sx={{ minHeight: 24 }}>
+        {willCreate && (
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+            <ErrorOutline fontSize="small" color="warning" />
+            <Typography variant="body2">
+              {insideModel
+                ? 'Такая папка будет создана'
+                : 'Такая папка будет создана. Теги вне моделей начинаются с «_»'}
+            </Typography>
+          </Stack>
+        )}
+      </Box>
     </Stack>
   );
 }

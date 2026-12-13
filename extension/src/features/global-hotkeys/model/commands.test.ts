@@ -21,9 +21,9 @@ describe('runGlobalCommand', () => {
 
   it('opens the form for a web page but not for a browser page', async () => {
     const { runGlobalCommand } = await import('./commands');
-    browser.tabs.query.mockResolvedValue([{ url: 'https://example.com/v' }]);
+    browser.tabs.query.mockResolvedValue([{ id: 17, url: 'https://example.com/v' }]);
     await runGlobalCommand('download-form', actions);
-    expect(actions.openDownloadForm).toHaveBeenCalledWith('https://example.com/v');
+    expect(actions.openDownloadForm).toHaveBeenCalledWith('https://example.com/v', 17);
     browser.tabs.query.mockResolvedValue([{ url: 'chrome://extensions' }]);
     await runGlobalCommand('download-form', actions);
     expect(actions.openDownloadForm).toHaveBeenCalledTimes(1);

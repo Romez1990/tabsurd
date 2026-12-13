@@ -4,15 +4,8 @@ import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useCallback, useEffect, useState } from 'react';
-import {
-  type LibraryRoot,
-  lastModelFolder,
-  libraryRoots,
-  listFolders,
-  type ModelMatch,
-  recentFolders,
-} from '@/entities/download';
+import { useCallback, useLayoutEffect, useState } from 'react';
+import { listFolders, type ModelMatch } from '@/entities/download';
 import { errorText } from '@/shared/lib';
 import { canSaveLink, linkTarget } from '../model/link-target';
 import {
@@ -23,6 +16,7 @@ import {
   libraryPath,
   modelOfFolder,
 } from '../model/model-path';
+import type { PreparedForm } from '../model/prepare';
 import { CreateModel } from './CreateModel';
 import { ModelSearchField } from './ModelSearchField';
 import { PathField } from './PathField';
@@ -30,7 +24,6 @@ import { PathField } from './PathField';
 const CREATE = 'create';
 const ADD = 'add';
 const LOOSE = 'loose';
-const NO_ROOTS: LibraryRoot[] = [];
 
 /**
  * What the form passes on: the folder (null while it is not valid), the model to save the link in, the model of the
@@ -49,12 +42,14 @@ export interface FolderPick {
  * suggestions or chosen in the dialog of Windows.
  */
 export function FolderChoice({
+  folders: { roots, history },
   found,
   channelUrl,
   channelName,
   linkable,
   onChange,
 }: {
+  folders: NonNullable<PreparedForm['folders']>;
   found: { models: string[]; found_by: string | null };
   channelUrl: string;
   channelName: string;
@@ -62,8 +57,7 @@ export function FolderChoice({
   linkable: boolean;
   onChange: (pick: FolderPick) => void;
 }) {
-  const roots = useRoots();
-  const recent = useRecent();
+  const recent = history.recent;
   const [choice, setChoice] = useState(found.models[0] ?? LOOSE);
   const [created, setCreated] = useState<string | null>(null);
   const [added, setAdded] = useState<ModelMatch | null>(null);
@@ -78,7 +72,8 @@ export function FolderChoice({
     choice === CREATE ? created : choice === ADD ? (added?.folder ?? null) : choice === LOOSE ? null : choice;
   const picked = choice === ADD;
   const linkTo = linkable ? linkTarget({ model, picked, foundBy: found.found_by, saveLink }) : null;
-  const inside = model ? insides[model] : undefined;
+  const last = model && history.last(model);
+  const inside = model ? (insides[model] ?? ((last && insidePath(model, last)) || DEFAULT_INSIDE)) : undefined;
   const looseShown = loose ?? (recent[0] ? libraryPath(recent[0], roots) : '');
   const looseFull = absolutePath(looseShown, roots);
   const unknownLibrary = looseShown.trim() !== '' && roots.length > 0 && looseFull === null;
@@ -91,19 +86,10 @@ export function FolderChoice({
       : null;
   const insideModel = choice !== LOOSE;
 
-  useEffect(() => onChange({ folder, linkTo, model, insideModel }), [folder, linkTo, model, insideModel, onChange]);
-
-  // The path of a model opens with the last one used for it, else with New.
-  useEffect(() => {
-    if (!model || insides[model] !== undefined) return;
-    let alive = true;
-    void lastModelFolder(model).then((last) => {
-      if (alive) setInsides((all) => ({ ...all, [model]: (last && insidePath(model, last)) || DEFAULT_INSIDE }));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [model, insides]);
+  useLayoutEffect(
+    () => onChange({ folder, linkTo, model, insideModel }),
+    [folder, linkTo, model, insideModel, onChange],
+  );
 
   const setInside = useCallback((value: string) => model && setInsides((all) => ({ ...all, [model]: value })), [model]);
 
@@ -208,20 +194,4 @@ export function FolderChoice({
       )}
     </Stack>
   );
-}
-
-function useRoots(): readonly LibraryRoot[] {
-  const [roots, setRoots] = useState(NO_ROOTS);
-  useEffect(() => {
-    libraryRoots().then(setRoots, (e: unknown) => console.error(e));
-  }, []);
-  return roots;
-}
-
-function useRecent(): string[] {
-  const [recent, setRecent] = useState<string[]>([]);
-  useEffect(() => {
-    recentFolders().then(setRecent, (e: unknown) => console.error(e));
-  }, []);
-  return recent;
 }

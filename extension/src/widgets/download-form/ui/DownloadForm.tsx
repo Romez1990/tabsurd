@@ -9,12 +9,11 @@ import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type ChannelCheck,
   type Check,
   checkChannel,
-  checkVideo,
   enqueueChannel,
   enqueueVideo,
   type Filters,
@@ -22,10 +21,8 @@ import {
   linkModel,
   type PageKind,
   pageKind,
-  readPageCheck,
   rememberFolder,
   requestCookieAccess,
-  requestPageCheck,
   type Subscription,
   subscribe,
 } from '@/entities/download';
@@ -33,6 +30,7 @@ import { DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
+import { type PreparedForm, prepareForm } from '../model/prepare';
 import type { FormResult } from '../model/result';
 import { ChannelActions, type ChannelMode } from './ChannelActions';
 import { ChannelTarget } from './ChannelTarget';
@@ -98,7 +96,9 @@ function NewDownload({
 }) {
   const [kind, setKind] = useState<PageKind>(() => initialKind ?? pageKind(url) ?? 'video');
   const [mode, setMode] = useState<ChannelMode>(initialMode);
-  const [check, setCheck] = useState<Check | ChannelCheck | null>(null);
+  const [prepared, setPrepared] = useState<PreparedForm | null>(null);
+  const check = prepared?.check;
+  const generation = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   /** The folder of the video, or the model of a channel; and the model to save the channel link in (null: nowhere). */
@@ -119,22 +119,20 @@ function NewDownload({
 
   async function load(nextKind = kind) {
     setBusy(true);
-    setCheck(null);
+    const current = ++generation.current;
+    setPrepared(null);
+    setFolder(null);
+    setMatching(null);
+    setError('');
     try {
-      const previous = tabId === undefined ? undefined : await readPageCheck(tabId, url, nextKind);
-      if (previous?.error) setError(previous.error);
-      const result =
-        tabId !== undefined
-          ? await requestPageCheck(tabId, url, true, nextKind)
-          : nextKind === 'video'
-            ? await checkVideo(url)
-            : await checkChannel(url);
-      setCheck(result);
-      setError('');
+      const result = await prepareForm(url, nextKind, tabId);
+      if (current !== generation.current) return;
+      if ('videos' in result.check) setMatching(result.check.matching);
+      setPrepared(result);
     } catch (e) {
-      setError(errorText(e));
+      if (current === generation.current) setError(errorText(e));
     } finally {
-      setBusy(false);
+      if (current === generation.current) setBusy(false);
     }
   }
   // Recount on a filter change: the service keeps the channel list in memory and does not contact the site.
@@ -176,7 +174,7 @@ function NewDownload({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the check runs once when the window opens; later only on demand.
   useEffect(() => {
-    void load();
+    if (!generation.current) void load();
   }, []);
 
   const onTarget = useCallback((target: string | null, link: string | null) => {
@@ -228,7 +226,7 @@ function NewDownload({
   const video = check && 'video' in check ? check : null;
   const channel = check && 'videos' in check ? check : null;
   // No need to wait for the count of a download: the group is queued showing "counting…".
-  const canSubmit = Boolean(folder) && !busy && !(mode === 'download' && matching === 0);
+  const canSubmit = Boolean(check && folder) && !busy && !(mode === 'download' && matching === 0);
   // Enter queues what is in the form (in a text field only: a focused button handles Enter itself); Esc closes the popup.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -242,6 +240,8 @@ function NewDownload({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   });
+
+  if (!prepared && !error) return <LinearProgress />;
 
   return (
     <Stack sx={{ height: '100%', minHeight: 0 }}>
@@ -317,8 +317,9 @@ function NewDownload({
             )}
           </Paper>
         )}
-        {video && (
+        {video && prepared?.folders && (
           <FolderChoice
+            folders={prepared.folders}
             key={url}
             found={video}
             channelUrl={video.video.channel_url ?? url}
@@ -369,6 +370,7 @@ function NewDownload({
         )}
         {check && (
           <GroupSettings
+            presets={prepared?.presets}
             preset={preset}
             onPreset={setPreset}
             bySite

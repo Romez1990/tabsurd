@@ -1,4 +1,5 @@
 import Autocomplete from '@mui/material/Autocomplete';
+import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -12,14 +13,18 @@ const PAUSE = 250;
 export function ModelSearchField({ onPick }: { onPick: (match: ModelMatch) => void }) {
   const [query, setQuery] = useState('');
   const [options, setOptions] = useState<ModelMatch[]>([]);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let alive = true;
     if (!query.trim()) {
       setOptions([]);
+      setLoading(false);
       return;
     }
+    setLoading(true);
+    setOptions([]);
     const timer = setTimeout(() => {
       searchModels(query)
         .then((found) => {
@@ -27,7 +32,10 @@ export function ModelSearchField({ onPick }: { onPick: (match: ModelMatch) => vo
           setOptions(found);
           setError('');
         })
-        .catch((e: unknown) => alive && setError(errorText(e)));
+        .catch((e: unknown) => alive && setError(errorText(e)))
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
     }, PAUSE);
     return () => {
       alive = false;
@@ -37,6 +45,8 @@ export function ModelSearchField({ onPick }: { onPick: (match: ModelMatch) => vo
 
   return (
     <Autocomplete
+      loading={loading}
+      loadingText={<CircularProgress size={16} aria-label="Загрузка подсказок" />}
       size="small"
       options={options}
       filterOptions={(all) => all}

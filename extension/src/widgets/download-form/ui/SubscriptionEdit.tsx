@@ -8,6 +8,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -20,7 +21,7 @@ import {
   unsubscribe,
   updateSubscription,
 } from '@/entities/download';
-import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
+import { GroupSettings, GroupSettingsFooter, loadPresets, type Preset } from '@/features/recompress-presets';
 import { type RunPreset, useServiceTopic } from '@/shared/api';
 import { errorText } from '@/shared/lib';
 import type { FormResult } from '../model/result';
@@ -43,35 +44,60 @@ export function SubscriptionEdit({
   onDone: (result: FormResult) => void;
   onClose: () => void;
 }) {
-  const found = useSubscription(url, subscription);
-  if (found === 'missing') return <Alert severity="warning">Подписки на этот канал нет</Alert>;
-  if (!found) return null;
-  return <EditFields key={found.id} subscription={found} onDone={onDone} onClose={onClose} />;
-}
-
-/** The given subscription, or the one to the channel at the address (the service tells the id, the topic the rest). */
-function useSubscription(url: string, given: Subscription | undefined): Subscription | 'missing' | null {
-  const [id, setId] = useState<number | null | undefined>(given?.id);
-  const { snapshot } = useServiceTopic('subscriptions', true);
+  const { snapshot } = useServiceTopic('subscriptions', !subscription);
+  const [data, setData] = useState<{ id: number | null; presets: Preset[] }>();
+  const [failure, setFailure] = useState('');
+  const load = useCallback(async () => {
+    setFailure('');
+    const [id, presets] = await Promise.all([subscription ? subscription.id : knownSubscription(url), loadPresets()]);
+    return { id, presets };
+  }, [subscription, url]);
   useEffect(() => {
-    if (given) return;
-    void knownSubscription(url)
-      .then(setId)
-      .catch((e: unknown) => {
-        console.error(e);
-        setId(null);
-      });
-  }, [url, given]);
-  if (given) return given;
-  if (id === null) return 'missing';
-  return snapshot?.find((s) => s.id === id) ?? null;
+    let active = true;
+    void load().then(
+      (result) => {
+        if (active) setData(result);
+      },
+      (error: unknown) => {
+        if (active) setFailure(errorText(error));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [load]);
+  if (failure)
+    return (
+      <Alert
+        severity="error"
+        action={
+          <Button
+            onClick={() => {
+              void load().then(setData, (error: unknown) => setFailure(errorText(error)));
+            }}
+          >
+            Повторить
+          </Button>
+        }
+      >
+        {failure}
+      </Alert>
+    );
+  if (!data) return <LinearProgress />;
+  const { id, presets } = data;
+  const found = subscription ?? snapshot?.find((item) => item.id === id);
+  if (id === null) return <Alert severity="warning">Подписки на этот канал нет</Alert>;
+  if (!found) return <LinearProgress />;
+  return <EditFields presets={presets} key={found.id} subscription={found} onDone={onDone} onClose={onClose} />;
 }
 
 function EditFields({
+  presets,
   subscription,
   onDone,
   onClose,
 }: {
+  presets: Preset[];
   subscription: Subscription;
   onDone: (result: FormResult) => void;
   onClose: () => void;
@@ -167,6 +193,7 @@ function EditFields({
         />
         <FiltersForm filters={filters} onChange={setFilters} />
         <GroupSettings
+          presets={presets}
           preset={preset}
           onPreset={setPreset}
           bySite
