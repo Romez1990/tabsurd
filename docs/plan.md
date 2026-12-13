@@ -2,6 +2,8 @@
 
 Здесь только то, что осталось сделать. Сделанное отмечается галочками, а законченные этапы убираются из плана (их история — в git). Этапы идут в порядке выполнения. Коммит — в конце этапа.
 
+- [ ] Генерировать PNG из `assets/icon.svg` при запуске WXT и проверить размеры, манифест и пути уведомлений (technologies.md, § 2.1).
+
 Связанные документы: `docs/specification.md` (идея и общие решения), `docs/extension/specification.md`, `docs/extension/technologies.md`, `docs/sync_server/specification.md`, `docs/sync_server/technologies.md`, `tidy-reel/docs/local_service/local_service.md`, `tidy-reel/docs/Prime Time/watch_stats.md`.
 
 Расширение и сервер синхронизации — в репозитории `tabsurd`; локальный сервис и Prime Time (учёт просмотров, оценка интереса) — в Tidy Reel. Ссылки `tidy-reel/docs/…` ведут в репозиторий Tidy Reel.
