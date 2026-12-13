@@ -1216,7 +1216,7 @@ export interface paths {
         put?: never;
         /**
          * Show Item
-         * @description The file in Explorer: the kept original (the default) or the compressed copy (local_service.md, 7.5.0).
+         * @description Select the file in Explorer or open the download destination (local_service.md, 7.5.0).
          */
         post: operations["show_item"];
         delete?: never;
