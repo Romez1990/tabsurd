@@ -22,15 +22,6 @@ export function useSelection() {
 
 /** Only the handle starts a drag. Retain the sortable keyboard sensor. */
 export function QueueGrip({ handle, kind, id }: { handle: DragHandleProps; kind: Kind; id: number }) {
-  useEffect(() => {
-    setSaved((prev) =>
-      prev.filters !== filters
-        ? { filters, page, value: empty }
-        : prev.page === page
-          ? prev
-          : { filters, page, value: { groups: prev.value.groups, jobs: prev.value.jobs } },
-    );
-  }, [filters, page]);
   const selection = useSelection();
   return (
     <Box
