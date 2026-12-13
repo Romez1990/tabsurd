@@ -1,40 +1,62 @@
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
+import LinearProgress from '@mui/material/LinearProgress';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { type ComponentType, useEffect, useRef, useState } from 'react';
+import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useAttention } from '@/entities/queue';
 import { AttentionBanner } from '@/features/queue-attention';
 import { ServerLamps } from '@/features/server-lamps';
-import { DownloadsPage } from '@/pages/downloads';
-import { DuplicatesPage } from '@/pages/duplicates';
-import { RecompressPage } from '@/pages/recompress';
-import { RecoveryPage } from '@/pages/recovery';
-import { SavedPage } from '@/pages/saved';
-import { SearchPage } from '@/pages/search';
-import { SettingsPage } from '@/pages/settings';
-import { TrashPage } from '@/pages/trash';
-import { VideosPage } from '@/pages/videos';
-import { WindowsPage } from '@/pages/windows';
+
 import { HeaderSlot, TabTitleContext, useBrowserTabTitle, usePageHotkeys } from '@/shared/ui';
 import { Player } from '@/widgets/player';
 import { useWheelScroll } from './use-wheel-scroll';
 
 /** Sections of the extension main page, by the address after `#`. */
 const sections: Record<string, { title: string; page: ComponentType; hidden?: boolean }> = {
-  search: { title: 'Поиск', page: SearchPage },
-  saved: { title: 'Сохранённые', page: SavedPage },
-  videos: { title: 'Видео', page: VideosPage },
-  duplicates: { title: 'Дубликаты', page: DuplicatesPage },
-  downloads: { title: 'Скачивание', page: DownloadsPage },
-  recompress: { title: 'Сжатие', page: RecompressPage },
-  windows: { title: 'Окна', page: WindowsPage },
-  recovery: { title: 'Восстановление', page: RecoveryPage },
-  trash: { title: 'Корзина', page: TrashPage },
-  settings: { title: 'Настройки', page: SettingsPage },
+  search: {
+    title: 'Поиск',
+    page: lazy(() => import('@/pages/search').then((module) => ({ default: module.SearchPage }))),
+  },
+  saved: {
+    title: 'Сохранённые',
+    page: lazy(() => import('@/pages/saved').then((module) => ({ default: module.SavedPage }))),
+  },
+  videos: {
+    title: 'Видео',
+    page: lazy(() => import('@/pages/videos').then((module) => ({ default: module.VideosPage }))),
+  },
+  duplicates: {
+    title: 'Дубликаты',
+    page: lazy(() => import('@/pages/duplicates').then((module) => ({ default: module.DuplicatesPage }))),
+  },
+  downloads: {
+    title: 'Скачивание',
+    page: lazy(() => import('@/pages/downloads').then((module) => ({ default: module.DownloadsPage }))),
+  },
+  recompress: {
+    title: 'Сжатие',
+    page: lazy(() => import('@/pages/recompress').then((module) => ({ default: module.RecompressPage }))),
+  },
+  windows: {
+    title: 'Окна',
+    page: lazy(() => import('@/pages/windows').then((module) => ({ default: module.WindowsPage }))),
+  },
+  recovery: {
+    title: 'Восстановление',
+    page: lazy(() => import('@/pages/recovery').then((module) => ({ default: module.RecoveryPage }))),
+  },
+  trash: {
+    title: 'Корзина',
+    page: lazy(() => import('@/pages/trash').then((module) => ({ default: module.TrashPage }))),
+  },
+  settings: {
+    title: 'Настройки',
+    page: lazy(() => import('@/pages/settings').then((module) => ({ default: module.SettingsPage }))),
+  },
 };
 const SECTIONS_WITH_OWN_TITLE = new Set(['search', 'saved', 'videos', 'downloads', 'recompress', 'recovery']);
 const DEFAULT_SECTION = 'windows';
@@ -91,7 +113,9 @@ export function AppRouter() {
         <HeaderSlot.Provider value={headerSlot}>
           <TabTitleContext.Provider value={{ section: title, needsDecision }}>
             {!SECTIONS_WITH_OWN_TITLE.has(section) && <DefaultTabTitle />}
-            <Page />
+            <Suspense fallback={<LinearProgress />}>
+              <Page />
+            </Suspense>
           </TabTitleContext.Provider>
         </HeaderSlot.Provider>
       </Container>

@@ -33,7 +33,8 @@ try {
               if (output.type !== 'chunk') continue;
               sources.set(file, {
                 modules: Object.keys(output.modules),
-                imports: [...output.imports, ...output.dynamicImports],
+                imports: output.imports,
+                dynamic: output.dynamicImports,
               });
             }
           },
@@ -41,6 +42,22 @@ try {
       ],
     }),
   });
+  if (mode === 'production') {
+    const folder = join(outDir, 'extension');
+    const popup = graph(await htmlScripts(folder, 'popup.html'));
+    const app = graph(await htmlScripts(folder, 'app.html'));
+    if (popup.dynamic.size || popup.player || popup.router || [...popup.pages].join() !== 'popup')
+      throw new Error(`Unexpected popup dependencies: ${[...popup.pages].join()}`);
+    if (app.pages.size || app.dynamic.size !== 10) throw new Error(`Unexpected app routes: ${[...app.pages].join()}`);
+    const pages = new Set();
+    for (const file of app.dynamic) {
+      const route = graph([file], app.files);
+      if (route.dynamic.size || route.pages.size !== 1 || route.pages.has('popup'))
+        throw new Error(`Unexpected dependencies of ${file}: ${[...route.pages].join()}`);
+      for (const page of route.pages) pages.add(page);
+    }
+    if (pages.size !== app.dynamic.size) throw new Error('Duplicate route modules');
+  }
   const result = {};
   for (const target of targets) {
     const folder = join(outDir, 'extension');
@@ -51,7 +68,7 @@ try {
       const source = sources.get(file);
       if (!source) throw new Error(`Missing chunk graph for ${file} in ${target}`);
       scripts.add(file);
-      for (const chunk of source.imports) visit(chunk);
+      for (const chunk of [...source.imports, ...source.dynamic]) visit(chunk);
     }
     for (const file of entry) visit(file);
     let bytes = 0;
@@ -90,4 +107,26 @@ async function htmlScripts(folder, name) {
   );
   if (!scripts.length) throw new Error(`No scripts found in ${name}`);
   return scripts;
+}
+
+function graph(entries, loaded = new Set()) {
+  const pages = new Set();
+  const dynamic = new Set();
+  const files = new Set(entries);
+  let player = false;
+  let router = false;
+  for (const file of files) {
+    const source = sources.get(file);
+    if (!source) throw new Error(`Missing chunk ${file}`);
+    for (const child of source.imports) if (!loaded.has(child)) files.add(child);
+    for (const child of source.dynamic) dynamic.add(child);
+    for (const id of source.modules) {
+      const path = id.replaceAll('\\', '/');
+      const page = path.match(/\/src\/pages\/([^/]+)\//)?.[1];
+      if (page) pages.add(page);
+      if (path.includes('/src/widgets/player/')) player = true;
+      if (path.endsWith('/src/app/router.tsx')) router = true;
+    }
+  }
+  return { files, pages, dynamic, player, router };
 }
