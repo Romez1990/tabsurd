@@ -29,6 +29,7 @@ import {
   CopyDecisionActions,
   type CounterKind,
   dropMoves,
+  PauseButton,
   Queue,
   QueueCounters,
   QueueFilters,
@@ -192,7 +193,11 @@ export function QueuePage() {
                     onPause={(paused) => run(() => pauseQueue(paused))}
                   />
                 )}
-                <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
+                <QueueFilters
+                  counts={queue?.filter_counts}
+                  value={address.filters}
+                  onChange={(filters) => setAddress({ filters, page: 1 })}
+                />
               </>
             }
           >
@@ -261,7 +266,15 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
   const live = group.remaining.count > 0 || group.remaining.counting;
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
   const groupMove: QueueMove = {
-    ...(group.state === 'cancelled' ? { trash: onTrash } : {}),
+    ...(group.cancel_action
+      ? {
+          cancel: {
+            label: group.cancel_action === 'delete' ? 'Отменить и удалить' : 'Отменить',
+            run: () => act('cancel'),
+          },
+        }
+      : {}),
+    ...(group.can_trash ? { trash: onTrash } : {}),
     disabled: !canMove,
     priority: {
       value: group.priority,
@@ -271,7 +284,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
     toEnd: () => run(() => sendMoves(moveGroup, [[group.id, 'end']])),
   };
   const itemMove = ({ id, state }: DownloadJob): QueueMove => ({
-    ...(state === 'cancelled' ? { trash: () => run(() => trashQueueJob('downloads', id)) } : {}),
+    ...(['cancelled', 'no_music'].includes(state) ? { trash: () => run(() => trashQueueJob('downloads', id)) } : {}),
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
@@ -289,25 +302,31 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
             <QueuePriorityBadge value={group.priority} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap component="div">
-                {/* The videos of a redownload replace archive files (docs/extension/pages/downloads.md, section 3). */}
-                {group.kind === 'redownload' && <Chip size="small" label="Перескачивание" sx={{ mr: 1 }} />}
                 {group.title}
                 {group.continued && ' (продолжение)'}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {remainingText(group.remaining, 'video')} · сделано {group.finished} из {group.videos}
+                {group.created_at && new Date(group.created_at).toLocaleString('ru-RU')} · {group.finished}/
+                {group.videos} видео
               </Typography>
             </Box>
+            <Chip
+              size="small"
+              variant="outlined"
+              label={
+                (
+                  {
+                    video: 'Видео',
+                    channel: 'Канал',
+                    subscription: 'Подписка',
+                    redownload: 'Перескачивание',
+                  } as Record<string, string>
+                )[group.kind] ?? group.kind
+              }
+            />
             <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
-              {live && (
-                <Button size="small" onClick={() => act(group.paused ? 'resume' : 'pause')}>
-                  {group.paused ? 'Продолжить' : 'Пауза'}
-                </Button>
-              )}
-              {group.cancel_action && (
-                <Button size="small" color="warning" onClick={() => act('cancel')}>
-                  {group.cancel_action === 'delete' ? 'Отменить и удалить' : 'Отменить'}
-                </Button>
+              {(live || group.paused) && (
+                <PauseButton paused={group.paused} onClick={() => act(group.paused ? 'resume' : 'pause')} />
               )}
               {groupMove.trash && <QueueTrashButton onTrash={groupMove.trash} />}
             </Stack>

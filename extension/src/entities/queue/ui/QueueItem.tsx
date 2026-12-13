@@ -13,13 +13,14 @@ import Popover from '@mui/material/Popover';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { type MouseEvent, type ReactNode, useState } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ItemAction } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import type { ListView } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
 import { LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
+import { progressText } from '../model/format';
 import { MessageKindIcon, MessageLine, type QueueMessage } from './MessageLine';
 import { MoveMenuItems, type QueueMove, QueueTrashButton } from './QueueMoveMenu';
 import { queueRowSx } from './queue-row-sx';
@@ -88,6 +89,13 @@ export interface QueueItemProps {
 /** One item of a queue in the view «Строки» or «Сетка», with the menu on the right button. */
 export function QueueItem(props: QueueItemProps) {
   const { item } = props;
+  const percent = usePercent(item);
+  const display = {
+    ...item,
+    stateLabel: item.stateLabel + percent,
+    caption: item.caption.replace(/ [0-9]+%$/, '') + percent,
+  };
+
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   return (
     <Box
@@ -99,7 +107,7 @@ export function QueueItem(props: QueueItemProps) {
       }}
       {...{ [LIST_ITEM_ATTRIBUTE]: `queue-${item.id}` }}
     >
-      {props.view === 'grid' ? <QueueCard {...props} /> : <QueueRow {...props} />}
+      {props.view === 'grid' ? <QueueCard {...props} item={display} /> : <QueueRow {...props} item={display} />}
       <QueueItemMenu
         item={item}
         position={menu}
@@ -177,11 +185,6 @@ function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActi
         </Stack>
         <Stack direction="row" onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
           {decisions}
-          {!item.isLive && item.canCancel && (
-            <Button size="small" onClick={() => onAction('cancel')}>
-              {item.cancelLabel ?? 'Отменить'}
-            </Button>
-          )}
           {item.canRetry && (
             <Tooltip title={withKey('Повторить', keys?.retry)}>
               <Button size="small" onClick={() => onAction('retry')}>
@@ -230,8 +233,6 @@ function QueueCard({ item, target, onAction, onRead, decisions, messageActions, 
         )}
         <MessageBadge
           messages={item.messages}
-          canCancel={item.canCancel}
-          cancelLabel={item.cancelLabel ?? 'Отменить'}
           onRead={onRead}
           decisions={decisions}
           messageActions={messageActions}
@@ -256,16 +257,12 @@ function QueueCard({ item, target, onAction, onRead, decisions, messageActions, 
  */
 function MessageBadge({
   messages,
-  canCancel,
-  cancelLabel,
   onRead,
   decisions,
   messageActions,
   onAction,
 }: Pick<QueueItemProps, 'decisions' | 'messageActions' | 'onAction'> & {
   messages: QueueMessage[];
-  canCancel: boolean;
-  cancelLabel: string;
   onRead: (messageId: number) => void;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -308,11 +305,6 @@ function MessageBadge({
           {decisions && <Stack direction="row">{decisions}</Stack>}
           {open.some((m) => m.kind === 'error') && (
             <Stack direction="row">
-              {canCancel && (
-                <Button size="small" onClick={() => onAction('cancel')}>
-                  {cancelLabel}
-                </Button>
-              )}
               <Button size="small" onClick={() => onAction('retry')}>
                 Повторить
               </Button>
@@ -385,4 +377,24 @@ function QueueItemMenu({
 
 function withKey(title: string, key: string | undefined): string {
   return key ? hotkeyTitle(title, key) : title;
+}
+
+function usePercent(item: QueueItemView) {
+  const [speed, setSpeed] = useState(0);
+  const prev = useRef({ state: '', time: 0, value: 0 });
+  const { progress, state } = item;
+  useEffect(() => {
+    const now = performance.now();
+    const old = prev.current;
+    const value = progress ?? 0;
+    if (old.state !== state || value < old.value) {
+      setSpeed(0);
+    } else if (now - old.time >= 750) {
+      setSpeed(((value - old.value) * 100000) / (now - old.time));
+    } else return;
+    prev.current = { state, time: now, value };
+  }, [progress, state]);
+  return progress != null && ['running', 'compressing', 'downloading'].includes(state)
+    ? ' ' + progressText(progress, speed)
+    : '';
 }

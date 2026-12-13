@@ -1,3 +1,4 @@
+import ChevronRight from '@mui/icons-material/ChevronRight';
 import DeleteOutline from '@mui/icons-material/DeleteOutlined';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
@@ -5,7 +6,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Tooltip from '@mui/material/Tooltip';
 import { type MouseEvent, type ReactNode, useState } from 'react';
-import { QUEUE_PRIORITIES } from './QueuePriority';
+import { QUEUE_PRIORITIES, QueuePriorityBadge } from './QueuePriority';
 
 /** The far moves of an item or a group, for the menu on the right button. */
 export interface QueueMove {
@@ -13,6 +14,7 @@ export interface QueueMove {
   toStart: () => void;
   toEnd: () => void;
   priority?: { value: number; change: (value: number) => void };
+  cancel?: { label: string; run: () => void };
   trash?: () => void;
   groupPause?: { paused: boolean; toggle: () => void };
 }
@@ -40,13 +42,14 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
           </MenuItem>,
         ]
       : []),
-    ...(priority
-      ? QUEUE_PRIORITIES.map((value) => (
-          <MenuItem key={value} selected={priority.value === value} onClick={act(() => priority.change(value))}>
-            Приоритет {value}
-          </MenuItem>
-        ))
+    ...(move.cancel
+      ? [
+          <MenuItem key="cancel" onClick={act(move.cancel.run)}>
+            {move.cancel.label}
+          </MenuItem>,
+        ]
       : []),
+    ...(priority ? [<PriorityMenu key="priority" priority={priority} onClose={onClose} />] : []),
     <MenuItem key="start" disabled={move.disabled} onClick={act(move.toStart)}>
       Вниз списка
     </MenuItem>,
@@ -96,5 +99,46 @@ export function QueueGroupMenu({ move, children }: { move: QueueMove; children: 
         <MoveMenuItems move={move} onClose={() => setPosition(null)} />
       </Menu>
     </Box>
+  );
+}
+
+function PriorityMenu({ priority, onClose }: { priority: NonNullable<QueueMove['priority']>; onClose: () => void }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <MenuItem
+        aria-haspopup="menu"
+        onMouseEnter={(e) => setAnchor(e.currentTarget)}
+        onClick={(e) => setAnchor(e.currentTarget)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight') setAnchor(e.currentTarget);
+        }}
+      >
+        Приоритет <ChevronRight sx={{ ml: 'auto' }} />
+      </MenuItem>
+      <Menu
+        open={!!anchor}
+        anchorEl={anchor}
+        anchorOrigin={{ horizontal: 'right', vertical: 'top' }}
+        transformOrigin={{ horizontal: 'left', vertical: 'top' }}
+        onClose={() => setAnchor(null)}
+        slotProps={{ paper: { onMouseLeave: () => setAnchor(null) } }}
+      >
+        {QUEUE_PRIORITIES.map((value) => (
+          <MenuItem
+            key={value}
+            selected={priority.value === value}
+            onClick={() => {
+              setAnchor(null);
+              onClose();
+              priority.change(value);
+            }}
+          >
+            <QueuePriorityBadge value={value} />
+            {priority.value === value ? ' ✓' : ''}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
   );
 }

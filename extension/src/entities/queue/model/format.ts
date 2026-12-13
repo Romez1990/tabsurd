@@ -17,11 +17,19 @@ export function remainingText(remaining: Remaining, unit: keyof typeof UNITS): s
   const count = remaining.count;
   const items = plural(count, UNITS[unit]);
   if (remaining.counting) return count ? `осталось ${count} ${items} · подсчитывается…` : 'подсчитывается…';
+  if (remaining.frees != null) {
+    const time = count && remaining.seconds ? ' · ' + formatDuration(remaining.seconds) : '';
+    const space =
+      remaining.frees > 0
+        ? ' · ≈ освободится ' + formatSize(remaining.frees)
+        : remaining.frees < 0
+          ? ' · ≈ потребуется ' + formatSize(-remaining.frees)
+          : '';
+    return 'осталось ' + count + ' ' + items + time + space;
+  }
   if (!count) return 'ничего не осталось';
   if (remaining.seconds == null) return `осталось ${count} ${items}`;
   const time = formatDuration(remaining.seconds);
-  if (remaining.frees != null)
-    return `осталось ${count} ${items} · ${time} · ≈ освободится ${formatSize(remaining.frees)}`;
   if (remaining.bytes == null) return `осталось ${count} ${items} · ${time}`;
   const size = formatSize(remaining.bytes);
   return remaining.approximate
@@ -59,4 +67,11 @@ export function formatSize(bytes: number): string {
   }
   const text = value < 10 && i > 0 ? value.toFixed(1).replace('.', ',').replace(/,0$/, '') : String(Math.round(value));
   return `${text} ${units[i]}`;
+}
+
+/** Change precision at 1 and 0.1 percentage points per second. */
+export function progressText(share: number, speed: number) {
+  const digits = speed >= 1 ? 0 : speed >= 0.1 ? 1 : 2;
+  const value = share >= 1 ? 100 : Math.min(share * 100, 100 - 10 ** -digits);
+  return '(' + value.toFixed(digits).replace('.', ',') + '%)';
 }

@@ -18,7 +18,7 @@ export function QueuePriorityField({ value, onChange }: { value: number; onChang
     >
       {QUEUE_PRIORITIES.map((priority) => (
         <MenuItem key={priority} value={priority}>
-          {priority}
+          <QueuePriorityBadge value={priority} />
         </MenuItem>
       ))}
     </TextField>
@@ -38,7 +38,7 @@ export function QueuePriorityBadge({ value }: { value: number }) {
         return {
           display: 'inline-grid',
           placeItems: 'center',
-          borderRadius: 1,
+          borderRadius: '50%',
           minWidth: 20,
           height: 20,
           fontSize: '0.75rem',

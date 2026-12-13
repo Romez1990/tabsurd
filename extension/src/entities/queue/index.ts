@@ -12,6 +12,7 @@ export { QueueGroupMenu, type QueueMove, QueueTrashButton } from './ui/QueueMove
 export {
   type CounterKind,
   CreateFooter,
+  PauseButton,
   Queue,
   QueueCounters,
   QueueFilters,

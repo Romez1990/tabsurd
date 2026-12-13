@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_QUEUE_STATE, queueStateOfHash, readQueueState, writeQueueState } from './address';
-import { formatDuration, formatSize, remainingText } from './format';
+import { formatDuration, formatSize, progressText, remainingText } from './format';
 
 describe('queue state in the address', () => {
   it('keeps only what differs from the defaults', () => {
@@ -44,4 +44,11 @@ describe('remaining', () => {
     expect(formatSize(450 * 1024 ** 2)).toBe('450 МБ');
     expect(formatSize(2 * 1024 ** 3)).toBe('2 ГБ');
   });
+});
+
+it('formats slow progress without premature completion', () => {
+  expect(progressText(0.4321, 1)).toBe('(43%)');
+  expect(progressText(0.4321, 0.1)).toBe('(43,2%)');
+  expect(progressText(0.4321, 0.01)).toBe('(43,21%)');
+  expect(progressText(0.99999, 0)).toBe('(99,99%)');
 });

@@ -21,6 +21,7 @@ import {
   dropMoves,
   formatDuration,
   formatSize,
+  PauseButton,
   Queue,
   QueueCounters,
   QueueFilters,
@@ -60,7 +61,7 @@ import {
   readMessage,
 } from '@/entities/recompress';
 import { FolderTree, queueFileReason, useFolderTree } from '@/features/folder-tree';
-import { GroupSettings, GroupSettingsFooter, presetName, usePresets } from '@/features/recompress-presets';
+import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import {
   NO_RUN_PRESET,
   type RunPreset,
@@ -99,7 +100,6 @@ export function RecompressPage() {
   const { target, setTarget } = useScrollTarget(groups.flatMap((group) => group.items.map((f) => f.id)));
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
   const { view, cardSize } = slice.prefs;
-  const presets = usePresets();
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: true, hold, run };
@@ -139,7 +139,11 @@ export function RecompressPage() {
                     onPause={(paused) => run(() => pauseQueue(paused))}
                   />
                 )}
-                <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
+                <QueueFilters
+                  counts={queue?.filter_counts}
+                  value={address.filters}
+                  onChange={(filters) => setAddress({ filters, page: 1 })}
+                />
               </>
             }
           >
@@ -161,7 +165,6 @@ export function RecompressPage() {
                       <GroupItem
                         group={group}
                         endsMidway={endsMidway && index === groups.length - 1}
-                        preset={presetName(presets, group.preset_id)}
                         origin={origin}
                         target={target}
                         moving={moving}
@@ -376,8 +379,6 @@ function NoticeIcon({ kind }: { kind: string }) {
 
 interface GroupItemProps {
   group: RecompressGroup;
-  /** The name of the preset of the group. */
-  preset: string;
   origin: string;
   target: number | null;
   moving: QueueMoving;
@@ -388,7 +389,7 @@ interface GroupItemProps {
   endsMidway: boolean;
 }
 
-function GroupItem({ group, preset, origin, target, moving, handle, view, cardSize, endsMidway }: GroupItemProps) {
+function GroupItem({ group, origin, target, moving, handle, view, cardSize, endsMidway }: GroupItemProps) {
   const { run, canMove, hold } = moving;
   const files = group.items;
   const fileIds = files.map((f) => f.id);
@@ -396,6 +397,14 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
   const live = group.state === 'queued' || group.state === 'paused' || group.state === 'running';
   const state = JOB_STATES[group.state] ?? { label: group.state, color: 'default' as const };
   const groupMove: QueueMove = {
+    ...(group.can_cancel
+      ? {
+          cancel: {
+            label: group.items.some((file) => file.state === 'original_waiting') ? 'Отменить и удалить' : 'Отменить',
+            run: () => act('cancel'),
+          },
+        }
+      : {}),
     ...(group.state === 'cancelled' ? { trash: () => act('delete') } : {}),
     disabled: !canMove,
     priority: {
@@ -421,12 +430,11 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
             <QueuePriorityBadge value={group.priority} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap title={displayPath(group.folder)}>
-                {displayPath(group.folder)}
+                {group.title}
                 {group.continued && ' (продолжение)'}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                «{preset}» · сделано {group.done} из {group.total ?? '…'} · освобождено {formatSize(group.saved_bytes)}
-                {live && ` · ${remainingText(group.remaining, 'file')}`}
+                {new Date(group.created_at).toLocaleString('ru-RU')} · {group.done}/{group.total ?? '…'} видео
               </Typography>
               {group.error && (
                 <Typography variant="body2" color="error">
@@ -436,16 +444,11 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
             </Box>
             <Chip size="small" color={state.color} label={state.label} />
             <Stack direction="row" spacing={0.5} onClick={(e) => e.stopPropagation()} sx={{ alignItems: 'center' }}>
-              {live && (
-                <Button size="small" onClick={() => act(group.state === 'paused' ? 'resume' : 'pause')}>
-                  {group.state === 'paused' ? 'Продолжить' : 'Пауза'}
-                </Button>
-              )}
-              {/* With files waiting for «Готово» the cancellation deletes their copies and asks first. */}
-              {group.can_cancel && (
-                <Button size="small" color="warning" onClick={() => act('cancel')}>
-                  {group.items.some((file) => file.state === 'original_waiting') ? 'Отменить и удалить' : 'Отменить'}
-                </Button>
+              {(live || group.state === 'paused') && (
+                <PauseButton
+                  paused={group.state === 'paused'}
+                  onClick={() => act(group.state === 'paused' ? 'resume' : 'pause')}
+                />
               )}
               {groupMove.trash && <QueueTrashButton onTrash={groupMove.trash} />}
             </Stack>

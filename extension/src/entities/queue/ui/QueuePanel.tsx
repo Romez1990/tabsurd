@@ -1,11 +1,14 @@
-import Button from '@mui/material/Button';
+import Pause from '@mui/icons-material/PauseCircleOutlined';
+import Play from '@mui/icons-material/PlayCircleOutlined';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import type { LocalServiceSchemas } from '@/shared/api';
@@ -58,9 +61,7 @@ export function QueuePanel({
         <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
           {remaining}
         </Typography>
-        <Button size="small" variant="outlined" onClick={() => onPause(!pause)}>
-          {pause ? 'Продолжить' : 'Пауза'}
-        </Button>
+        <PauseButton paused={!!pause} onClick={() => onPause(!pause)} />
       </Stack>
     </Paper>
   );
@@ -101,40 +102,52 @@ const FILTER_COLORS: Record<QueueFilter, 'primary' | 'warning' | 'info' | 'error
 
 /** Queue filters, several allowed; clearing all shows every task. Each button has the colour of its meaning. */
 export function QueueFilters({
+  counts,
   value,
   onChange,
 }: {
+  counts: Record<string, number> | undefined;
   value: readonly QueueFilter[];
   onChange: (filters: QueueFilter[]) => void;
 }) {
   return (
-    <ToggleButtonGroup
-      size="small"
-      sx={{ flexWrap: 'wrap' }}
-      value={value}
-      onChange={(_, next: QueueFilter[]) => onChange(QUEUE_FILTERS.filter((f) => next.includes(f)))}
-    >
-      {QUEUE_FILTERS.map((f) => (
-        <ToggleButton
-          key={f}
-          value={f}
-          sx={(theme) => {
-            const palette = (theme.vars ?? theme).palette;
-            const color = FILTER_COLORS[f];
-            const tone =
-              color === 'grey' ? { main: palette.grey[500], contrastText: palette.common.black } : palette[color];
-            return {
-              color: tone.main,
-              borderColor: tone.main,
-              '&.Mui-selected, &.Mui-selected:hover': { color: tone.contrastText, bgcolor: tone.main },
-              '&:hover': { bgcolor: `color-mix(in srgb, ${tone.main} 12%, transparent)` },
-            };
-          }}
+    <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+      {(
+        [
+          ['working', 'queued', 'paused', 'cancelled', 'done'],
+          ['original_waiting', 'decision', 'unread', 'errors'],
+        ] as const
+      ).map((row) => (
+        <ToggleButtonGroup
+          key={row[0]}
+          size="small"
+          sx={{ flexWrap: 'wrap' }}
+          value={value}
+          onChange={(_, next: QueueFilter[]) => onChange(QUEUE_FILTERS.filter((f) => next.includes(f)))}
         >
-          {FILTER_TITLES[f]}
-        </ToggleButton>
+          {row.map((f) => (
+            <ToggleButton
+              key={f}
+              value={f}
+              sx={(theme) => {
+                const palette = (theme.vars ?? theme).palette;
+                const color = FILTER_COLORS[f];
+                const tone =
+                  color === 'grey' ? { main: palette.grey[500], contrastText: palette.common.black } : palette[color];
+                return {
+                  color: tone.main,
+                  borderColor: tone.main,
+                  '&.Mui-selected, &.Mui-selected:hover': { color: tone.contrastText, bgcolor: tone.main },
+                  '&:hover': { bgcolor: `color-mix(in srgb, ${tone.main} 12%, transparent)` },
+                };
+              }}
+            >
+              {FILTER_TITLES[f]} · {counts?.[f] ?? 0}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
       ))}
-    </ToggleButtonGroup>
+    </Stack>
   );
 }
 
@@ -175,5 +188,17 @@ export function Queue({ controls, children }: { controls: ReactNode; children: R
       </Stack>
       {children}
     </Stack>
+  );
+}
+
+/** The same control pauses a queue or a group. */
+export function PauseButton({ paused, onClick }: { paused: boolean; onClick: () => void }) {
+  const label = paused ? 'Продолжить' : 'Пауза';
+  return (
+    <Tooltip title={label}>
+      <IconButton size="small" aria-label={label} onClick={onClick}>
+        {paused ? <Play /> : <Pause />}
+      </IconButton>
+    </Tooltip>
   );
 }
