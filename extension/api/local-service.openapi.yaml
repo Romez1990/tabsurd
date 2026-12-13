@@ -2721,6 +2721,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/edit:
+    post:
+      tags:
+      - queues
+      summary: Edit Selection
+      description: Preview an edit, or confirm a plan which is still current.
+      operationId: edit_selection
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Edit'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EditPlan'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/pick-original:
+    post:
+      tags:
+      - queues
+      summary: Pick Original
+      description: Select a local source without changing the queue.
+      operationId: pick_original
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - type: string
+                - type: 'null'
+                title: Response Pick Original
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/redownload/files:
     post:
       tags:
@@ -5220,6 +5305,179 @@ components:
       required:
       - keep
       title: DuplicateRequest
+    Edit:
+      properties:
+        groups:
+          items:
+            type: integer
+          type: array
+          title: Groups
+          default: []
+        jobs:
+          items:
+            type: integer
+          type: array
+          title: Jobs
+          default: []
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        folder:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Folder
+        source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
+        reset_edits:
+          type: boolean
+          title: Reset Edits
+          default: false
+        keep_original:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Keep Original
+        thumbnail_only:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Thumbnail Only
+        music_only:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Music Only
+        keep_no_music:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Keep No Music
+        stage:
+          anyOf:
+          - type: string
+            enum:
+            - download
+            - compress
+            - retry
+            - pause
+            - resume
+            - restore
+          - type: 'null'
+          title: Stage
+        confirmation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Confirmation
+      additionalProperties: false
+      type: object
+      title: Edit
+    EditPlan:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Effect'
+          type: array
+          title: Items
+        confirmation:
+          type: string
+          title: Confirmation
+        applied:
+          type: boolean
+          title: Applied
+      type: object
+      required:
+      - items
+      - confirmation
+      - applied
+      title: EditPlan
+    Effect:
+      properties:
+        id:
+          type: integer
+          title: Id
+        state:
+          type: string
+          title: State
+        path:
+          type: string
+          title: Path
+        action:
+          type: string
+          title: Action
+        destination:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Destination
+        original_required:
+          type: boolean
+          title: Original Required
+          default: false
+        preset_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preset Id
+        preset_edits:
+          anyOf:
+          - $ref: '#/components/schemas/PresetFields'
+          - type: 'null'
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        keep_original:
+          type: boolean
+          title: Keep Original
+        thumbnail_only:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Thumbnail Only
+        music_only:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Music Only
+        keep_no_music:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Keep No Music
+        revision:
+          type: integer
+          title: Revision
+      type: object
+      required:
+      - id
+      - state
+      - path
+      - action
+      - keep_original
+      - revision
+      title: Effect
     EnqueueRequest:
       properties:
         append_to:

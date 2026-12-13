@@ -1286,6 +1286,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/{queue}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit Selection
+         * @description Preview an edit, or confirm a plan which is still current.
+         */
+        post: operations["edit_selection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/{queue}/pick-original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pick Original
+         * @description Select a local source without changing the queue.
+         */
+        post: operations["pick_original"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/redownload/files": {
         parameters: {
             query?: never;
@@ -2382,6 +2422,89 @@ export interface components {
              * @enum {string}
              */
             keep: "old" | "new" | "both";
+        };
+        /** Edit */
+        Edit: {
+            /**
+             * Groups
+             * @default []
+             */
+            groups: number[];
+            /**
+             * Jobs
+             * @default []
+             */
+            jobs: number[];
+            /** Name */
+            name?: string | null;
+            /** Folder */
+            folder?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Preset Id */
+            preset_id?: number | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
+            /**
+             * Reset Edits
+             * @default false
+             */
+            reset_edits: boolean;
+            /** Keep Original */
+            keep_original?: boolean | null;
+            /** Thumbnail Only */
+            thumbnail_only?: boolean | null;
+            /** Music Only */
+            music_only?: boolean | null;
+            /** Keep No Music */
+            keep_no_music?: boolean | null;
+            /** Stage */
+            stage?: ("download" | "compress" | "retry" | "pause" | "resume" | "restore") | null;
+            /** Confirmation */
+            confirmation?: string | null;
+        };
+        /** EditPlan */
+        EditPlan: {
+            /** Items */
+            items: components["schemas"]["Effect"][];
+            /** Confirmation */
+            confirmation: string;
+            /** Applied */
+            applied: boolean;
+        };
+        /** Effect */
+        Effect: {
+            /** Id */
+            id: number;
+            /** State */
+            state: string;
+            /** Path */
+            path: string;
+            /** Action */
+            action: string;
+            /** Destination */
+            destination?: string | null;
+            /**
+             * Original Required
+             * @default false
+             */
+            original_required: boolean;
+            /** Preset Id */
+            preset_id?: number | null;
+            preset_edits?: components["schemas"]["PresetFields"] | null;
+            /** Url */
+            url?: string | null;
+            /** Keep Original */
+            keep_original: boolean;
+            /** Thumbnail Only */
+            thumbnail_only?: boolean | null;
+            /** Music Only */
+            music_only?: boolean | null;
+            /** Keep No Music */
+            keep_no_music?: boolean | null;
+            /** Revision */
+            revision: number;
         };
         /** EnqueueRequest */
         EnqueueRequest: {
@@ -9555,6 +9678,114 @@ export interface operations {
             };
             /** @description The action does not fit the state */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_selection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Edit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditPlan"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_original: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string | null;
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
