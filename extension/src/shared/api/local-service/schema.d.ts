@@ -3391,6 +3391,11 @@ export interface components {
         };
         /** RecompressGroupSummaryModel */
         RecompressGroupSummaryModel: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
             /** Id */
             id: number;
             /** Priority */
@@ -4609,6 +4614,16 @@ export interface components {
          * @description A group with the videos of the window only; the header is counted over the whole group.
          */
         DownloadGroupModel: {
+            /**
+             * Created At
+             * @default
+             */
+            created_at: string;
+            /**
+             * Can Trash
+             * @default false
+             */
+            can_trash: boolean;
             /** Id */
             id: number;
             /** Title */
@@ -4723,6 +4738,10 @@ export interface components {
         DownloadQueueModel: {
             /** @description The pause of the whole queue, None — it goes */
             pause: components["schemas"]["PauseModel"] | null;
+            /** Filter Counts */
+            filter_counts?: {
+                [key: string]: number;
+            };
             counters: components["schemas"]["CountersModel"];
             /** @description What is left of the whole queue */
             remaining: components["schemas"]["RemainingModel"];
@@ -5137,6 +5156,11 @@ export interface components {
          * @description A group with the jobs of the window only; the header is counted over the whole group.
          */
         RecompressGroupModel: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
             /** Id */
             id: number;
             /** Priority */
@@ -5285,6 +5309,10 @@ export interface components {
         RecompressQueueModel: {
             /** @description The pause of the whole queue, None — it goes */
             pause: components["schemas"]["PauseModel"] | null;
+            /** Filter Counts */
+            filter_counts?: {
+                [key: string]: number;
+            };
             counters: components["schemas"]["CountersModel"];
             /** @description What is left of the whole queue */
             remaining: components["schemas"]["RemainingModel"];
@@ -10342,7 +10370,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description VLC does not answer */
+            /** @description VLC не отвечает. Проверьте запуск плеера и его настройки подключения. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -10388,7 +10416,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description VLC does not answer */
+            /** @description VLC не отвечает. Проверьте запуск плеера и его настройки подключения. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -10546,7 +10574,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description VLC does not answer */
+            /** @description VLC не отвечает. Проверьте запуск плеера и его настройки подключения. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -10598,7 +10626,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description VLC does not answer */
+            /** @description VLC не отвечает. Проверьте запуск плеера и его настройки подключения. */
             503: {
                 headers: {
                     [name: string]: unknown;

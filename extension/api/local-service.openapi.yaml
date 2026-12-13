@@ -3559,7 +3559,7 @@ paths:
         '404':
           description: The listing has ended, the folder has no other video of the kind or VLC plays nothing
         '503':
-          description: VLC does not answer
+          description: VLC не отвечает. Проверьте запуск плеера и его настройки подключения.
       security:
       - HTTPBearer: []
   /api/watch/player/previous:
@@ -3581,7 +3581,7 @@ paths:
           description: The first video of the listing, the folder has no other video of the kind or VLC
             plays nothing
         '503':
-          description: VLC does not answer
+          description: VLC не отвечает. Проверьте запуск плеера и его настройки подключения.
       security:
       - HTTPBearer: []
   /api/watch/player/changed:
@@ -3677,7 +3677,7 @@ paths:
         '403':
           description: Not the connected extension
         '503':
-          description: VLC does not answer
+          description: VLC не отвечает. Проверьте запуск плеера и его настройки подключения.
         '422':
           description: Validation Error
           content:
@@ -3707,7 +3707,7 @@ paths:
         '403':
           description: Not the connected extension
         '503':
-          description: VLC does not answer
+          description: VLC не отвечает. Проверьте запуск плеера и его настройки подключения.
         '422':
           description: Validation Error
           content:
@@ -6634,6 +6634,10 @@ components:
       title: RecompressGroupRequest
     RecompressGroupSummaryModel:
       properties:
+        title:
+          type: string
+          title: Title
+          default: ''
         id:
           type: integer
           title: Id
@@ -8575,6 +8579,14 @@ components:
     DownloadGroupModel:
       description: A group with the videos of the window only; the header is counted over the whole group.
       properties:
+        created_at:
+          default: ''
+          title: Created At
+          type: string
+        can_trash:
+          default: false
+          title: Can Trash
+          type: boolean
         id:
           title: Id
           type: integer
@@ -8766,6 +8778,11 @@ components:
           - $ref: '#/components/schemas/PauseModel'
           - type: 'null'
           description: The pause of the whole queue, None — it goes
+        filter_counts:
+          additionalProperties:
+            type: integer
+          title: Filter Counts
+          type: object
         counters:
           $ref: '#/components/schemas/CountersModel'
         remaining:
@@ -9373,6 +9390,10 @@ components:
     RecompressGroupModel:
       description: A group with the jobs of the window only; the header is counted over the whole group.
       properties:
+        title:
+          default: ''
+          title: Title
+          type: string
         id:
           title: Id
           type: integer
@@ -9617,6 +9638,11 @@ components:
           - $ref: '#/components/schemas/PauseModel'
           - type: 'null'
           description: The pause of the whole queue, None — it goes
+        filter_counts:
+          additionalProperties:
+            type: integer
+          title: Filter Counts
+          type: object
         counters:
           $ref: '#/components/schemas/CountersModel'
         remaining:
