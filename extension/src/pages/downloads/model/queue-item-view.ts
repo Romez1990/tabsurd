@@ -74,7 +74,7 @@ const PLAYABLE = new Set([
 export const COMPRESSED = new Set(['done', 'original_waiting']);
 
 /** A video of the queue as the common item shows it. */
-export function videoView(download: DownloadJob, open: () => void): QueueItemView {
+export function toQueueItemView(download: DownloadJob, open: () => void): QueueItemView {
   const state = STATES[download.state] ?? { label: download.state, color: 'default' as const };
   const isError = download.state === 'error';
   const playable = PLAYABLE.has(download.state) && Boolean(download.file_path || download.original_path);

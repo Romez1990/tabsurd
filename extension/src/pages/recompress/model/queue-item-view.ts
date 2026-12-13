@@ -43,7 +43,7 @@ const OUTCOMES: Record<string, string> = {
  * A compression job as the common item shows it: the same actions as a video of the download queue. A file whose
  * copy is ready waits for «Готово»: a click opens the copy, the folder button shows the original (recompress.md, 6).
  */
-export function fileView(
+export function toQueueItemView(
   file: RecompressJob,
   origin: string,
   progress: number | null,

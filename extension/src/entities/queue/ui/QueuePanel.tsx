@@ -77,7 +77,7 @@ export function QueueCounters({
   const shown = COUNTERS.filter((c) => counters[c.field] > 0);
   if (!shown.length) return null;
   return (
-    <Stack direction="row" spacing={1} sx={{ position: 'sticky', top: 72, zIndex: 2, alignSelf: 'flex-end' }}>
+    <Stack direction="row" spacing={1} sx={{ alignSelf: 'flex-end' }}>
       {shown.map((c) => (
         <Chip key={c.kind} color={c.color} label={`${c.label}: ${counters[c.field]}`} onClick={() => onJump(c.kind)} />
       ))}
@@ -163,5 +163,17 @@ function GroupPauseBox({ paused, onPaused }: { paused: boolean; onPaused: (pause
       control={<Checkbox size="small" checked={paused} onChange={(_, value) => onPaused(value)} />}
       label="Поставить на паузу"
     />
+  );
+}
+
+/** Keep the common status and filters visible above either queue (queues.md). */
+export function Queue({ controls, children }: { controls: ReactNode; children: ReactNode }) {
+  return (
+    <Stack spacing={1}>
+      <Stack spacing={0.75} sx={{ position: 'sticky', top: 68, zIndex: 3, bgcolor: 'background.default', py: 0.75 }}>
+        {controls}
+      </Stack>
+      {children}
+    </Stack>
   );
 }

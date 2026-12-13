@@ -21,7 +21,7 @@ import {
   dropMoves,
   formatDuration,
   formatSize,
-  MOVE_HINT,
+  Queue,
   QueueCounters,
   QueueFilters,
   QueueFooter,
@@ -74,7 +74,7 @@ import { displayPath, errorText } from '@/shared/lib';
 import { DragHandle, type DragHandleProps, SortableItem, SortableList } from '@/shared/sortable';
 import { ServiceDown, useBrowserTabTitle } from '@/shared/ui';
 
-import { fileName, fileView, JOB_STATES } from '../model/file-view';
+import { fileName, JOB_STATES, toQueueItemView } from '../model/queue-item-view';
 
 type Run = (action: () => Promise<void>) => void;
 
@@ -102,7 +102,7 @@ export function RecompressPage() {
   const presets = usePresets();
 
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
-  const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
+  const moving: QueueMoving = { canMove: true, hold, run };
   const groupIds = groups.map((group) => group.id);
   // The window stops before the oldest files: the list on screen ends midway (docs/extension/queues.md, section 9).
   const endsMidway = slice.offset + shown < (queue?.total ?? 0);
@@ -127,47 +127,54 @@ export function RecompressPage() {
       {/* While the service is down the last snapshot stays, dimmed (docs/extension/queues.md, section 6). */}
       <ServiceDown online={online}>
         <Stack spacing={1}>
-          {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
           <NewGroup run={run} />
-          {queue && (
-            <QueuePanel
-              pause={queue.pause}
-              remaining={remainingText(queue.remaining, 'file')}
-              onPause={(paused) => run(() => pauseQueue(paused))}
-            />
-          )}
-          <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
-          {window && groups.length === 0 && (
-            <Typography color="text.secondary">
-              {address.filters.length === 0 ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
-            </Typography>
-          )}
-          <SortableList
-            ids={groupIds}
-            disabled={!moving.canMove}
-            onDragging={hold}
-            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, endsMidway)))}
+          <Queue
+            controls={
+              <>
+                {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
+                {queue && (
+                  <QueuePanel
+                    pause={queue.pause}
+                    remaining={remainingText(queue.remaining, 'video')}
+                    onPause={(paused) => run(() => pauseQueue(paused))}
+                  />
+                )}
+                <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
+              </>
+            }
           >
-            <Stack spacing={1}>
-              {groups.map((group, index) => (
-                <SortableItem key={group.id} id={group.id}>
-                  {(handle) => (
-                    <GroupItem
-                      group={group}
-                      endsMidway={endsMidway && index === groups.length - 1}
-                      preset={presetName(presets, group.preset_id)}
-                      origin={origin}
-                      target={target}
-                      moving={moving}
-                      handle={handle}
-                      view={view}
-                      cardSize={cardSize}
-                    />
-                  )}
-                </SortableItem>
-              ))}
-            </Stack>
-          </SortableList>
+            {window && groups.length === 0 && (
+              <Typography color="text.secondary">
+                {address.filters.length === 0 ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
+              </Typography>
+            )}
+            <SortableList
+              ids={groupIds}
+              disabled={!moving.canMove}
+              onDragging={hold}
+              onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, endsMidway)))}
+            >
+              <Stack spacing={1}>
+                {groups.map((group, index) => (
+                  <SortableItem key={group.id} id={group.id}>
+                    {(handle) => (
+                      <GroupItem
+                        group={group}
+                        endsMidway={endsMidway && index === groups.length - 1}
+                        preset={presetName(presets, group.preset_id)}
+                        origin={origin}
+                        target={target}
+                        moving={moving}
+                        handle={handle}
+                        view={view}
+                        cardSize={cardSize}
+                      />
+                    )}
+                  </SortableItem>
+                ))}
+              </Stack>
+            </SortableList>
+          </Queue>
           {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
         </Stack>
       </ServiceDown>
@@ -388,7 +395,6 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
   const act = (action: GroupAction) => run(() => groupAction(group.id, action));
   const live = group.state === 'queued' || group.state === 'paused' || group.state === 'running';
   const state = JOB_STATES[group.state] ?? { label: group.state, color: 'default' as const };
-  const groupHint = canMove ? undefined : MOVE_HINT;
   const groupMove: QueueMove = {
     ...(group.state === 'cancelled' ? { trash: () => act('delete') } : {}),
     disabled: !canMove,
@@ -405,46 +411,13 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
   });
-  if (group.total === 1 && files.length === 1) {
-    const file = files[0]!;
-    return (
-      <QueueItems view={view} cardSize={cardSize}>
-        <FileItem
-          file={file}
-          origin={origin}
-          progress={file.state === 'running' ? group.progress : null}
-          etaSeconds={file.state === 'running' ? group.eta_seconds : null}
-          target={target === file.id}
-          run={run}
-          view={view}
-          handle={
-            <>
-              <DragHandle handle={handle} hint={groupHint} />
-              <QueuePriorityBadge value={group.priority} />
-            </>
-          }
-          move={
-            live
-              ? {
-                  ...groupMove,
-                  groupPause: {
-                    paused: group.state === 'paused',
-                    toggle: () => act(group.state === 'paused' ? 'resume' : 'pause'),
-                  },
-                }
-              : groupMove
-          }
-        />
-      </QueueItems>
-    );
-  }
   return (
     <QueueGroupMenu move={groupMove}>
       <Accordion disableGutters variant="outlined" defaultExpanded>
         {/* The bar of the group is the share of the finished files (docs/extension/queues.md, section 7). */}
         <AccordionSummary component="div" sx={queueRowSx(queueColor(group.state), readyShare(group.done, group.total))}>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-            <DragHandle handle={handle} hint={groupHint} />
+            <DragHandle handle={handle} />
             <QueuePriorityBadge value={group.priority} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography noWrap title={displayPath(group.folder)}>
@@ -503,7 +476,7 @@ function GroupItem({ group, preset, origin, target, moving, handle, view, cardSi
                       target={target === f.id}
                       run={run}
                       view={view}
-                      handle={<DragHandle handle={fileHandle} hint={canMove ? undefined : MOVE_HINT} />}
+                      handle={<DragHandle handle={fileHandle} />}
                       move={fileMove(f)}
                     />
                   )}
@@ -545,7 +518,7 @@ function FileItem({
   return (
     <QueueItem
       // A click opens the compressed copy, the folder icon shows the original: only «Готово» is a button of its own.
-      item={fileView(file, origin, progress, () => act('play'), etaSeconds)}
+      item={toQueueItemView(file, origin, progress, () => act('play'), etaSeconds)}
       view={view}
       target={target}
       handle={handle}

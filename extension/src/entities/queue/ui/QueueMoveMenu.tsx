@@ -7,12 +7,8 @@ import Tooltip from '@mui/material/Tooltip';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 import { QUEUE_PRIORITIES } from './QueuePriority';
 
-/** Why an item cannot be moved now (docs/extension/queues.md, section 9): only the whole queue shows its order. */
-export const MOVE_HINT = 'Выключите фильтр, чтобы менять порядок';
-
 /** The far moves of an item or a group, for the menu on the right button. */
 export interface QueueMove {
-  /** With a filter on, the items are there but turned off. */
   disabled: boolean;
   toStart: () => void;
   toEnd: () => void;

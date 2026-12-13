@@ -24,7 +24,6 @@ export function dropMoves(drop: ListDrop, shownIds: readonly number[], endsMidwa
 
 /** How a queue page moves things (docs/extension/queues.md, section 9). */
 export interface QueueMoving {
-  /** Only the whole queue, with no filter on, shows the order to change. */
   canMove: boolean;
   /** Holds the updates of the window while an item is dragged. */
   hold: (held: boolean) => void;

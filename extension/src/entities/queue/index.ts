@@ -8,10 +8,11 @@ export { CopyDecisionActions } from './ui/CopyDecisionActions';
 export { MessageKindIcon, MessageLine, type QueueMessage } from './ui/MessageLine';
 export { QueueFooter, type QueueSlice, useQueueSlice } from './ui/QueueFooter';
 export { QueueItem, type QueueItemProps, QueueItems, type QueueItemView } from './ui/QueueItem';
-export { MOVE_HINT, QueueGroupMenu, type QueueMove, QueueTrashButton } from './ui/QueueMoveMenu';
+export { QueueGroupMenu, type QueueMove, QueueTrashButton } from './ui/QueueMoveMenu';
 export {
   type CounterKind,
   CreateFooter,
+  Queue,
   QueueCounters,
   QueueFilters,
   QueuePanel,

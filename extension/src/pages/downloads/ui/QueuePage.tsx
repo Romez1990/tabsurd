@@ -29,7 +29,7 @@ import {
   CopyDecisionActions,
   type CounterKind,
   dropMoves,
-  MOVE_HINT,
+  Queue,
   QueueCounters,
   QueueFilters,
   QueueFooter,
@@ -65,7 +65,7 @@ import {
 } from '@/shared/ui';
 import { RedownloadForm } from '@/widgets/redownload-form';
 import { duplicateLine } from '../model/duplicate';
-import { COMPRESSED, videoView } from '../model/video-view';
+import { COMPRESSED, toQueueItemView } from '../model/queue-item-view';
 
 type Run = (action: () => Promise<void>) => void;
 
@@ -92,7 +92,7 @@ export function QueuePage() {
 
   const { offerUndo, undoNotice } = useUndo((e) => setMessage(errorText(e)));
   const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
-  const moving: QueueMoving = { canMove: address.filters.length === 0, hold, run };
+  const moving: QueueMoving = { canMove: true, hold, run };
   const groupIds = groups.map((group) => group.id);
   // The window stops before the oldest videos: the list on screen ends midway (docs/extension/queues.md, section 9).
   const endsMidway = slice.offset + shown < (queue?.total ?? 0);
@@ -116,7 +116,7 @@ export function QueuePage() {
       shown: 'P',
       label: 'пауза или продолжить',
       run: () => {
-        const view = chosen && videoView(chosen.item, () => undefined);
+        const view = chosen && toQueueItemView(chosen.item, () => undefined);
         if (view?.isPaused || view?.isLive)
           run(() => downloadAction(chosen!.item.id, view.isPaused ? 'resume' : 'pause'));
       },
@@ -126,7 +126,7 @@ export function QueuePage() {
       shown: 'R',
       label: 'повторить ошибку',
       run: () => {
-        if (chosen && videoView(chosen.item, () => undefined).canRetry)
+        if (chosen && toQueueItemView(chosen.item, () => undefined).canRetry)
           run(() => downloadAction(chosen.item.id, 'retry'));
       },
     },
@@ -181,48 +181,55 @@ export function QueuePage() {
             </Button>
           </Box>
           {redownload && <RedownloadForm onDone={() => setRedownload(false)} />}
-          {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
-          {queue && (
-            <QueuePanel
-              pause={queue.pause}
-              remaining={remainingText(queue.remaining, 'video')}
-              onPause={(paused) => run(() => pauseQueue(paused))}
-            />
-          )}
-          <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
-          {window && groups.length === 0 && (
-            <Typography color="text.secondary">
-              {address.filters.length === 0
-                ? 'Очередь пуста. Скачать можно кнопкой на странице видео или в popup расширения.'
-                : 'По этим фильтрам видео нет.'}
-            </Typography>
-          )}
-          <SortableList
-            ids={groupIds}
-            disabled={!moving.canMove}
-            onDragging={hold}
-            onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, endsMidway)))}
+          <Queue
+            controls={
+              <>
+                {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
+                {queue && (
+                  <QueuePanel
+                    pause={queue.pause}
+                    remaining={remainingText(queue.remaining, 'video')}
+                    onPause={(paused) => run(() => pauseQueue(paused))}
+                  />
+                )}
+                <QueueFilters value={address.filters} onChange={(filters) => setAddress({ filters, page: 1 })} />
+              </>
+            }
           >
-            <Stack spacing={1}>
-              {groups.map((group, index) => (
-                <SortableItem key={group.id} id={group.id}>
-                  {(handle) => (
-                    <GroupItem
-                      group={group}
-                      endsMidway={endsMidway && index === groups.length - 1}
-                      target={target}
-                      moving={moving}
-                      handle={<DragHandle handle={handle} hint={moving.canMove ? undefined : MOVE_HINT} />}
-                      view={view}
-                      cardSize={cardSize}
-                      selected={chosenId}
-                      onTrash={() => trashGroup(group)}
-                    />
-                  )}
-                </SortableItem>
-              ))}
-            </Stack>
-          </SortableList>
+            {window && groups.length === 0 && (
+              <Typography color="text.secondary">
+                {address.filters.length === 0
+                  ? 'Очередь пуста. Скачать можно кнопкой на странице видео или в popup расширения.'
+                  : 'По этим фильтрам видео нет.'}
+              </Typography>
+            )}
+            <SortableList
+              ids={groupIds}
+              disabled={!moving.canMove}
+              onDragging={hold}
+              onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, endsMidway)))}
+            >
+              <Stack spacing={1}>
+                {groups.map((group, index) => (
+                  <SortableItem key={group.id} id={group.id}>
+                    {(handle) => (
+                      <GroupItem
+                        group={group}
+                        endsMidway={endsMidway && index === groups.length - 1}
+                        target={target}
+                        moving={moving}
+                        handle={<DragHandle handle={handle} />}
+                        view={view}
+                        cardSize={cardSize}
+                        selected={chosenId}
+                        onTrash={() => trashGroup(group)}
+                      />
+                    )}
+                  </SortableItem>
+                ))}
+              </Stack>
+            </SortableList>
+          </Queue>
           {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
         </Stack>
       </ServiceDown>
@@ -269,39 +276,6 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),
   });
-  // A group of one video looks like a plain row (tidy-reel/docs/downloader.md, section 2.1): it moves as the group.
-  if (group.videos === 1 && items.length === 1) {
-    const only = (
-      <VideoItem
-        download={items[0]!}
-        target={target === items[0]!.id}
-        selected={selected === items[0]!.id}
-        run={run}
-        view={view}
-        handle={
-          <>
-            {handle}
-            <QueuePriorityBadge value={group.priority} />
-          </>
-        }
-        move={
-          live
-            ? {
-                ...groupMove,
-                groupPause: { paused: group.paused, toggle: () => act(group.paused ? 'resume' : 'pause') },
-              }
-            : groupMove
-        }
-      />
-    );
-    return view === 'grid' ? (
-      <QueueItems view={view} cardSize={cardSize}>
-        {only}
-      </QueueItems>
-    ) : (
-      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5 }}>{only}</Box>
-    );
-  }
   return (
     <QueueGroupMenu move={groupMove}>
       <Accordion disableGutters variant="outlined" defaultExpanded>
@@ -357,7 +331,7 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
                       selected={selected === d.id}
                       run={run}
                       view={view}
-                      handle={<DragHandle handle={itemHandle} hint={canMove ? undefined : MOVE_HINT} />}
+                      handle={<DragHandle handle={itemHandle} />}
                       move={itemMove(d)}
                     />
                   )}
@@ -391,7 +365,7 @@ function VideoItem({
   const act = (action: DownloadAction) => run(() => downloadAction(download.id, action));
   return (
     <QueueItem
-      item={videoView(download, () => act('play'))}
+      item={toQueueItemView(download, () => act('play'))}
       view={view}
       target={target}
       selected={selected}
