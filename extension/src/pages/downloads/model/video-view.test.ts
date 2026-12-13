@@ -41,14 +41,12 @@ describe('videoView', () => {
     expect(videoView(video({ state: 'paused' }), open).isPaused).toBe(true);
   });
 
-  it('shows the folder button once there is a file, and the kept original while it waits', () => {
-    expect(videoView(video({ state: 'downloading' }), open).hasFile).toBe(false);
-    expect(videoView(video({ state: 'compressing', file_path: 'D:/a.mp4' }), open).hasFile).toBe(true);
-    expect(videoView(video({ state: 'decision_waiting', file_path: 'D:/a.mp4' }), open).hasFile).toBe(true);
-    expect(videoView(video({ state: 'done', file_path: 'D:/a.mp4' }), open).showAction).toBe('show');
-    expect(videoView(video({ state: 'original_waiting', file_path: 'D:/a.mp4' }), open).showAction).toBe(
-      'show-original',
-    );
+  it('offers the destination folder before downloading and always requests the original', () => {
+    for (const state of ['queued', 'paused', 'downloading', 'done', 'original_waiting']) {
+      const item = videoView(video({ state }), open);
+      expect(item.canShowInFolder).toBe(true);
+      expect(item.showAction).toBe('show-original');
+    }
   });
 
   it('offers retry for an error and a cancelled video, cancel for an error', () => {
@@ -59,9 +57,13 @@ describe('videoView', () => {
     expect(videoView(video({ state: 'queued' }), open).canRetry).toBe(false);
   });
 
-  it('plays a ready video on a click and nothing else', () => {
-    expect(videoView(video({ state: 'done' }), open).open).toBe(open);
-    expect(videoView(video({ state: 'downloading' }), open).open).toBeUndefined();
+  it('plays completed downloads before or after compression', () => {
+    for (const state of ['queued', 'paused', 'compression_queued', 'compressing', 'done']) {
+      expect(videoView(video({ state, file_path: 'D:/a.mp4' }), open).open).toBe(open);
+    }
+    expect(videoView(video({ state: 'paused' }), open).open).toBeUndefined();
+    expect(videoView(video({ state: 'downloading', file_path: 'D:/a.mp4.part' }), open).open).toBeUndefined();
+    expect(videoView(video({ state: 'compressing', file_path: 'D:/a.mp4', progress: 0.3 }), open).progress).toBe(0.3);
   });
 
   it('writes the short line of a card', () => {

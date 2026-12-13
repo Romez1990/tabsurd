@@ -49,7 +49,7 @@ describe('fileView', () => {
 
   it('shows the file in the folder and has no page of the video', () => {
     const view = fileView(file(), '', null, open);
-    expect([view.hasFile, view.showAction, view.pageUrl]).toEqual([true, 'show', null]);
+    expect([view.canShowInFolder, view.showAction, view.pageUrl]).toEqual([true, 'show', null]);
   });
 
   it('opens only a finished file by a click on its row', () => {

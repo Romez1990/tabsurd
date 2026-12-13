@@ -76,7 +76,7 @@ export function fileView(
     messages: file.messages,
     isLive: pending,
     isPaused: file.state === 'paused',
-    hasFile: true,
+    canShowInFolder: true,
     // The folder button shows the kept original while the copy waits for «Готово».
     showAction: waiting ? 'show-original' : 'show',
     canRetry: isError || file.state === 'cancelled',

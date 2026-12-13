@@ -58,17 +58,18 @@ const LIVE = new Set([
   'compression_queued',
   'compressing',
 ]);
-/** The video has a file the folder button can show: the result, or the downloaded one while it is compressed. */
-const HAS_FILE = new Set([
+/** States that can carry a complete download (tidy-reel/docs/downloader.md, section 2). */
+const PLAYABLE = new Set([
   'done',
   'original_waiting',
   'decision_waiting',
+  'no_music',
+  'queued',
+  'paused',
   'compression_queued',
   'compressing',
   'checking_duplicates',
 ]);
-/** The video has a result to play and to show in the folder. */
-export const PLAYABLE = new Set(['done', 'original_waiting']);
 /** The new video is compressed: its path is final, "Keep the new one" is available (tidy-reel/docs/downloader.md, section 5.1). */
 export const COMPRESSED = new Set(['done', 'original_waiting']);
 
@@ -76,7 +77,7 @@ export const COMPRESSED = new Set(['done', 'original_waiting']);
 export function videoView(download: DownloadJob, open: () => void): QueueItemView {
   const state = STATES[download.state] ?? { label: download.state, color: 'default' as const };
   const isError = download.state === 'error';
-  const playable = PLAYABLE.has(download.state);
+  const playable = PLAYABLE.has(download.state) && Boolean(download.file_path || download.original_path);
   const percent = download.progress == null ? '' : ` ${Math.round(download.progress * 100)}%`;
   const caption = isError
     ? `Ошибка: ${download.error?.text ?? ''}`
@@ -91,14 +92,13 @@ export function videoView(download: DownloadJob, open: () => void): QueueItemVie
     stateLabel: state.label,
     stateTone: state.color,
     caption,
-    progress: playable ? 1 : download.progress,
+    progress: COMPRESSED.has(download.state) ? 1 : download.progress,
     times: [...videoTimes(download), ...(download.published_at ? [download.published_at] : [])],
     messages: download.messages,
     isLive: LIVE.has(download.state),
     isPaused: download.state === 'paused',
-    hasFile: Boolean(download.file_path) && HAS_FILE.has(download.state),
-    // With the kept original, the folder button shows it: the compressed one is what a click plays.
-    showAction: download.state === 'original_waiting' ? 'show-original' : 'show',
+    canShowInFolder: Boolean(download.folder) || playable,
+    showAction: 'show-original',
     canRetry: isError || download.state === 'cancelled',
     canCancel:
       download.cancel_action === undefined ? isError || LIVE.has(download.state) : download.cancel_action !== null,

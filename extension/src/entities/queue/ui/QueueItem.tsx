@@ -50,8 +50,8 @@ export interface QueueItemView {
   /** The item can be paused, resumed or cancelled: it waits, is paused or is at work. */
   isLive: boolean;
   isPaused: boolean;
-  /** The item has a file to show in the folder. */
-  hasFile: boolean;
+  /** Explorer can open the item or its destination folder. */
+  canShowInFolder: boolean;
   /** `show-original` shows the kept original instead of the result. */
   showAction: 'show' | 'show-original';
   /** An item with an error or a cancelled one can be retried; cancelled records stay in the queue history. */
@@ -167,7 +167,7 @@ function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActi
               </IconButton>
             </Tooltip>
           )}
-          {item.hasFile && (
+          {item.canShowInFolder && (
             <Tooltip title="Показать в папке">
               <IconButton size="small" aria-label="Показать в папке" onClick={() => onAction(item.showAction)}>
                 <FolderOpenOutlined fontSize="small" />
@@ -358,7 +358,7 @@ function QueueItemMenu({
           {item.isPaused ? 'Продолжить' : 'Пауза'}
         </MenuItem>
       )}
-      <MenuItem disabled={!item.hasFile} onClick={act(item.showAction)}>
+      <MenuItem disabled={!item.canShowInFolder} onClick={act(item.showAction)}>
         <ListItemIcon>
           <FolderOpenOutlined fontSize="small" />
         </ListItemIcon>
