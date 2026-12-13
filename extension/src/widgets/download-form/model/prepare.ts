@@ -4,6 +4,7 @@ import {
   folderHistory,
   libraryRoots,
   type PageKind,
+  popupDefaults,
   readPageCheck,
   requestPageCheck,
 } from '@/entities/download';
@@ -17,7 +18,8 @@ export async function prepareForm(url: string, kind: PageKind, tabId: number | u
     loadPresets(),
     kind === 'video' ? loadFolders() : null,
   ]);
-  return { check, presets, folders };
+  const defaults = 'video' in check ? await popupDefaults(check) : null;
+  return { check, presets, folders, defaults };
 }
 
 async function loadFolders() {

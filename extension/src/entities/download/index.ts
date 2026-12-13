@@ -44,6 +44,7 @@ export {
   nextItem,
   pauseQueue,
   pickFolder,
+  popupDefaults,
   type RedownloadFile,
   type RedownloadItem,
   readMessage,

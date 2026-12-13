@@ -128,6 +128,18 @@ function NewDownload({
       const result = await prepareForm(url, nextKind, tabId);
       if (current !== generation.current) return;
       if ('videos' in result.check) setMatching(result.check.matching);
+      const previous = result.defaults;
+      if (previous) {
+        setKeepOriginal(previous.keep_original);
+        setPaused(previous.paused);
+        setPriority(previous.priority);
+        setPreset({ preset_id: previous.preset_id, preset_edits: previous.preset_edits });
+        setFilters((current) => ({
+          ...current,
+          music_only: previous.music_only,
+          keep_no_music: previous.keep_no_music,
+        }));
+      }
       setPrepared(result);
     } catch (e) {
       if (current === generation.current) setError(errorText(e));
@@ -203,7 +215,11 @@ function NewDownload({
       };
       if (kind === 'video') {
         if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
-        await enqueueVideo(url, folder, (check as Check).video.title, preset, options);
+        await enqueueVideo(url, folder, (check as Check).video.title, preset, {
+          ...options,
+          lookup: check as Check,
+          ...(prepared?.defaults ? { appendTo: prepared.defaults.job_id } : {}),
+        });
         // The folder is queued: failing to remember it must not look like a failed download.
         await rememberFolder(folder, folderModel).catch((e: unknown) => console.error(e));
         onDone({ action: 'video', folder });
@@ -320,6 +336,7 @@ function NewDownload({
         {video && prepared?.folders && (
           <FolderChoice
             folders={prepared.folders}
+            previous={prepared.defaults?.folder}
             key={url}
             found={video}
             channelUrl={video.video.channel_url ?? url}

@@ -59,6 +59,8 @@ export interface EnqueueOptions {
   paused: boolean;
   priority: number;
   musicOnly?: boolean;
+  lookup?: Check;
+  appendTo?: number;
   /** Downloads videos without music into `New/No music` instead of deleting them (downloader.md, section 8). */
   keepNoMusic?: boolean;
   /** False for «Папка без модели»: the service refuses a model folder (downloader.md, section 4). */
@@ -161,6 +163,8 @@ export async function enqueueVideo(
     paused: options.paused,
     priority: options.priority,
     inside_model: options.insideModel ?? true,
+    ...(options.lookup ? { lookup: { models: options.lookup.models, video: options.lookup.video } } : {}),
+    ...(options.appendTo ? { append_to: options.appendTo } : {}),
   };
   return unwrap(await (await client()).POST('/api/downloads', { body }));
 }
@@ -461,4 +465,9 @@ export async function isSupportedDownloadPage(url: string): Promise<'video' | 'c
 /** Whether the installed yt-dlp already covers a user-entered domain or URL section. */
 export async function isStandardDownloadSiteRule(rule: string): Promise<boolean> {
   return unwrap(await (await client()).POST('/api/downloads/supported-site-rule', { body: { rule } }));
+}
+
+/** Read current queue defaults independently of cached page metadata. */
+export async function popupDefaults({ models, video }: Check) {
+  return unwrap(await (await client()).POST('/api/downloads/popup-defaults', { body: { models, video } }));
 }

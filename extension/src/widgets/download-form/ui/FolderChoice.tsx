@@ -43,6 +43,7 @@ export interface FolderPick {
  */
 export function FolderChoice({
   folders: { roots, history },
+  previous,
   found,
   channelUrl,
   channelName,
@@ -50,6 +51,7 @@ export function FolderChoice({
   onChange,
 }: {
   folders: NonNullable<PreparedForm['folders']>;
+  previous?: string | undefined;
   found: { models: string[]; found_by: string | null };
   channelUrl: string;
   channelName: string;
@@ -58,13 +60,17 @@ export function FolderChoice({
   onChange: (pick: FolderPick) => void;
 }) {
   const recent = history.recent;
-  const [choice, setChoice] = useState(found.models[0] ?? LOOSE);
+  const [choice, setChoice] = useState(
+    previous
+      ? (found.models.find((m) => insidePath(m, previous) || m === previous) ?? LOOSE)
+      : (found.models[0] ?? LOOSE),
+  );
   const [created, setCreated] = useState<string | null>(null);
   const [added, setAdded] = useState<ModelMatch | null>(null);
   /** The path inside each model as the user left it, by the model folder. */
   const [insides, setInsides] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
-  const [loose, setLoose] = useState<string | null>(null);
+  const [loose, setLoose] = useState<string | null>(previous ? libraryPath(previous, roots) : null);
   const [saveLink, setSaveLink] = useState(true);
   const [pickError, setPickError] = useState('');
 
@@ -72,7 +78,7 @@ export function FolderChoice({
     choice === CREATE ? created : choice === ADD ? (added?.folder ?? null) : choice === LOOSE ? null : choice;
   const picked = choice === ADD;
   const linkTo = linkable ? linkTarget({ model, picked, foundBy: found.found_by, saveLink }) : null;
-  const last = model && history.last(model);
+  const last = model && (previous && insidePath(model, previous) ? previous : history.last(model));
   const inside = model ? (insides[model] ?? ((last && insidePath(model, last)) || DEFAULT_INSIDE)) : undefined;
   const looseShown = loose ?? (recent[0] ? libraryPath(recent[0], roots) : '');
   const looseFull = absolutePath(looseShown, roots);
