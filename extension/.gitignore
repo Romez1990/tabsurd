@@ -3,3 +3,4 @@ node_modules/
 .wxt/
 .chrome-profile/
 .env.local
+/public/icon/*.png

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'wxt';
+import { generateIcons } from './scripts/generate-icons';
 
 // The public key sets a permanent extension ID when installed unpacked:
 // hekmbnbeockkioccaegkknfdaagnmeni (docs/extension/technologies.md, "Installing without the store").
@@ -13,6 +14,10 @@ mkdirSync(CHROME_PROFILE, { recursive: true });
 
 export default defineConfig({
   srcDir: 'src',
+  hooks: {
+    // Prepare also needs the icons for typed notification URLs.
+    ready: ({ config }) => generateIcons(config.root, config.publicDir),
+  },
   // npm run dev: our own permanent Chrome profile in extension/.chrome-profile, windows and extension data persist between runs.
   webExt: {
     chromiumProfile: CHROME_PROFILE,
