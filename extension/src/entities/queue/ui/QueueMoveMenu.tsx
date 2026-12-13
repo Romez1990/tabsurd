@@ -48,6 +48,13 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
   const pause = move.groupPause;
   return [
     ...(selection && id
+      ? [
+          <MenuItem key="edit" onClick={act(() => selection.edit(kind, id))}>
+            Изменить задания…
+          </MenuItem>,
+        ]
+      : []),
+    ...(selection && id
       ? kind === 'groups'
         ? [
             <MenuItem

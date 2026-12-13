@@ -76,6 +76,7 @@ import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
 import { type DragHandleProps, SortableItem, SortableList } from '@/shared/sortable';
 import { ServiceDown, useBrowserTabTitle } from '@/shared/ui';
+import { QueueEditor } from '@/widgets/queue-editor';
 
 import { fileName, JOB_STATES, toQueueItemView } from '../model/queue-item-view';
 
@@ -131,6 +132,7 @@ export function RecompressPage() {
         <Stack spacing={1}>
           <NewGroup run={run} />
           <Queue
+            editor={(target, close) => <QueueEditor queue="recompress" target={target} close={close} />}
             queue="recompress"
             run={run}
             hold={hold}

@@ -65,6 +65,7 @@ import {
   useRowSelection,
   useUndo,
 } from '@/shared/ui';
+import { QueueEditor } from '@/widgets/queue-editor';
 import { RedownloadForm } from '@/widgets/redownload-form';
 import { duplicateLine } from '../model/duplicate';
 import { COMPRESSED, toQueueItemView } from '../model/queue-item-view';
@@ -174,6 +175,7 @@ export function QueuePage() {
         <Stack spacing={1}>
           <RedownloadForm open={redownload} onOpen={setRedownload} />
           <Queue
+            editor={(target, close) => <QueueEditor queue="downloads" target={target} close={close} />}
             queue="downloads"
             run={run}
             hold={hold}

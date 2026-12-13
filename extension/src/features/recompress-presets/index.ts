@@ -3,5 +3,5 @@ export { type FullPresetFields, mergedFields, type PresetFields } from './model/
 export { presetName } from './model/preset-name';
 export { GroupSettings, GroupSettingsFooter } from './ui/GroupSettings';
 export { PresetFieldsEditor } from './ui/PresetFieldsEditor';
-export { usePresets } from './ui/PresetSection';
+export { PresetSection, usePresets } from './ui/PresetSection';
 export { RecompressPresets } from './ui/RecompressPresets';

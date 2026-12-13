@@ -9,6 +9,7 @@ import { empty, type Selection, select } from '../model/selection';
 type Kind = 'jobs' | 'groups';
 type Request = LocalServiceSchemas['Arrangement'];
 interface Controls {
+  edit: (kind: Kind, id: number) => void;
   selection: Selection;
   batch: (kind: Kind, id: number) => number[];
   send: (body: Request) => void;
@@ -38,6 +39,7 @@ export function QueueGrip({ handle, kind, id }: { handle: DragHandleProps; kind:
 }
 
 interface Props {
+  editor: (target: Selection, close: () => void) => ReactNode;
   queue: Controls['queue'];
   filters: string;
   page: number;
@@ -48,7 +50,8 @@ interface Props {
 }
 
 /** Selection survives paging, but a range belongs to one visible window. */
-export function Queue({ queue, filters, page, run, hold, children, controls }: Props) {
+export function Queue({ editor, queue, filters, page, run, hold, children, controls }: Props) {
+  const [editing, setEditing] = useState<Selection | null>(null);
   const [saved, setSaved] = useState({ filters, page, value: empty });
   useEffect(() => {
     setSaved((prev) =>
@@ -68,6 +71,8 @@ export function Queue({ queue, filters, page, run, hold, children, controls }: P
   const save = (value: Selection) => setSaved({ filters, page, value });
   const active = useRef<{ kind: Kind; ids: number[] } | null>(null);
   const [indicator, mark] = useState<{ x: number; y: number; width: number; text: string } | null>(null);
+  const edit = (kind: Kind, id: number) =>
+    setEditing(selection[kind].includes(id) ? selection : { ...empty, [kind]: [id] });
   const batch = (kind: Kind, id: number) => (selection[kind].includes(id) ? selection[kind] : [id]);
   const clear = () => save(empty);
   useEffect(() => {
@@ -125,7 +130,7 @@ export function Queue({ queue, filters, page, run, hold, children, controls }: P
     mark({ x: box.left, y: above ? box.top : box.bottom, width: box.width, text: `${text} · ${ids.length}` });
   };
   return (
-    <Context.Provider value={{ queue, selection, batch, send, drag }}>
+    <Context.Provider value={{ queue, selection, batch, send, drag, edit }}>
       <Stack
         spacing={1}
         onDragOver={(e) => drop(e, false)}
@@ -181,6 +186,7 @@ export function Queue({ queue, filters, page, run, hold, children, controls }: P
           </Box>
         )}
       </Stack>
+      {editing && editor(editing, () => setEditing(null))}
     </Context.Provider>
   );
 }
