@@ -8,7 +8,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { useSelection } from '@/entities/queue';
 import { PresetSection } from '@/features/recompress-presets';
@@ -60,6 +60,13 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
     return edit;
   });
   const [sources, setSources] = useState<Record<number, string>>(draft?.sources ?? {});
+  const effective = useMemo(() => {
+    const corrections = { ...patch.corrections };
+    for (const [id, source] of Object.entries(sources)) {
+      if (source) corrections[Number(id)] = { ...corrections[Number(id)], source };
+    }
+    return { ...patch, corrections };
+  }, [patch, sources]);
   useEffect(() => {
     let current = true;
     request(queue, { groups: target.groups, jobs: target.jobs, corrections: {}, reset_edits: false })
@@ -100,7 +107,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
     if (!reviewing || busy || revision === null) return;
     let active = true;
     const timer = setTimeout(() => {
-      void request(queue, patch)
+      void request(queue, effective)
         .then((next) => {
           if (!active) return;
           setError('');
@@ -114,7 +121,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
       active = false;
       clearTimeout(timer);
     };
-  }, [queue, patch, busy, reviewing, revision]);
+  }, [queue, effective, busy, reviewing, revision]);
   const previous = useRef<Plan | undefined>(undefined);
   useEffect(() => {
     const old = previous.current;
@@ -140,10 +147,10 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
       corrections: { ...prev.corrections, [id]: { ...prev.corrections[id], [field]: value || undefined } },
     }));
   }
-  const blocked = plan?.items.filter((i) => i.problem || (i.original_required && !sources[i.id])) ?? [];
+  const blocked = plan?.items.filter((i) => i.problem || i.original_required) ?? [];
   const apply = async () => {
     if (!plan) {
-      setPlan(await request(queue, patch));
+      setPlan(await request(queue, effective));
       return;
     }
     if (
@@ -153,7 +160,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
       )
     )
       return;
-    const latest = await request(queue, patch);
+    const latest = await request(queue, effective);
     if (latest.confirmation !== plan.confirmation) {
       setPlan(latest);
       throw Error('Последствия изменились. Проверьте обновлённый список.');
@@ -161,26 +168,31 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
     const failed: number[] = [];
     const errors: string[] = [];
     if (
-      Object.keys(patch.corrections).length ||
-      plan.items.some((item) => item.problem || item.original_required || item.destination)
+      Object.keys(effective.corrections).length ||
+      plan.items.some((item) => item.problem || item.original_required || item.destination || item.source)
     ) {
       for (const item of plan.items) {
-        const source = sources[item.id];
         if (blocked.includes(item)) {
           failed.push(item.id);
           continue;
         }
         try {
-          const body = { ...patch, jobs: [item.id], groups: [], ...(source ? { source } : {}) };
+          const body = { ...effective, jobs: [item.id], groups: [] };
           const check = await request(queue, body);
           const current = check.items[0];
           if (current?.problem) throw Error(current.problem);
-          if (!current || current.revision !== item.revision || current.state !== item.state)
-            throw Error('Состояние задания изменилось');
           if (
-            (source || current.destination) &&
-            !window.confirm([current.action, current.path, source || current.destination].join('\n'))
-          ) {
+            !current ||
+            current.revision !== item.revision ||
+            current.state !== item.state ||
+            current.source_identity !== item.source_identity
+          )
+            throw Error('Состояние задания изменилось');
+          if (current.source && !window.confirm(`Использовать исходный файл?\n${current.source}`)) {
+            failed.push(item.id);
+            continue;
+          }
+          if (current.destination && !window.confirm([current.action, current.path, current.destination].join('\n'))) {
             failed.push(item.id);
             continue;
           }
@@ -198,7 +210,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
           errors.push(`${item.path} · ${errorText(e)}`);
         }
       }
-    } else await request(queue, { ...patch, confirmation: plan.confirmation });
+    } else await request(queue, { ...effective, confirmation: plan.confirmation });
     if (failed.length) {
       setPatch({ ...patch, groups: [], jobs: failed });
       setPlan(undefined);
@@ -306,7 +318,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                       )}
                     </Stack>
                   )}
-                  {item.original_required && (
+                  {(item.original_required || !!sources[item.id]) && (
                     <Stack direction="row" spacing={1}>
                       <Button
                         onClick={() =>
