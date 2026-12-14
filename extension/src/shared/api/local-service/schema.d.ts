@@ -1032,6 +1032,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/duplicates/{key}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Merge
+         * @description Resume one stopped merge after the user checks its files.
+         */
+        post: operations["resume_merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/{queue}/jobs/{job_id}/compressed-copy": {
         parameters: {
             query?: never;
@@ -3862,6 +3882,20 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** Recovery */
+        Recovery: {
+            /**
+             * Action
+             * @default continue
+             * @enum {string}
+             */
+            action: "continue" | "deleted" | "locate" | "approve";
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+        };
         /**
          * RedownloadFileModel
          * @description One checked video for the form.
@@ -5821,6 +5855,25 @@ export interface components {
              */
             groups: components["schemas"]["RecompressGroupModel"][];
         };
+        /** StoppedMerge */
+        StoppedMerge: {
+            /** Id */
+            id: number;
+            /** At */
+            at: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /** Error */
+            error: string;
+            /** Missing */
+            missing: string | null;
+            /** Candidate */
+            candidate: string | null;
+            /** Job Id */
+            job_id: number | null;
+        };
         /** SubscribeMessage */
         SubscribeMessage: {
             subscribe: components["schemas"]["Topics"];
@@ -5886,6 +5939,11 @@ export interface components {
              * @default false
              */
             subscriptions: boolean;
+            /**
+             * Unfinished
+             * @default false
+             */
+            unfinished: boolean;
             /**
              * Trash
              * @default false
@@ -5993,6 +6051,11 @@ export interface components {
             channel_url: string;
             /** Deleted At */
             deleted_at: string;
+        };
+        /** UnfinishedMessage */
+        UnfinishedMessage: {
+            /** Unfinished */
+            unfinished: components["schemas"]["StoppedMerge"][];
         };
     };
     responses: never;
@@ -9001,6 +9064,39 @@ export interface operations {
                 content: {
                     "application/json": string;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_merge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Recovery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

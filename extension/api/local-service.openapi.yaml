@@ -1990,6 +1990,37 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/duplicates/{key}/resume:
+    post:
+      tags:
+      - duplicates
+      summary: Resume Merge
+      description: Resume one stopped merge after the user checks its files.
+      operationId: resume_merge
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recovery'
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/{queue}/jobs/{job_id}/compressed-copy:
     post:
       tags:
@@ -7527,6 +7558,23 @@ components:
       - created_at
       - finished_at
       title: RecompressGroupSummaryModel
+    Recovery:
+      properties:
+        action:
+          type: string
+          enum:
+          - continue
+          - deleted
+          - locate
+          - approve
+          title: Action
+          default: continue
+        path:
+          type: string
+          title: Path
+          default: ''
+      type: object
+      title: Recovery
     RedownloadFileModel:
       properties:
         path:
@@ -10560,6 +10608,49 @@ components:
       - groups
       title: RecompressSnapshot
       type: object
+    StoppedMerge:
+      properties:
+        id:
+          title: Id
+          type: integer
+        at:
+          title: At
+          type: string
+        source:
+          title: Source
+          type: string
+        target:
+          title: Target
+          type: string
+        error:
+          title: Error
+          type: string
+        missing:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Missing
+        candidate:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Candidate
+        job_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Job Id
+      required:
+      - id
+      - at
+      - source
+      - target
+      - error
+      - missing
+      - candidate
+      - job_id
+      title: StoppedMerge
+      type: object
     SubscribeMessage:
       properties:
         subscribe:
@@ -10658,6 +10749,10 @@ components:
         subscriptions:
           default: false
           title: Subscriptions
+          type: boolean
+        unfinished:
+          default: false
+          title: Unfinished
           type: boolean
         trash:
           default: false
@@ -10832,6 +10927,17 @@ components:
       - channel_url
       - deleted_at
       title: TrashedSubscriptionModel
+      type: object
+    UnfinishedMessage:
+      properties:
+        unfinished:
+          items:
+            $ref: '#/components/schemas/StoppedMerge'
+          title: Unfinished
+          type: array
+      required:
+      - unfinished
+      title: UnfinishedMessage
       type: object
   securitySchemes:
     HTTPBearer:
