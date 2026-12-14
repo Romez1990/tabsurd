@@ -353,7 +353,7 @@ export function DuplicateReview({
           )}
           {external && (
             <Alert severity="warning">
-              Внешние файлы временные. Для объединения добавьте их в архив и проиндексируйте.
+              Внешний результат останется вне архива. Для сохранения в архиве выберите папку библиотеки.
             </Alert>
           )}
           {error && <Alert severity="error">{error}</Alert>}
@@ -368,11 +368,7 @@ export function DuplicateReview({
             Не дубликаты
           </Button>
         )}
-        <Button
-          variant="contained"
-          disabled={busy || external || ids.length < 2 || invalid}
-          onClick={() => void submit('merge')}
-        >
+        <Button variant="contained" disabled={busy || ids.length < 2 || invalid} onClick={() => void submit('merge')}>
           Объединить
         </Button>
       </DialogActions>
