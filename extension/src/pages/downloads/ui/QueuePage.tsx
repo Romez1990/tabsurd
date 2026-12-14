@@ -418,7 +418,7 @@ function VideoItem({
 function MessageActions({ message, download, run }: { message: QueueMessage; download: DownloadJob; run: Run }) {
   const archive = (action: 'play' | 'show', startSeconds: number | null = null) =>
     run(() => messageAction(message.id, action, startSeconds));
-  if (message.code === 'compressed_copy_occupied') {
+  if (message.code === 'compressed_copy_occupied' || message.code === 'queue_transfer') {
     return <CopyDecisionActions queue="downloads" id={download.id} message={message} run={run} />;
   }
   const data = message.data;

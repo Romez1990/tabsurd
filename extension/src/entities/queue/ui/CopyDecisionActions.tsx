@@ -1,5 +1,5 @@
 import Button from '@mui/material/Button';
-import { chooseCompressedCopy, type QueueName } from '@/shared/api';
+import { chooseCompressedCopy, continueTransfer, type QueueName } from '@/shared/api';
 import type { QueueMessage } from './MessageLine';
 
 /** Actions available for an occupied compression path (docs/extension/queues.md, section 5). */
@@ -14,7 +14,41 @@ export function CopyDecisionActions({
   message: QueueMessage;
   run: (action: () => Promise<void>) => void;
 }) {
-  if (message.code !== 'compressed_copy_occupied' || message.done) return null;
+  if (message.done) return null;
+  if (message.code === 'queue_transfer') {
+    const data = message.data && 'missing' in message.data ? message.data : null;
+    const candidate = data?.candidate;
+    const send = (action: 'continue' | 'deleted' | 'locate' | 'approve', path = '') =>
+      run(() => continueTransfer(queue, id, message.id, action, path));
+    if (!data?.missing)
+      return (
+        <Button size="small" onClick={() => send('continue')}>
+          Продолжить
+        </Button>
+      );
+    return (
+      <>
+        {candidate ? (
+          <Button
+            size="small"
+            onClick={() => {
+              if (window.confirm(`Переместить в корзину?\n${candidate}`)) send('approve', candidate);
+            }}
+          >
+            Переместить в корзину
+          </Button>
+        ) : (
+          <Button size="small" onClick={() => send('deleted')}>
+            Файл удалён
+          </Button>
+        )}
+        <Button size="small" onClick={() => send('locate')}>
+          Указать новый путь
+        </Button>
+      </>
+    );
+  }
+  if (message.code !== 'compressed_copy_occupied') return null;
   const choose = (useCopy: boolean) => {
     if (
       !useCopy &&

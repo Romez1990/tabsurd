@@ -132,3 +132,25 @@ async function client() {
 function done(result: { error?: unknown; response: Response }): void {
   if (!result.response.ok) throw new Error(serviceErrorText(result.response.status, result.error));
 }
+
+export async function continueTransfer(
+  queue: QueueName,
+  id: number,
+  messageId: number,
+  action: components['schemas']['TransferDecision']['action'],
+  path = '',
+) {
+  const c = await client();
+  if (action === 'locate') {
+    const picked = await c.POST('/api/{queue}/pick-original', { params: { path: { queue } } });
+    done(picked);
+    if (!picked.data) return;
+    path = picked.data;
+  }
+  done(
+    await c.POST('/api/{queue}/jobs/{job_id}/transfer', {
+      params: { path: { queue, job_id: id } },
+      body: { message_id: messageId, action, path },
+    }),
+  );
+}
