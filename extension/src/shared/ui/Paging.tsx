@@ -58,19 +58,27 @@ export function usePaging<T>(items: readonly T[], options: PagingOptions<T>): Pa
     ? items.slice(0, Math.max(limit, focusIndex + 1))
     : items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const position = options.position;
+  const previousOrder = useRef<string[]>([]);
+  const order = position ? items.map(position.key) : [];
   useListPosition(
     position?.attribute ?? '',
     [position?.filters, prefs.view, prefs.cardSize, prefs.scroll].join('|'),
     (ids) => {
       if (!position) return null;
       const indexes = new Map(items.map((item, index) => [position.key(item), index]));
-      const id = ids.find((candidate) => indexes.has(candidate));
+      const old = previousOrder.current;
+      const anchorIndex = old.indexOf(ids[0] ?? '');
+      const candidates = anchorIndex < 0 ? ids : [...old.slice(anchorIndex), ...old.slice(0, anchorIndex).reverse()];
+      const id = candidates.find((candidate) => indexes.has(candidate));
       const index = id === undefined ? 0 : (indexes.get(id) ?? 0);
       if (prefs.scroll) setLimit((current) => Math.max(current, PAGE_SIZE * (Math.floor(index / PAGE_SIZE) + 1)));
       else if (current !== Math.floor(index / PAGE_SIZE) + 1) setPage(Math.floor(index / PAGE_SIZE) + 1);
       return id ?? null;
     },
   );
+  useLayoutEffect(() => {
+    previousOrder.current = order;
+  }, [order]);
   const more = useLoadMore(
     prefs.scroll && visible.length < items.length,
     () => setLimit((n) => n + PAGE_SIZE),

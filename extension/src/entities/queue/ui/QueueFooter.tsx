@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { connectedClient } from '@/shared/api';
 import { PAGE_SIZE } from '@/shared/config';
 import { ListPanel, type ListPrefs, useListPosition, useListPrefs, useLoadMore } from '@/shared/ui';
@@ -32,6 +32,7 @@ export function useQueueSlice(
 ): QueueSlice {
   const prefs = useListPrefs();
   const filters = address.filters.join(',');
+  const previousFilters = useRef(address.filters);
   const [window, setWindow] = useState({ filters, portions: 1 });
   const portions = window.filters === filters ? window.portions : 1;
   const setPortions = (change: (previous: number) => number) => {
@@ -47,19 +48,33 @@ export function useQueueSlice(
     else if (page !== address.page) setPage(page);
   }
   useListPosition('data-q-job', [filters, prefs.view, prefs.cardSize, prefs.scroll].join('|'), async (ids, signal) => {
+    const previous = previousFilters.current;
     const client = await connectedClient();
     if (!client || signal.aborted) return ids[0] ?? null;
     const { data } = await client.POST('/api/{queue}/selection', {
       params: { path: { queue } },
-      body: { jobs: ids.map(Number), groups: [], filters: address.filters, locate: true },
+      body: {
+        jobs: ids.map(Number),
+        groups: [],
+        filters: address.filters,
+        locate: true,
+        anchor: ids[0] ? Number(ids[0]) : null,
+        previous_filters: previous,
+      },
       signal,
     });
     if (signal.aborted || !data) return ids[0] ?? null;
-    const id = ids.find((candidate) => data.positions?.[Number(candidate)] !== undefined);
+    const id =
+      data.nearest != null
+        ? String(data.nearest)
+        : ids.find((candidate) => data.positions?.[Number(candidate)] !== undefined);
     const index = id === undefined ? 0 : (data.positions?.[Number(id)] ?? 0);
     show(index);
     return id ?? null;
   });
+  useLayoutEffect(() => {
+    previousFilters.current = address.filters;
+  }, [address.filters]);
   return {
     ...queueSlice(prefs.scroll, address.page, portions),
     prefs,
