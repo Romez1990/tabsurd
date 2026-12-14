@@ -5752,6 +5752,11 @@ components:
           - type: string
           - type: 'null'
           title: Destination
+        problem:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Problem
         original_required:
           type: boolean
           title: Original Required

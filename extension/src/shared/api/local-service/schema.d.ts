@@ -2674,6 +2674,8 @@ export interface components {
             action: string;
             /** Destination */
             destination?: string | null;
+            /** Problem */
+            problem?: string | null;
             /**
              * Original Required
              * @default false
