@@ -2508,6 +2508,8 @@ export interface components {
             folder?: string | null;
             /** Url */
             url?: string | null;
+            /** Source */
+            source?: string | null;
         };
         /** CpuModel */
         CpuModel: {
@@ -2772,6 +2774,10 @@ export interface components {
              * @default false
              */
             original_required: boolean;
+            /** Source */
+            source?: string | null;
+            /** Source Identity */
+            source_identity?: string | null;
             /** Preset Id */
             preset_id?: number | null;
             preset_edits?: components["schemas"]["PresetFields"] | null;
@@ -3365,6 +3371,13 @@ export interface components {
              * @default 0
              */
             hidden: number;
+            /**
+             * Positions
+             * @default {}
+             */
+            positions: {
+                [key: string]: number;
+            };
         };
         /** MergeRequest */
         MergeRequest: {
@@ -4402,6 +4415,11 @@ export interface components {
             jobs: number[];
             /** Filters */
             filters: components["schemas"]["Filter"][];
+            /**
+             * Locate
+             * @default false
+             */
+            locate: boolean;
         };
         /** SessionModel */
         SessionModel: {

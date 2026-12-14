@@ -5430,6 +5430,11 @@ components:
           - type: string
           - type: 'null'
           title: Url
+        source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source
       additionalProperties: false
       type: object
       title: Correction
@@ -5909,6 +5914,16 @@ components:
           type: boolean
           title: Original Required
           default: false
+        source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source
+        source_identity:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Identity
         preset_id:
           anyOf:
           - type: integer
@@ -6770,6 +6785,12 @@ components:
           type: integer
           title: Hidden
           default: 0
+        positions:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Positions
+          default: {}
       type: object
       required:
       - groups
@@ -8321,6 +8342,10 @@ components:
             $ref: '#/components/schemas/Filter'
           type: array
           title: Filters
+        locate:
+          type: boolean
+          title: Locate
+          default: false
       type: object
       required:
       - groups
