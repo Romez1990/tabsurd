@@ -1147,45 +1147,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/downloads/jobs/{job_id}/duplicate:
-    post:
-      tags:
-      - downloads
-      summary: Decide Duplicate
-      description: The decision at "Duplicate found" (downloader.md, section 5.1).
-      operationId: decide_duplicate
-      security:
-      - HTTPBearer: []
-      parameters:
-      - name: job_id
-        in: path
-        required: true
-        schema:
-          type: integer
-          title: Job Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DuplicateRequest'
-      responses:
-        '204':
-          description: Successful Response
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '404':
-          description: No such group or download, or no file
-        '409':
-          description: No open «Найден дубликат», or «new» while the new video is compressed
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /api/downloads/jobs/{job_id}/redownload-mismatch:
     post:
       tags:
@@ -5496,6 +5457,11 @@ components:
           - type: integer
           - type: 'null'
           title: Job Id
+        message_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Message Id
         version:
           anyOf:
           - type: integer
@@ -5754,20 +5720,6 @@ components:
       - token
       - action
       title: DuplicateFileAction
-    DuplicateRequest:
-      properties:
-        keep:
-          type: string
-          enum:
-          - old
-          - new
-          - both
-          title: Keep
-          description: old — the new video to the trash; new — the old one; both — not duplicates
-      type: object
-      required:
-      - keep
-      title: DuplicateRequest
     Edit:
       properties:
         corrections:

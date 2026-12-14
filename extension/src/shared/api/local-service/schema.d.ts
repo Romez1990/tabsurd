@@ -573,26 +573,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/jobs/{job_id}/duplicate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Decide Duplicate
-         * @description The decision at "Duplicate found" (downloader.md, section 5.1).
-         */
-        post: operations["decide_duplicate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/downloads/jobs/{job_id}/redownload-mismatch": {
         parameters: {
             query?: never;
@@ -2549,6 +2529,8 @@ export interface components {
             ids: number[];
             /** Job Id */
             job_id?: number | null;
+            /** Message Id */
+            message_id?: number | null;
             /** Version */
             version?: number | null;
             /** Name */
@@ -2681,15 +2663,6 @@ export interface components {
             related?: components["schemas"]["RelatedChoice"] | null;
             /** Seconds */
             seconds?: number | null;
-        };
-        /** DuplicateRequest */
-        DuplicateRequest: {
-            /**
-             * Keep
-             * @description old — the new video to the trash; new — the old one; both — not duplicates
-             * @enum {string}
-             */
-            keep: "old" | "new" | "both";
         };
         /** Edit */
         Edit: {
@@ -7993,67 +7966,6 @@ export interface operations {
                 content?: never;
             };
             /** @description The action does not fit the state */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_duplicate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DuplicateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such group or download, or no file */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No open «Найден дубликат», or «new» while the new video is compressed */
             409: {
                 headers: {
                     [name: string]: unknown;
