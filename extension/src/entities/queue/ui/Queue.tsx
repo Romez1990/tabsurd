@@ -3,7 +3,8 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import { createContext, type DragEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { connectedClient, type LocalServiceSchemas, serviceErrorText } from '@/shared/api';
-import { DragHandle, type DragHandleProps } from '@/shared/sortable';
+import { DragHandle } from '@/shared/drag-handle';
+import type { DragHandleProps } from '@/shared/sortable';
 import { empty, type Selection, select } from '../model/selection';
 
 type Kind = 'jobs' | 'groups';
