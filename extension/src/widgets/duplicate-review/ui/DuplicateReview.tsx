@@ -10,7 +10,7 @@ import Radio from '@mui/material/Radio';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { playFile, showFile } from '@/entities/watch';
 import { errorText } from '@/shared/lib';
@@ -24,7 +24,9 @@ import {
   type Decision,
   decide,
   folderOf,
+  loadRelated,
   quality,
+  type RelatedChoice,
   searchFiles,
   stem,
 } from '../api/files';
@@ -84,6 +86,21 @@ export function DuplicateReview({
   refresh: () => void;
 }) {
   const [ids, select] = useState(group.files.map((f) => f.id));
+  const [related, setRelated] = useState<RelatedChoice[]>();
+  useEffect(() => {
+    let active = true;
+    setRelated(undefined);
+    loadRelated({ sources: {}, action: 'preview', ids, token: group.token, job_id: job ?? null })
+      .then((data) => {
+        if (active) setRelated(data);
+      })
+      .catch((e) => {
+        if (active) setError(errorText(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [ids, group.token, job]);
   const [sources, setSources] = useState(() => previous(group));
   const [manual, override] = useState<Partial<Record<Field, string>>>({});
   const [focus, highlight] = useState(group.best ?? group.files[0]?.id);
@@ -134,11 +151,34 @@ export function DuplicateReview({
         ids,
         sources: used,
         job_id: job ?? null,
-        ...(action === 'merge' ? { version: version.id, name, folder, modified, sympathy } : {}),
+        ...(action === 'merge'
+          ? { version: version.id, name, folder, modified, sympathy, related: related ?? [] }
+          : {}),
       };
       if (action === 'merge') {
         if (invalid) return;
         const destination = await decide({ ...request, action: 'preview' });
+        for (const item of related ?? []) {
+          const kept = related?.find((x) => x.source === item.version);
+          if (!kept) return;
+          const dest =
+            destination.slice(0, destination.lastIndexOf('.')) +
+            '_censored' +
+            kept.suffix +
+            kept.source.slice(kept.source.lastIndexOf('.'));
+          if (item.source !== kept.source) {
+            if (
+              !window.confirm(
+                `Объединить связанную версию и переместить её в корзину?\n${item.source}\nОстанется ${dest}`,
+              )
+            )
+              return;
+          } else if (
+            item.source !== dest &&
+            !window.confirm(`Переместить связанную версию?\n${item.source}\n→ ${dest}`)
+          )
+            return;
+        }
         if (destination !== version.path && !window.confirm(`Переместить файл?\n${version.path}\n→ ${destination}`))
           return;
         for (const f of chosen) {
@@ -339,6 +379,48 @@ export function DuplicateReview({
               </tbody>
             </table>
           </div>
+          {!!related?.length && (
+            <Stack spacing={1}>
+              <Typography variant="subtitle1">Связанные версии</Typography>
+              {related.map((item) => (
+                <Stack key={item.source} spacing={1}>
+                  <Typography sx={{ overflowWrap: 'anywhere' }}>{item.source}</Typography>
+                  <label>
+                    Содержимое после объединения{' '}
+                    <select
+                      value={item.version}
+                      onChange={(event) => {
+                        const version = event.target.value;
+                        setRelated(
+                          related.map((x) =>
+                            x.source === item.source || x.version === item.source ? { ...x, version } : x,
+                          ),
+                        );
+                      }}
+                    >
+                      {related
+                        .filter((x) => x.version === x.source || x.source === item.source)
+                        .map((x) => (
+                          <option key={x.source} value={x.source}>
+                            {x.source === item.source ? 'Сохранить отдельно' : x.source}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  {item.version === item.source && (
+                    <TextField
+                      size="small"
+                      label={`${name}_censored · суффикс`}
+                      value={item.suffix}
+                      onChange={(event) =>
+                        setRelated(related.map((x) => (x === item ? { ...x, suffix: event.target.value } : x)))
+                      }
+                    />
+                  )}
+                </Stack>
+              ))}
+            </Stack>
+          )}
           {!hasVersion ? (
             <Alert severity="info">Выберите версию видео для объединения.</Alert>
           ) : (
@@ -368,7 +450,11 @@ export function DuplicateReview({
             Не дубликаты
           </Button>
         )}
-        <Button variant="contained" disabled={busy || ids.length < 2 || invalid} onClick={() => void submit('merge')}>
+        <Button
+          variant="contained"
+          disabled={busy || !related || ids.length < 2 || invalid}
+          onClick={() => void submit('merge')}
+        >
           Объединить
         </Button>
       </DialogActions>

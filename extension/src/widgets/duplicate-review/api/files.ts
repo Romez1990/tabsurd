@@ -14,6 +14,12 @@ export async function searchFiles(body: Search) {
   if (!data) throw new Error(serviceErrorText(response.status, error));
   return data;
 }
+export type RelatedChoice = S['RelatedChoice'];
+export async function loadRelated(body: Decision) {
+  const { data, error, response } = await (await client()).POST('/api/duplicates/related', { body });
+  if (!data) throw new Error(serviceErrorText(response.status, error));
+  return data;
+}
 export async function decide(body: Decision) {
   const { data, error, response } = await (await client()).POST('/api/duplicates/decide', { body });
   if (!response.ok || data === undefined) throw new Error(serviceErrorText(response.status, error));
