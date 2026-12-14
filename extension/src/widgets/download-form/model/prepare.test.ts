@@ -11,6 +11,7 @@ import { loadPresets } from '@/features/recompress-presets';
 import { prepareForm } from './prepare';
 
 vi.mock('@/entities/download', () => ({
+  popupDefaults: vi.fn(async () => null),
   checkChannel: vi.fn(),
   checkVideo: vi.fn(),
   folderHistory: vi.fn(),
@@ -27,6 +28,7 @@ beforeEach(() => {
 });
 
 it.each(['presets', 'roots'])('starts independent work together and waits when %s arrive last', async (last) => {
+  vi.mocked(checkVideo).mockResolvedValue({ video: { url } } as Awaited<ReturnType<typeof checkVideo>>);
   const roots = Promise.withResolvers<never[]>();
   const presets = Promise.withResolvers<never[]>();
   vi.mocked(loadPresets).mockReturnValue(presets.promise);
@@ -73,6 +75,7 @@ it.each(['video', 'channel'] as const)('uses the current %s check for the origin
 it('retries a failed check and skips video folders for a channel', async () => {
   vi.mocked(requestPageCheck).mockRejectedValueOnce(new Error('offline'));
   await expect(prepareForm(url, 'channel', 5)).rejects.toThrow('offline');
+  vi.mocked(requestPageCheck).mockResolvedValue({ title: 'Channel' } as Awaited<ReturnType<typeof requestPageCheck>>);
   await prepareForm(url, 'channel', 5);
   expect(requestPageCheck).toHaveBeenCalledTimes(2);
   expect(libraryRoots).not.toHaveBeenCalled();
