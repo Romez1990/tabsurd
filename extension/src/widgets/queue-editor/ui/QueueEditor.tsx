@@ -168,6 +168,14 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
             failed.push(item.id);
             continue;
           }
+          if (
+            Object.entries(current.related_moves ?? {}).some(
+              ([oldPath, newPath]) => !window.confirm(`Переместить связанную версию?\n${oldPath}\n→ ${newPath}`),
+            )
+          ) {
+            failed.push(item.id);
+            continue;
+          }
           await request(queue, { ...body, confirmation: check.confirmation });
         } catch (e) {
           failed.push(item.id);
@@ -251,6 +259,12 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                   <Typography variant="body2">
                     {item.path}
                     {item.destination ? ` → ${item.destination}` : ''}
+                    {Object.entries(item.related_moves ?? {}).map(([src, dst]) => (
+                      <span key={src}>
+                        <br />
+                        {src} → {dst}
+                      </span>
+                    ))}
                   </Typography>
                   {item.original_required && (
                     <Stack direction="row" spacing={1}>
