@@ -6,14 +6,12 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, useRef, useState } from 'react';
 import {
   type DownloadAction,
   type DownloadGroup,
   type DownloadJob,
-  decideDuplicate,
   decideRedownloadMismatch,
   downloadAction,
   type GroupAction,
@@ -65,10 +63,10 @@ import {
   useRowSelection,
   useUndo,
 } from '@/shared/ui';
+import { QueueDuplicates } from '@/widgets/duplicate-review';
 import { QueueEditor } from '@/widgets/queue-editor';
 import { RedownloadForm } from '@/widgets/redownload-form';
-import { duplicateLine } from '../model/duplicate';
-import { COMPRESSED, toQueueItemView } from '../model/queue-item-view';
+import { toQueueItemView } from '../model/queue-item-view';
 
 type Run = (action: () => Promise<void>) => void;
 
@@ -423,58 +421,7 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
   }
   const data = message.data;
   if (message.code === 'duplicate_found') {
-    // The better copy by quality is highlighted, nothing is applied by itself (downloads.md, section 1).
-    const duplicate = data && 'path' in data ? data : null;
-    const better = duplicate?.better;
-    return (
-      <>
-        {duplicate && (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            noWrap
-            title={duplicateLine(duplicate)}
-            sx={{ minWidth: 0 }}
-          >
-            {duplicateLine(duplicate)}
-          </Typography>
-        )}
-        <Button
-          size="small"
-          variant={better === 'new' ? 'outlined' : 'contained'}
-          color={better === 'old' ? 'success' : 'primary'}
-          onClick={() => run(() => decideDuplicate(download.id, 'old'))}
-        >
-          Оставить старое
-        </Button>
-        <Tooltip title={COMPRESSED.has(download.state) ? '' : 'Доступно, когда новое сожмётся'}>
-          <span>
-            <Button
-              size="small"
-              variant={better === 'new' ? 'contained' : 'text'}
-              color={better === 'new' ? 'success' : 'primary'}
-              disabled={!COMPRESSED.has(download.state)}
-              onClick={() => run(() => decideDuplicate(download.id, 'new'))}
-            >
-              Оставить новое
-            </Button>
-          </span>
-        </Tooltip>
-        <Button size="small" onClick={() => run(() => decideDuplicate(download.id, 'both'))}>
-          Оставить оба
-        </Button>
-        <Button size="small" onClick={() => archive('play')}>
-          Открыть старое
-        </Button>
-        <Button
-          size="small"
-          disabled={!download.file_path}
-          onClick={() => run(() => downloadAction(download.id, 'play'))}
-        >
-          Открыть новое
-        </Button>
-      </>
-    );
+    return <QueueDuplicates job={download.id} exact={message.detail?.includes('Полное совпадение') ?? false} />;
   }
   if (message.code === 'redownload_params_mismatch' && download.state === 'decision_waiting') {
     // The comment and the base of the archive file disagree: the user decides (tidy-reel/docs/downloader.md, section 10).
