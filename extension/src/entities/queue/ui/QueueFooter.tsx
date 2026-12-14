@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PAGE_SIZE } from '@/shared/config';
-import { ListPanel, type ListPrefs, useListPrefs, useLoadMore } from '@/shared/ui';
+import { ListPanel, type ListPrefs, useListPosition, useListPrefs, useLoadMore } from '@/shared/ui';
 import type { QueueState } from '../model/address';
 import { pageOfIndex, queueSlice } from '../model/slice';
 
@@ -28,8 +28,7 @@ export function useQueueSlice(address: QueueState, setAddress: (next: QueueState
   const prefs = useListPrefs();
   const [portions, setPortions] = useState(1);
   const filters = address.filters.join(',');
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the filters and the mode are triggers.
-  useEffect(() => setPortions(1), [filters, prefs.scroll]);
+  useListPosition('data-q-job', [filters, prefs.view, prefs.cardSize, prefs.scroll].join('|'));
   const setPage = (page: number) => setAddress({ ...address, page });
   return {
     ...queueSlice(prefs.scroll, address.page, portions),

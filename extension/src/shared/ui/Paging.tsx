@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type ListView, PAGE_SIZE } from '@/shared/config';
 import { ListPanel } from './ListPanel';
 import { useListPrefs } from './use-list-prefs';
@@ -80,4 +80,44 @@ export function usePaging<T>(items: readonly T[], options: PagingOptions): Pagin
     if (!prefs.scroll) setPage(Math.min(pages, Math.max(1, current + delta)));
   };
   return { visible, footer, view: views ? prefs.view : 'rows', cardSize: prefs.cardSize, turnPage };
+}
+
+/** Track the first visible record by stable ID, including across asynchronous list replacements. */
+export function useListPosition(attribute: string, layout: string) {
+  const anchor = useRef<{ id: string; top: number } | null>(null);
+  const last = useRef(layout);
+  useLayoutEffect(() => {
+    const rows = () => Array.from(document.querySelectorAll<HTMLElement>(`[${attribute}]`));
+    function remember() {
+      const row = rows().find((el) => {
+        const box = el.getBoundingClientRect();
+        return box.bottom > 160 && box.top < window.innerHeight && box.height > 0;
+      });
+      if (row) anchor.current = { id: row.getAttribute(attribute) ?? '', top: row.getBoundingClientRect().top };
+    }
+    let observer: MutationObserver | undefined;
+    let timer: number | undefined;
+    if (last.current !== layout && anchor.current) {
+      const previous = anchor.current;
+      const restore = () => {
+        const element = rows().find((el) => el.getAttribute(attribute) === previous.id);
+        if (element) window.scrollBy(0, element.getBoundingClientRect().top - previous.top);
+      };
+      observer = new MutationObserver(restore);
+      observer.observe(document.body, { childList: true, subtree: true });
+      timer = window.setTimeout(() => observer?.disconnect(), 1500);
+      restore();
+    }
+    last.current = layout;
+    remember();
+    const manual = () => observer?.disconnect();
+    window.addEventListener('wheel', manual);
+    window.addEventListener('scroll', remember, true);
+    return () => {
+      window.removeEventListener('wheel', manual);
+      window.removeEventListener('scroll', remember, true);
+      observer?.disconnect();
+      clearTimeout(timer);
+    };
+  }, [attribute, layout]);
 }

@@ -6,6 +6,7 @@ import { createContext, type DragEvent, type ReactNode, useContext, useEffect, u
 import { connectedClient, type LocalServiceSchemas, serviceErrorText } from '@/shared/api';
 import { DragHandle } from '@/shared/drag-handle';
 import type { DragHandleProps } from '@/shared/sortable';
+import { QUEUE_FILTERS } from '../model/address';
 import { empty, type Selection, select } from '../model/selection';
 
 type Kind = 'jobs' | 'groups';
@@ -67,21 +68,38 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
   const [resuming, resume] = useState(false);
   const [editing, setEditing] = useState<Selection | null>(null);
   const [saved, setSaved] = useState({ filters, page, value: empty });
-  useEffect(() => {
-    setSaved((prev) =>
-      prev.filters !== filters
-        ? { filters, page, value: empty }
-        : prev.page === page
-          ? prev
-          : { filters, page, value: { groups: prev.value.groups, jobs: prev.value.jobs } },
-    );
-  }, [filters, page]);
   const selection =
-    saved.filters !== filters
-      ? empty
-      : saved.page === page
-        ? saved.value
-        : { groups: saved.value.groups, jobs: saved.value.jobs };
+    saved.filters === filters && saved.page === page
+      ? saved.value
+      : { groups: saved.value.groups, jobs: saved.value.jobs };
+  useEffect(() => {
+    if (revision === null) return;
+    const { groups, jobs } = saved.value;
+    if (!groups.length && !jobs.length) return;
+    let active = true;
+    async function reconcile() {
+      const client = await connectedClient();
+      if (!client || !active) return;
+      const { data } = await client.POST('/api/{queue}/selection', {
+        params: { path: { queue } },
+        body: { groups, jobs, filters: QUEUE_FILTERS.filter((f) => filters.split(',').includes(f)) },
+      });
+      if (!active || !data) return;
+      if (
+        groups.length !== data.groups.length ||
+        jobs.length !== data.jobs.length ||
+        saved.filters !== filters ||
+        saved.page !== page
+      )
+        setSaved((prev) => (prev === saved ? { filters, page, value: data } : prev));
+    }
+    void reconcile().catch(() => {
+      /* Keep the last confirmed selection while disconnected. */
+    });
+    return () => {
+      active = false;
+    };
+  }, [revision, saved, filters, page, queue]);
   const save = (value: Selection) => setSaved({ filters, page, value });
   const active = useRef<{ kind: Kind; ids: number[] } | null>(null);
   const [indicator, mark] = useState<{ x: number; y: number; width: number; text: string } | null>(null);

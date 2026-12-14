@@ -7,7 +7,7 @@ export { HeaderSlot } from './header-slot';
 export { KeepLockButton } from './KeepLockButton';
 export { LIST_ITEM_ATTRIBUTE, ListPanel } from './ListPanel';
 export { OverrideField } from './OverrideField';
-export { usePaging } from './Paging';
+export { useListPosition, usePaging } from './Paging';
 export { SMART_SEARCH_HINT, SMART_TIME_HINT, SmartHint } from './SmartHint';
 export { ServiceDown } from './service-down';
 export { Thumbnail } from './Thumbnail';
