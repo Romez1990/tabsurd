@@ -6743,6 +6743,11 @@ components:
           type: object
           title: Positions
           default: {}
+        nearest:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Nearest
       type: object
       required:
       - groups
@@ -8298,6 +8303,18 @@ components:
           type: boolean
           title: Locate
           default: false
+        anchor:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Anchor
+        previous_filters:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/Filter'
+            type: array
+          - type: 'null'
+          title: Previous Filters
       type: object
       required:
       - groups

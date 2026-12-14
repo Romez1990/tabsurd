@@ -3351,6 +3351,8 @@ export interface components {
             positions: {
                 [key: string]: number;
             };
+            /** Nearest */
+            nearest?: number | null;
         };
         /** MergeRequest */
         MergeRequest: {
@@ -4393,6 +4395,10 @@ export interface components {
              * @default false
              */
             locate: boolean;
+            /** Anchor */
+            anchor?: number | null;
+            /** Previous Filters */
+            previous_filters?: components["schemas"]["Filter"][] | null;
         };
         /** SessionModel */
         SessionModel: {
