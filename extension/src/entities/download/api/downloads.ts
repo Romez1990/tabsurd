@@ -255,16 +255,6 @@ export async function messageAction(
   done(await c.POST('/api/downloads/messages/{message_id}/play', { ...path, body: { start_seconds: startSeconds } }));
 }
 
-/** Decision on "Duplicate found" (tidy-reel/docs/downloader.md, section 5.1). */
-export async function decideDuplicate(id: number, keep: 'old' | 'new' | 'both'): Promise<void> {
-  done(
-    await (await client()).POST('/api/downloads/jobs/{job_id}/duplicate', {
-      params: { path: { job_id: id } },
-      body: { keep },
-    }),
-  );
-}
-
 /** "Compress" or "Leave as is" when the comment and the base of the archive file disagree (tidy-reel/docs/downloader.md, section 10). */
 export async function decideRedownloadMismatch(id: number, compress: boolean): Promise<void> {
   done(

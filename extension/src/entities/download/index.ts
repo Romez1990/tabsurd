@@ -11,7 +11,6 @@ export {
   type DownloadGroup,
   type DownloadJob,
   type DownloadQueue,
-  decideDuplicate,
   decideRedownloadMismatch,
   downloadAction,
   enqueueChannel,

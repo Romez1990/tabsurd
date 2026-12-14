@@ -424,7 +424,13 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
   }
   const data = message.data;
   if (message.code === 'duplicate_found') {
-    return <QueueDuplicates job={download.id} exact={!!data && 'identical' in data && data.identical === true} />;
+    return (
+      <QueueDuplicates
+        job={download.id}
+        message={message.id}
+        exact={!!data && 'identical' in data && data.identical === true}
+      />
+    );
   }
   if (message.code === 'redownload_params_mismatch' && download.state === 'decision_waiting') {
     // The comment and the base of the archive file disagree: the user decides (tidy-reel/docs/downloader.md, section 10).

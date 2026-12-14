@@ -486,7 +486,7 @@ export function DuplicateReview({
   );
 }
 
-export function QueueDuplicates({ job, exact }: { job: number; exact: boolean }) {
+export function QueueDuplicates({ job, message, exact }: { job: number; message: number; exact: boolean }) {
   const [group, set] = useState<Cluster>();
   const [error, fail] = useState('');
   const [busy, wait] = useState(false);
@@ -504,7 +504,7 @@ export function QueueDuplicates({ job, exact }: { job: number; exact: boolean })
     fail('');
     try {
       if (action === 'leave') {
-        await decide({ action, token: '', ids: [], sources: {}, job_id: job });
+        await decide({ action, token: '', ids: [], sources: {}, job_id: job, message_id: message });
         return;
       }
       const [first] = (await searchFiles({ job_id: job, scope: 'archive', folders: [], section: 'files' })).groups;
