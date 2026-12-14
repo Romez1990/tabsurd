@@ -45,7 +45,13 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [patch, setPatch] = useState<Edit>(() => {
-    const edit = { reset_edits: false, ...draft?.patch, groups: target.groups, jobs: target.jobs };
+    const edit: Edit = {
+      corrections: {},
+      reset_edits: false,
+      ...draft?.patch,
+      groups: target.groups,
+      jobs: target.jobs,
+    };
     if (target.groups.length || target.jobs.length !== 1 || draft?.target.jobs[0] !== target.jobs[0]) {
       delete edit.name;
       delete edit.source;
@@ -56,7 +62,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
   const [sources, setSources] = useState<Record<number, string>>(draft?.sources ?? {});
   useEffect(() => {
     let current = true;
-    request(queue, { groups: target.groups, jobs: target.jobs, reset_edits: false })
+    request(queue, { groups: target.groups, jobs: target.jobs, corrections: {}, reset_edits: false })
       .then((data) => {
         if (current) setInitial(data);
       })
@@ -128,6 +134,12 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
     );
     return () => clearTimeout(timer);
   }, [green]);
+  function correct(id: number, field: 'name' | 'url' | 'folder', value: string) {
+    setPatch((prev) => ({
+      ...prev,
+      corrections: { ...prev.corrections, [id]: { ...prev.corrections[id], [field]: value || undefined } },
+    }));
+  }
   const blocked = plan?.items.filter((i) => i.problem || (i.original_required && !sources[i.id])) ?? [];
   const apply = async () => {
     if (!plan) {
@@ -148,7 +160,10 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
     }
     const failed: number[] = [];
     const errors: string[] = [];
-    if (plan.items.some((item) => item.problem || item.original_required || item.destination)) {
+    if (
+      Object.keys(patch.corrections).length ||
+      plan.items.some((item) => item.problem || item.original_required || item.destination)
+    ) {
       for (const item of plan.items) {
         const source = sources[item.id];
         if (blocked.includes(item)) {
@@ -159,6 +174,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
           const body = { ...patch, jobs: [item.id], groups: [], ...(source ? { source } : {}) };
           const check = await request(queue, body);
           const current = check.items[0];
+          if (current?.problem) throw Error(current.problem);
           if (!current || current.revision !== item.revision || current.state !== item.state)
             throw Error('Состояние задания изменилось');
           if (
@@ -266,6 +282,30 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                       </span>
                     ))}
                   </Typography>
+                  {(!single || !!patch.corrections[item.id]) && (
+                    <Stack direction="row" spacing={1} sx={{ my: 1 }}>
+                      {(['name', 'folder', 'url'] as const).map((field) =>
+                        field === 'url' && !item.url ? null : (
+                          <TextField
+                            key={field}
+                            size="small"
+                            fullWidth
+                            disabled={busy}
+                            label={{ name: 'Имя файла', folder: 'Папка', url: 'Адрес видео' }[field]}
+                            placeholder={
+                              field === 'url'
+                                ? (item.url ?? '')
+                                : field === 'name'
+                                  ? item.path.split(/[\\/]/).at(-1)
+                                  : (patch.folder ?? '')
+                            }
+                            value={patch.corrections[item.id]?.[field] ?? ''}
+                            onChange={(event) => correct(item.id, field, event.target.value)}
+                          />
+                        ),
+                      )}
+                    </Stack>
+                  )}
                   {item.original_required && (
                     <Stack direction="row" spacing={1}>
                       <Button
