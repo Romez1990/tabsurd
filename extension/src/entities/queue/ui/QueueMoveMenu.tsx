@@ -51,6 +51,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
         const { data } = await client.POST('/api/{queue}/selection', {
           params: { path: { queue } },
           body: {
+            locate: false,
             groups: [],
             jobs: [],
             [kind]: batch,

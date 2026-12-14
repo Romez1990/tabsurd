@@ -55,20 +55,34 @@ function metric(g: Cluster, sort: number) {
     ][sort] ?? 0
   );
 }
+function groupKey(group: Cluster) {
+  return group.files
+    .map((file) => file.id)
+    .sort((a, b) => a - b)
+    .join(',');
+}
+
 export function FileCopies({ section }: { section: Search['section'] }) {
   const [params, set] = useState(() => new URLSearchParams(location.hash.split('?')[1]));
+  const [submitted, markSubmitted] = useState(() => params.size > 0);
   const [data, show] = useState<Results>();
   const [group, open] = useState<Cluster>();
   const [error, fail] = useState('');
   const [busy, wait] = useState(false);
   const get = (k: string) => params.get(k) ?? '';
-  function update(k: string, v: string) {
+  function update(k: string, v: string, submit = false) {
     const p = new URLSearchParams(params);
     p.set(k, v);
     if (k !== 'page') p.set('page', '1');
-    p.set('limit', '50');
+    if (submitted || submit) {
+      p.set('limit', '50');
+      for (const [key, value] of Object.entries({ scope: 'archive', sort: '0', asc: '0' })) {
+        if (!p.has(key)) p.set(key, value);
+      }
+      markSubmitted(true);
+      history.replaceState(history.state, '', `${location.hash.split('?')[0]}?${p}`);
+    }
     set(p);
-    history.replaceState(null, '', `${location.hash.split('?')[0]}?${p}`);
   }
   const scope = get('scope') === 'inside' ? 'inside' : get('scope') === 'against' ? 'against' : 'archive';
   const paths = get('folders');
@@ -96,7 +110,6 @@ export function FileCopies({ section }: { section: Search['section'] }) {
   const load = useCallback(async () => {
     wait(true);
     fail('');
-    show(undefined);
     open(undefined);
     try {
       const folders =
@@ -114,14 +127,14 @@ export function FileCopies({ section }: { section: Search['section'] }) {
       wait(false);
     }
   }, [section, scope, paths]);
-  const [initial] = useState(() => params.size > 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: restore the submitted URL once on entry
   useEffect(() => {
-    if (initial) void load();
+    if (submitted) void load();
   }, []);
   const sort = Number(get('sort'));
   const query = get('q').toLowerCase();
   const kind = get('kind');
+  const mirrored = get('mirrored');
   const diskOf = (path: string) => path.match(/^[a-z]:/i)?.[0].toUpperCase() ?? '';
   const disks = [...new Set(data?.groups.flatMap((g) => g.files.map((f) => diskOf(f.path)).filter(Boolean)))].sort();
   const matchFile = (f: Cluster['files'][number]) =>
@@ -131,7 +144,8 @@ export function FileCopies({ section }: { section: Search['section'] }) {
     (!get('flat') || f.flat === (get('flat') === 'yes')) &&
     (f.duration ?? 0) >= Number(get('duration')) &&
     f.fps >= Number(get('fps')) &&
-    f.resolution >= Number(get('resolution'));
+    f.resolution >= Number(get('resolution')) &&
+    f.instances >= Number(get('instances'));
   const model = get('model');
   function matchModel(g: Cluster) {
     const models = g.files.map((f) => (f.model ?? '').toLowerCase());
@@ -145,6 +159,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
       (g) =>
         g.files.some(matchFile) &&
         matchModel(g) &&
+        (!mirrored || g.links.some((link) => link.mirrored === (mirrored === 'yes'))) &&
         (!kind ||
           (kind === 'many'
             ? g.files.length >= 3
@@ -157,6 +172,14 @@ export function FileCopies({ section }: { section: Search['section'] }) {
     });
   const { visible, footer, view, cardSize } = usePaging(rows, {
     views: true,
+    position: {
+      attribute: 'data-duplicate-group',
+      key: groupKey,
+      filters: [...params]
+        .filter(([key]) => key !== 'page')
+        .map(([key, value]) => `${key}=${value}`)
+        .join('&'),
+    },
     page: Math.max(1, Number(get('page')) || 1),
     onPageChange: (p) => update('page', String(p)),
   });
@@ -240,21 +263,31 @@ export function FileCopies({ section }: { section: Search['section'] }) {
         >
           {Object.entries({
             '': 'Все',
-            exact: 'Полные',
-            copy: 'По кадрам',
-            many: 'От трёх файлов',
-            mirror: 'Зеркальные',
+            ...(section === 'fragments'
+              ? { part: 'Часть видео', piece: 'Общий фрагмент' }
+              : { exact: 'Полные', copy: 'По кадрам', many: 'От трёх файлов' }),
+            ...(kind === 'mirror' ? { mirror: 'Зеркальные' } : {}),
           }).map(([v, l]) => (
             <MenuItem key={v} value={v}>
               {l}
             </MenuItem>
           ))}
         </TextField>
-        {Object.entries({ duration: 'Длительность от, с', fps: 'FPS от', resolution: 'Разрешение от' }).map(
-          ([k, l]) => (
-            <TextField key={k} type="number" label={l} value={get(k)} onChange={(e) => update(k, e.target.value)} />
-          ),
+        {section !== 'not-duplicates' && (
+          <TextField select label="Зеркальность" value={mirrored} onChange={(e) => update('mirrored', e.target.value)}>
+            <MenuItem value="">Любая</MenuItem>
+            <MenuItem value="yes">Зеркальные</MenuItem>
+            <MenuItem value="no">Прямые</MenuItem>
+          </TextField>
         )}
+        {Object.entries({
+          duration: 'Длительность от, с',
+          fps: 'FPS от',
+          resolution: 'Разрешение от',
+          instances: 'Экземпляров от',
+        }).map(([k, l]) => (
+          <TextField key={k} type="number" label={l} value={get(k)} onChange={(e) => update(k, e.target.value)} />
+        ))}
         <TextField select label="Сортировка" value={sort} onChange={(e) => update('sort', e.target.value)}>
           {sorts.map((s, i) => (
             <MenuItem key={s} value={i}>
@@ -269,7 +302,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
           disabled={busy}
           variant="contained"
           onClick={() => {
-            update('page', '1');
+            update('page', '1', true);
             void load();
           }}
         >
@@ -284,7 +317,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
       ))}
       {data && !rows.length && 'Совпадений нет'}
       {visible.map((g) => (
-        <Accordion defaultExpanded key={g.token}>
+        <Accordion defaultExpanded key={groupKey(g)} data-duplicate-group={groupKey(g)}>
           <AccordionSummary>
             {g.files.length} · {sizeOf(g.savings)} · {Math.round(g.degree * 100)}% · {asDate(g.date)}
           </AccordionSummary>
@@ -310,7 +343,8 @@ export function FileCopies({ section }: { section: Search['section'] }) {
                         get('flat') ||
                         get('duration') ||
                         get('fps') ||
-                        get('resolution')) &&
+                        get('resolution') ||
+                        get('instances')) &&
                       matchFile(f)
                         ? 'action.selected'
                         : undefined,

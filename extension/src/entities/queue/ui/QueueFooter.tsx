@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import { useState } from 'react';
+import { connectedClient } from '@/shared/api';
 import { PAGE_SIZE } from '@/shared/config';
 import { ListPanel, type ListPrefs, useListPosition, useListPrefs, useLoadMore } from '@/shared/ui';
 import type { QueueState } from '../model/address';
@@ -22,14 +23,43 @@ export interface QueueSlice {
 
 /**
  * The slice of a queue (docs/extension/queues.md, section 6): the page of the address, or the portions that the scroll
- * mode has asked for so far. Changing the filters or the mode starts the portions over.
+ * mode has asked for so far. Changing filters starts a new window; the saved visible record determines how far it opens.
  */
-export function useQueueSlice(address: QueueState, setAddress: (next: QueueState) => void): QueueSlice {
+export function useQueueSlice(
+  queue: 'downloads' | 'recompress',
+  address: QueueState,
+  setAddress: (next: QueueState) => void,
+): QueueSlice {
   const prefs = useListPrefs();
-  const [portions, setPortions] = useState(1);
   const filters = address.filters.join(',');
-  useListPosition('data-q-job', [filters, prefs.view, prefs.cardSize, prefs.scroll].join('|'));
+  const [window, setWindow] = useState({ filters, portions: 1 });
+  const portions = window.filters === filters ? window.portions : 1;
+  const setPortions = (change: (previous: number) => number) => {
+    setWindow((previous) => ({
+      filters,
+      portions: change(previous.filters === filters ? previous.portions : 1),
+    }));
+  };
   const setPage = (page: number) => setAddress({ ...address, page });
+  function show(index: number) {
+    const page = pageOfIndex(index);
+    if (prefs.scroll) setPortions((n) => Math.max(n, page));
+    else if (page !== address.page) setPage(page);
+  }
+  useListPosition('data-q-job', [filters, prefs.view, prefs.cardSize, prefs.scroll].join('|'), async (ids, signal) => {
+    const client = await connectedClient();
+    if (!client || signal.aborted) return ids[0] ?? null;
+    const { data } = await client.POST('/api/{queue}/selection', {
+      params: { path: { queue } },
+      body: { jobs: ids.map(Number), groups: [], filters: address.filters, locate: true },
+      signal,
+    });
+    if (signal.aborted || !data) return ids[0] ?? null;
+    const id = ids.find((candidate) => data.positions?.[Number(candidate)] !== undefined);
+    const index = id === undefined ? 0 : (data.positions?.[Number(id)] ?? 0);
+    show(index);
+    return id ?? null;
+  });
   return {
     ...queueSlice(prefs.scroll, address.page, portions),
     prefs,
@@ -41,11 +71,7 @@ export function useQueueSlice(address: QueueState, setAddress: (next: QueueState
       setPage(Math.min(pages, Math.max(1, address.page + delta)));
     },
     more: () => setPortions((n) => n + 1),
-    show(index) {
-      const page = pageOfIndex(index);
-      if (prefs.scroll) setPortions((n) => Math.max(n, page));
-      else if (page !== address.page) setPage(page);
-    },
+    show,
   };
 }
 

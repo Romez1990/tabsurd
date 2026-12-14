@@ -10,7 +10,8 @@ import { useLoadMore } from './use-load-more';
  * (docs/extension/specification.md, section 2); the list the service pages itself (the queues) uses `ListPanel`.
  */
 
-export interface PagingOptions {
+export interface PagingOptions<T> {
+  position?: { attribute: string; key: (item: T) => string; filters: string };
   /** A change of this value returns to the first page: for example a new search query. */
   resetKey?: unknown;
   /** Record that must be on screen (index in the list), or -1. */
@@ -34,7 +35,7 @@ export interface Paging<T> {
 }
 
 /** Visible part of the list and the footer: an invisible scroll marker and a panel stuck to the window bottom. */
-export function usePaging<T>(items: readonly T[], options: PagingOptions): Paging<T> {
+export function usePaging<T>(items: readonly T[], options: PagingOptions<T>): Paging<T> {
   const { resetKey, focusIndex = -1, onPageChange, views = false } = options;
   const prefs = useListPrefs();
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -56,6 +57,20 @@ export function usePaging<T>(items: readonly T[], options: PagingOptions): Pagin
   const visible = prefs.scroll
     ? items.slice(0, Math.max(limit, focusIndex + 1))
     : items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const position = options.position;
+  useListPosition(
+    position?.attribute ?? '',
+    [position?.filters, prefs.view, prefs.cardSize, prefs.scroll].join('|'),
+    (ids) => {
+      if (!position) return null;
+      const indexes = new Map(items.map((item, index) => [position.key(item), index]));
+      const id = ids.find((candidate) => indexes.has(candidate));
+      const index = id === undefined ? 0 : (indexes.get(id) ?? 0);
+      if (prefs.scroll) setLimit((current) => Math.max(current, PAGE_SIZE * (Math.floor(index / PAGE_SIZE) + 1)));
+      else if (current !== Math.floor(index / PAGE_SIZE) + 1) setPage(Math.floor(index / PAGE_SIZE) + 1);
+      return id ?? null;
+    },
+  );
   const more = useLoadMore(
     prefs.scroll && visible.length < items.length,
     () => setLimit((n) => n + PAGE_SIZE),
@@ -83,41 +98,80 @@ export function usePaging<T>(items: readonly T[], options: PagingOptions): Pagin
 }
 
 /** Track the first visible record by stable ID, including across asynchronous list replacements. */
-export function useListPosition(attribute: string, layout: string) {
-  const anchor = useRef<{ id: string; top: number } | null>(null);
+export function useListPosition(
+  attribute: string,
+  layout: string,
+  locate?: (ids: string[], signal: AbortSignal) => string | null | Promise<string | null>,
+) {
+  const anchor = useRef<{ ids: string[]; top: number } | null>(null);
   const last = useRef(layout);
+  const locateRef = useRef(locate);
   useLayoutEffect(() => {
+    locateRef.current = locate;
+  }, [locate]);
+  useLayoutEffect(() => {
+    if (!attribute) return;
     const rows = () => Array.from(document.querySelectorAll<HTMLElement>(`[${attribute}]`));
+    let restoring = false;
     function remember() {
-      const row = rows().find((el) => {
+      if (restoring) return;
+      const elements = rows();
+      const index = elements.findIndex((el) => {
         const box = el.getBoundingClientRect();
         return box.bottom > 160 && box.top < window.innerHeight && box.height > 0;
       });
-      if (row) anchor.current = { id: row.getAttribute(attribute) ?? '', top: row.getBoundingClientRect().top };
+      const row = elements[index];
+      if (!row) return;
+      const candidates = [...elements.slice(index), ...elements.slice(0, index).reverse()];
+      anchor.current = {
+        ids: candidates.map((element) => element.getAttribute(attribute) ?? ''),
+        top: row.getBoundingClientRect().top,
+      };
     }
     let observer: MutationObserver | undefined;
     let timer: number | undefined;
+    const controller = new AbortController();
+    const cancel = () => {
+      controller.abort();
+      observer?.disconnect();
+      clearTimeout(timer);
+      restoring = false;
+    };
     if (last.current !== layout && anchor.current) {
       const previous = anchor.current;
-      const restore = () => {
-        const element = rows().find((el) => el.getAttribute(attribute) === previous.id);
-        if (element) window.scrollBy(0, element.getBoundingClientRect().top - previous.top);
-      };
-      observer = new MutationObserver(restore);
-      observer.observe(document.body, { childList: true, subtree: true });
-      timer = window.setTimeout(() => observer?.disconnect(), 1500);
-      restore();
+      restoring = true;
+      const seek = locateRef.current;
+      void Promise.resolve(seek ? seek(previous.ids, controller.signal) : (previous.ids[0] ?? null))
+        .then((id) => {
+          if (!restoring) return;
+          if (!id) {
+            window.scrollTo(0, 0);
+            cancel();
+            remember();
+            return;
+          }
+          function restore() {
+            const element = rows().find((el) => el.getAttribute(attribute) === id);
+            if (element) window.scrollBy(0, element.getBoundingClientRect().top - previous.top);
+          }
+          observer = new MutationObserver(restore);
+          observer.observe(document.body, { childList: true, subtree: true });
+          timer = window.setTimeout(() => {
+            cancel();
+            remember();
+          }, 1500);
+          restore();
+        })
+        .catch(cancel);
     }
     last.current = layout;
     remember();
-    const manual = () => observer?.disconnect();
-    window.addEventListener('wheel', manual);
+    window.addEventListener('wheel', cancel);
     window.addEventListener('scroll', remember, true);
     return () => {
-      window.removeEventListener('wheel', manual);
+      window.removeEventListener('wheel', cancel);
       window.removeEventListener('scroll', remember, true);
-      observer?.disconnect();
-      clearTimeout(timer);
+      cancel();
     };
   }, [attribute, layout]);
 }

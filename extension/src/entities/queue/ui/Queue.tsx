@@ -83,7 +83,7 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
       if (!client || !active) return;
       const { data } = await client.POST('/api/{queue}/selection', {
         params: { path: { queue } },
-        body: { groups, jobs, filters: QUEUE_FILTERS.filter((f) => filters.split(',').includes(f)) },
+        body: { locate: false, groups, jobs, filters: QUEUE_FILTERS.filter((f) => filters.split(',').includes(f)) },
       });
       if (!active || !data) return;
       if (

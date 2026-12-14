@@ -77,7 +77,7 @@ type Run = (action: () => Promise<void>) => void;
  */
 export function QueuePage() {
   const [address, setAddress] = useQueueAddress('downloads');
-  const slice = useQueueSlice(address, setAddress);
+  const slice = useQueueSlice('downloads', address, setAddress);
   const { window, online, error, hold } = useQueueWindow('downloads', {
     filters: address.filters,
     offset: slice.offset,

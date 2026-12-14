@@ -90,7 +90,7 @@ export function RecompressPage() {
   const [address, setAddress] = useQueueAddress('recompress');
   const settings = useSettings();
   const origin = settings ? serviceOrigin(settings.localServicePort) : '';
-  const slice = useQueueSlice(address, setAddress);
+  const slice = useQueueSlice('recompress', address, setAddress);
   const { window, online, error, hold } = useQueueWindow('recompress', {
     filters: address.filters,
     offset: slice.offset,
