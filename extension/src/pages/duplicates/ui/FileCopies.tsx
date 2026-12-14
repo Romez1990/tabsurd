@@ -1,0 +1,269 @@
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
+  Button,
+  MenuItem,
+  Stack,
+  TextField,
+} from '@mui/material';
+import { useCallback, useEffect, useState } from 'react';
+import { errorText } from '@/shared/lib';
+import { Thumbnail, usePaging } from '@/shared/ui';
+import {
+  asDate,
+  type Cluster,
+  DuplicateReview,
+  decide,
+  quality,
+  type Results,
+  type Search,
+  searchFiles,
+  sizeOf,
+} from '@/widgets/duplicate-review';
+
+const sorts = [
+  'Освобождаемое место',
+  'Количество файлов',
+  'Дата изменения',
+  'Совпадение',
+  'Имя',
+  'Модель',
+  'Длительность',
+  'Общий размер',
+  'Разница разрешений',
+];
+function metric(g: Cluster, sort: number) {
+  const f = g.files;
+  const r = f.map((x) => x.resolution);
+  return (
+    [
+      g.savings,
+      f.length,
+      Number(g.date),
+      g.degree,
+      f[0]?.path ?? '',
+      f[0]?.model ?? '',
+      Math.max(...f.map((x) => x.duration ?? 0)),
+      f.reduce((n, x) => n + x.size, 0),
+      Math.max(...r) - Math.min(...r),
+    ][sort] ?? 0
+  );
+}
+export function FileCopies({ section }: { section: Search['section'] }) {
+  const [params, set] = useState(() => new URLSearchParams(location.hash.split('?')[1]));
+  const [data, show] = useState<Results>();
+  const [group, open] = useState<Cluster>();
+  const [error, fail] = useState('');
+  const [busy, wait] = useState(false);
+  const get = (k: string) => params.get(k) ?? '';
+  function update(k: string, v: string) {
+    const p = new URLSearchParams(params);
+    p.set(k, v);
+    if (k !== 'page') p.set('page', '1');
+    p.set('limit', '50');
+    set(p);
+    history.replaceState(null, '', `${location.hash.split('?')[0]}?${p}`);
+  }
+  const scope = get('scope') === 'inside' ? 'inside' : get('scope') === 'against' ? 'against' : 'archive';
+  const paths = get('folders');
+  const load = useCallback(async () => {
+    wait(true);
+    fail('');
+    show(undefined);
+    open(undefined);
+    try {
+      const folders =
+        scope === 'archive'
+          ? []
+          : paths
+              .split('\n')
+              .map((s) => s.trim())
+              .filter(Boolean);
+      if (scope !== 'archive' && !folders.length) throw Error('Укажите папку для поиска');
+      show(await searchFiles({ section, scope, folders }));
+    } catch (e) {
+      fail(errorText(e));
+    } finally {
+      wait(false);
+    }
+  }, [section, scope, paths]);
+  const [initial] = useState(() => params.size > 0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restore the submitted URL once on entry
+  useEffect(() => {
+    if (initial) void load();
+  }, []);
+  const sort = Number(get('sort'));
+  const query = get('q').toLowerCase();
+  const kind = get('kind');
+  const rows = (data?.groups ?? [])
+    .filter(
+      (g) =>
+        g.files.some(
+          (f) =>
+            `${f.path} ${f.model}`.toLowerCase().includes(query) &&
+            (!get('library') || f.library === get('library')) &&
+            (f.duration ?? 0) >= Number(get('duration')) &&
+            f.fps >= Number(get('fps')) &&
+            f.resolution >= Number(get('resolution')),
+        ) &&
+        (!kind ||
+          (kind === 'many'
+            ? g.files.length >= 3
+            : g.links.some((l) => (kind === 'mirror' ? l.mirrored : l.kind === kind)))),
+    )
+    .sort((a, b) => {
+      const x = metric(a, sort),
+        y = metric(b, sort);
+      return (get('asc') === '1' ? 1 : -1) * (typeof x === 'number' ? x - Number(y) : x.localeCompare(String(y), 'ru'));
+    });
+  const { visible, footer, view, cardSize } = usePaging(rows, {
+    views: true,
+    page: Math.max(1, Number(get('page')) || 1),
+    onPageChange: (p) => update('page', String(p)),
+  });
+  async function undo(g: Cluster) {
+    if (!confirm('Снова учитывать эту пару при поиске?')) return;
+    try {
+      await decide({ action: 'undo', token: g.token, ids: g.files.map((f) => f.id), sources: {} });
+      await load();
+    } catch (e) {
+      fail(errorText(e));
+    }
+  }
+  return (
+    <Stack spacing={1}>
+      <TextField
+        select
+        label="Область поиска"
+        disabled={busy}
+        value={scope}
+        onChange={(e) => update('scope', e.target.value)}
+      >
+        <MenuItem value="archive">Весь архив</MenuItem>
+        <MenuItem value="inside">Внутри выбранных папок</MenuItem>
+        <MenuItem value="against">Выбранные папки и остальной архив</MenuItem>
+      </TextField>
+      {scope !== 'archive' && (
+        <TextField
+          multiline
+          disabled={busy}
+          label="Пути к папкам, каждый с новой строки"
+          value={paths}
+          onChange={(e) => update('folders', e.target.value)}
+        />
+      )}
+      <TextField label="Имя, путь или модель" value={get('q')} onChange={(e) => update('q', e.target.value)} />
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <TextField
+          select
+          sx={{ minWidth: 180 }}
+          label="Библиотека"
+          value={get('library')}
+          onChange={(e) => update('library', e.target.value)}
+        >
+          <MenuItem value="">Все</MenuItem>
+          {data?.libraries.map((l) => (
+            <MenuItem key={l} value={l}>
+              {l}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          select
+          sx={{ minWidth: 180 }}
+          label="Совпадения"
+          value={kind}
+          onChange={(e) => update('kind', e.target.value)}
+        >
+          {Object.entries({
+            '': 'Все',
+            exact: 'Полные',
+            copy: 'По кадрам',
+            many: 'От трёх файлов',
+            mirror: 'Зеркальные',
+          }).map(([v, l]) => (
+            <MenuItem key={v} value={v}>
+              {l}
+            </MenuItem>
+          ))}
+        </TextField>
+        {Object.entries({ duration: 'Длительность от, с', fps: 'FPS от', resolution: 'Разрешение от' }).map(
+          ([k, l]) => (
+            <TextField key={k} type="number" label={l} value={get(k)} onChange={(e) => update(k, e.target.value)} />
+          ),
+        )}
+        <TextField select label="Сортировка" value={sort} onChange={(e) => update('sort', e.target.value)}>
+          {sorts.map((s, i) => (
+            <MenuItem key={s} value={i}>
+              {s}
+            </MenuItem>
+          ))}
+        </TextField>
+        <Button onClick={() => update('asc', get('asc') === '1' ? '0' : '1')}>
+          {get('asc') === '1' ? 'По возрастанию' : 'По убыванию'}
+        </Button>
+        <Button
+          disabled={busy}
+          variant="contained"
+          onClick={() => {
+            update('page', '1');
+            void load();
+          }}
+        >
+          {busy ? 'Поиск…' : 'Найти дубликаты'}
+        </Button>
+      </Stack>
+      {error && <Alert severity="error">{error}</Alert>}
+      {data?.warnings.map((w) => (
+        <Alert severity="warning" key={w}>
+          {w}
+        </Alert>
+      ))}
+      {data && !rows.length && 'Совпадений нет'}
+      {visible.map((g) => (
+        <Accordion defaultExpanded key={g.token}>
+          <AccordionSummary>
+            {g.files.length} · {sizeOf(g.savings)} · {Math.round(g.degree * 100)}% · {asDate(g.date)}
+          </AccordionSummary>
+          <AccordionDetails>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: view === 'grid' ? `repeat(auto-fill,minmax(${cardSize}px,1fr))` : '1fr',
+                gap: 1,
+              }}
+            >
+              {g.files.map((f) => (
+                <Stack
+                  key={f.id}
+                  direction={view === 'grid' ? 'column' : 'row'}
+                  spacing={1}
+                  sx={{ overflowWrap: 'anywhere' }}
+                >
+                  <Box sx={{ width: view === 'grid' ? '100%' : 120 }}>
+                    <Thumbnail url={f.thumbnail} />
+                  </Box>
+                  <div>
+                    {f.path}
+                    <br />
+                    {quality(f)}
+                  </div>
+                </Stack>
+              ))}
+            </Box>
+            {section === 'not-duplicates' ? (
+              <Button onClick={() => void undo(g)}>Отменить решение</Button>
+            ) : (
+              <Button onClick={() => open(g)}>Разобрать</Button>
+            )}
+          </AccordionDetails>
+        </Accordion>
+      ))}
+      {footer}
+      {group && <DuplicateReview group={group} close={() => open(undefined)} refresh={() => void load()} />}
+    </Stack>
+  );
+}

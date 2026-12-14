@@ -25,13 +25,28 @@ import { type Copy, type Duplicate, findDuplicates, placeOf } from '../model/dup
 
 /** "Duplicates" (docs/extension/pages/duplicates.md): identical open and saved tabs. */
 export function TabCopies() {
+  const [sources, change] = useState(() => new URLSearchParams(location.hash.split('?')[1]));
+  const live = sources.get('open') !== '0',
+    saved = sources.get('saved') !== '0';
+  function toggle(key: string, value: boolean) {
+    const next = new URLSearchParams(sources);
+    next.set(key, value ? '1' : '0');
+    history.replaceState(null, '', `#duplicates/tabs?${next}`);
+    change(next);
+  }
   const [duplicates, setDuplicates] = useState<Duplicate[] | null>(null);
   const [error, setError] = useState('');
   const reload = useCallback(() => {
-    void loadDuplicates()
-      .then(setDuplicates)
+    let disposed = false;
+    void loadDuplicates(live, saved)
+      .then((rows) => {
+        if (!disposed) setDuplicates(rows);
+      })
       .catch((e: unknown) => setError(errorText(e)));
-  }, []);
+    return () => {
+      disposed = true;
+    };
+  }, [live, saved]);
   useEffect(reload, [reload]);
   const { visible, footer, turnPage } = usePaging(duplicates ?? [], {});
   // The copies of the visible addresses are one list for the keys; the address of the chosen copy is open.
@@ -76,6 +91,16 @@ export function TabCopies() {
   if (duplicates === null) return <Typography color="text.secondary">Ищу одинаковые вкладки…</Typography>;
   return (
     <Stack spacing={1}>
+      <Stack direction="row" spacing={2}>
+        <label>
+          <input type="checkbox" checked={live} disabled={!saved} onChange={(e) => toggle('open', e.target.checked)} />
+          Открытые
+        </label>
+        <label>
+          <input type="checkbox" checked={saved} disabled={!live} onChange={(e) => toggle('saved', e.target.checked)} />
+          Сохранённые
+        </label>
+      </Stack>
       {error && <Alert severity="error">{error}</Alert>}
       <Typography variant="body2" color="text.secondary">
         {duplicates.length ? `Адресов с копиями: ${duplicates.length}` : 'Одинаковых вкладок нет.'}
@@ -144,12 +169,12 @@ export function TabCopies() {
   );
 }
 
-async function loadDuplicates(): Promise<Duplicate[]> {
-  const tabs = await browser.tabs.query({});
+async function loadDuplicates(live: boolean, saved: boolean): Promise<Duplicate[]> {
+  const tabs = live ? await browser.tabs.query({}) : [];
   const open = tabs
     .filter((tab) => tab.id !== undefined && tab.url)
     .map((tab) => ({ id: tab.id!, windowId: tab.windowId, title: tab.title ?? '', url: tab.url! }));
-  return findDuplicates(open, await listSaved());
+  return findDuplicates(open, saved ? await listSaved() : []);
 }
 
 /** Closes an open tab or puts a saved one in the trash; returns how to take the saved one back. */

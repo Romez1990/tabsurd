@@ -7,6 +7,7 @@ import { useServiceTopic } from '@/shared/api';
 import { errorText } from '@/shared/lib';
 import { usePaging } from '@/shared/ui';
 import { asDate, Recovery, searchFiles } from '@/widgets/duplicate-review';
+import { FileCopies } from './FileCopies';
 import { TabCopies } from './TabCopies';
 
 function route() {
@@ -27,6 +28,9 @@ export function DuplicatesPage() {
     <Stack spacing={2}>
       <Tabs variant="scrollable" value={page === 'unfinished' && !snapshot?.length ? false : page}>
         <Tab component="a" href="#duplicates/tabs" value="tabs" label="Вкладки" />
+        <Tab component="a" href="#duplicates/files" value="files" label="Файлы" />
+        <Tab component="a" href="#duplicates/fragments" value="fragments" label="Фрагменты" />
+        <Tab component="a" href="#duplicates/not-duplicates" value="not-duplicates" label="Не дубликаты" />
         <Tab component="a" href="#duplicates/history" value="history" label="История объединений" />
         {!!snapshot?.length && (
           <Tab
@@ -46,6 +50,8 @@ export function DuplicatesPage() {
         </>
       ) : page === 'history' ? (
         <History />
+      ) : page === 'files' || page === 'fragments' || page === 'not-duplicates' ? (
+        <FileCopies key={page} section={page} />
       ) : (
         <TabCopies />
       )}
