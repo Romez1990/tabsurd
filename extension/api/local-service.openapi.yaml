@@ -1933,6 +1933,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/duplicates/search:
+    post:
+      tags:
+      - duplicates
+      summary: Duplicate Search
+      description: Compare indexed content and temporary external files, or retrieve review history.
+      operationId: duplicate_search
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Search'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/duplicates/decide:
+    post:
+      tags:
+      - duplicates
+      summary: Duplicate Decision
+      description: Apply one confirmed review decision to an unchanged subset of files.
+      operationId: duplicate_decision
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: string
+                title: Response Duplicate Decision
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/{queue}/jobs/{job_id}/compressed-copy:
     post:
       tags:
@@ -2800,6 +2857,57 @@ paths:
           description: Wrong key
         '403':
           description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/jobs/{job_id}/transfer:
+    post:
+      tags:
+      - queues
+      summary: Continue Transfer
+      description: Retry the pending cleanup without creating another copy.
+      operationId: continue_transfer
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: No such group or item, or no file
+        '409':
+          description: The action does not fit the state
         '422':
           description: Validation Error
           content:
@@ -4967,6 +5075,53 @@ components:
           description: One subscription; none — all
       type: object
       title: CheckNowRequest
+    Cluster:
+      properties:
+        files:
+          items:
+            $ref: '#/components/schemas/Copy'
+          type: array
+          title: Files
+        links:
+          items:
+            $ref: '#/components/schemas/Link'
+          type: array
+          title: Links
+        best:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Best
+        duration_warning:
+          type: boolean
+          title: Duration Warning
+        savings:
+          type: integer
+          title: Savings
+        degree:
+          type: number
+          title: Degree
+        date:
+          type: string
+          title: Date
+          default: ''
+        decision:
+          type: string
+          title: Decision
+          default: ''
+        token:
+          type: string
+          title: Token
+      type: object
+      required:
+      - files
+      - links
+      - best
+      - duration_warning
+      - savings
+      - degree
+      - token
+      title: Cluster
     Connection:
       properties:
         profile_id:
@@ -5049,6 +5204,79 @@ components:
       required:
       - sites
       title: CookiesRequest
+    Copy:
+      properties:
+        path:
+          type: string
+          title: Path
+        id:
+          type: integer
+          title: Id
+        content:
+          type: integer
+          title: Content
+        size:
+          type: integer
+          title: Size
+        modified:
+          type: string
+          title: Modified
+        duration:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Duration
+        sympathy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Sympathy
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+        thumbnail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Thumbnail
+        library:
+          type: string
+          title: Library
+          default: ''
+        flat:
+          type: boolean
+          title: Flat
+          default: false
+        resolution:
+          type: integer
+          title: Resolution
+          default: 0
+        fps:
+          type: number
+          title: Fps
+          default: 0
+        ours:
+          type: boolean
+          title: Ours
+          default: false
+        instances:
+          type: integer
+          title: Instances
+          default: 1
+      type: object
+      required:
+      - path
+      - id
+      - content
+      - size
+      - modified
+      - duration
+      - sympathy
+      - model
+      - thumbnail
+      title: Copy
     CopyDecisionRequest:
       properties:
         message_id:
@@ -5091,6 +5319,69 @@ components:
       - day
       - seconds
       title: DaySecondsModel
+    Decision:
+      properties:
+        action:
+          type: string
+          enum:
+          - preview
+          - merge
+          - exclude
+          - undo
+          - leave
+          title: Action
+        token:
+          type: string
+          title: Token
+        ids:
+          items:
+            type: integer
+          type: array
+          title: Ids
+        job_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Job Id
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        folder:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Folder
+        modified:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Modified
+        sympathy:
+          anyOf:
+          - type: number
+            maximum: 10.0
+            minimum: 0.0
+          - type: 'null'
+          title: Sympathy
+        sources:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Sources
+          default: {}
+      type: object
+      required:
+      - action
+      - token
+      - ids
+      title: Decision
     DigestModel:
       properties:
         start:
@@ -6130,6 +6421,43 @@ components:
       required:
       - sympathy
       title: LikeRequest
+    Link:
+      properties:
+        first:
+          type: integer
+          title: First
+        second:
+          type: integer
+          title: Second
+        kind:
+          type: string
+          title: Kind
+        degree:
+          type: number
+          title: Degree
+        mirrored:
+          type: boolean
+          title: Mirrored
+          default: false
+        start:
+          type: integer
+          title: Start
+          default: 0
+        other:
+          type: integer
+          title: Other
+          default: 0
+        length:
+          type: integer
+          title: Length
+          default: 0
+      type: object
+      required:
+      - first
+      - second
+      - kind
+      - degree
+      title: Link
     Listing:
       oneOf:
       - $ref: '#/components/schemas/SearchListing'
@@ -7465,6 +7793,34 @@ components:
       required:
       - warnings
       title: RestoreMomentResponse
+    Results:
+      properties:
+        groups:
+          items:
+            $ref: '#/components/schemas/Cluster'
+          type: array
+          title: Groups
+          default: []
+        history:
+          items:
+            type: string
+          type: array
+          title: History
+          default: []
+        libraries:
+          items:
+            type: string
+          type: array
+          title: Libraries
+          default: []
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+          default: []
+      type: object
+      title: Results
     ReuploadModel:
       properties:
         site:
@@ -7580,6 +7936,38 @@ components:
       - days
       - played_seconds
       title: ScoreModel
+    Search:
+      properties:
+        section:
+          type: string
+          enum:
+          - files
+          - fragments
+          - not-duplicates
+          - history
+          title: Section
+          default: files
+        scope:
+          type: string
+          enum:
+          - archive
+          - inside
+          - against
+          title: Scope
+          default: archive
+        folders:
+          items:
+            type: string
+          type: array
+          title: Folders
+          default: []
+        job_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Job Id
+      type: object
+      title: Search
     SearchListing:
       properties:
         op:
@@ -8230,6 +8618,28 @@ components:
       title: ThumbnailFrameVersion
       description: 'Another video of the family: the original or a censored version (problem_solver.md,
         section 4).'
+    TransferDecision:
+      properties:
+        message_id:
+          type: integer
+          title: Message Id
+        action:
+          type: string
+          enum:
+          - continue
+          - deleted
+          - locate
+          - approve
+          title: Action
+          default: continue
+        path:
+          type: string
+          title: Path
+          default: ''
+      type: object
+      required:
+      - message_id
+      title: TransferDecision
     TreeFileModel:
       properties:
         path:
@@ -9749,6 +10159,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/DuplicateFoundModel'
           - $ref: '#/components/schemas/PieceModel'
+          - $ref: '#/components/schemas/TransferData'
           - type: 'null'
           description: The structured data of the code (docs/codes.md, section 6); its shape is per code
           title: Data
@@ -10271,6 +10682,21 @@ components:
           - type: 'null'
           default: null
       title: Topics
+      type: object
+    TransferData:
+      properties:
+        missing:
+          title: Missing
+          type: boolean
+        candidate:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Candidate
+      required:
+      - missing
+      title: TransferData
       type: object
     TrashMessage:
       properties:

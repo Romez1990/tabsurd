@@ -992,6 +992,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/duplicates/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Search
+         * @description Compare indexed content and temporary external files, or retrieve review history.
+         */
+        post: operations["duplicate_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/duplicates/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Decision
+         * @description Apply one confirmed review decision to an unchanged subset of files.
+         */
+        post: operations["duplicate_decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/{queue}/jobs/{job_id}/compressed-copy": {
         parameters: {
             query?: never;
@@ -1320,6 +1360,26 @@ export interface paths {
          * @description Select a local source without changing the queue.
          */
         post: operations["pick_original"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/{queue}/jobs/{job_id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue Transfer
+         * @description Retry the pending cleanup without creating another copy.
+         */
+        post: operations["continue_transfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2219,6 +2279,33 @@ export interface components {
              */
             id?: number | null;
         };
+        /** Cluster */
+        Cluster: {
+            /** Files */
+            files: components["schemas"]["Copy"][];
+            /** Links */
+            links: components["schemas"]["Link"][];
+            /** Best */
+            best: number | null;
+            /** Duration Warning */
+            duration_warning: boolean;
+            /** Savings */
+            savings: number;
+            /** Degree */
+            degree: number;
+            /**
+             * Date
+             * @default
+             */
+            date: string;
+            /**
+             * Decision
+             * @default
+             */
+            decision: string;
+            /** Token */
+            token: string;
+        };
         /** Connection */
         Connection: {
             /** Profile Id */
@@ -2278,6 +2365,57 @@ export interface components {
                 [key: string]: components["schemas"]["Cookie"][];
             };
         };
+        /** Copy */
+        Copy: {
+            /** Path */
+            path: string;
+            /** Id */
+            id: number;
+            /** Content */
+            content: number;
+            /** Size */
+            size: number;
+            /** Modified */
+            modified: string;
+            /** Duration */
+            duration: number | null;
+            /** Sympathy */
+            sympathy: number | null;
+            /** Model */
+            model: string | null;
+            /** Thumbnail */
+            thumbnail: string | null;
+            /**
+             * Library
+             * @default
+             */
+            library: string;
+            /**
+             * Flat
+             * @default false
+             */
+            flat: boolean;
+            /**
+             * Resolution
+             * @default 0
+             */
+            resolution: number;
+            /**
+             * Fps
+             * @default 0
+             */
+            fps: number;
+            /**
+             * Ours
+             * @default false
+             */
+            ours: boolean;
+            /**
+             * Instances
+             * @default 1
+             */
+            instances: number;
+        };
         /** CopyDecisionRequest */
         CopyDecisionRequest: {
             /** Message Id */
@@ -2307,6 +2445,37 @@ export interface components {
             day: string;
             /** Seconds */
             seconds: number;
+        };
+        /** Decision */
+        Decision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "preview" | "merge" | "exclude" | "undo" | "leave";
+            /** Token */
+            token: string;
+            /** Ids */
+            ids: number[];
+            /** Job Id */
+            job_id?: number | null;
+            /** Version */
+            version?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Folder */
+            folder?: string | null;
+            /** Modified */
+            modified?: string | null;
+            /** Sympathy */
+            sympathy?: number | null;
+            /**
+             * Sources
+             * @default {}
+             */
+            sources: {
+                [key: string]: number;
+            };
         };
         /** DigestModel */
         DigestModel: {
@@ -2970,6 +3139,37 @@ export interface components {
              * @description From 0 to 10; none removes it
              */
             sympathy: number | null;
+        };
+        /** Link */
+        Link: {
+            /** First */
+            first: number;
+            /** Second */
+            second: number;
+            /** Kind */
+            kind: string;
+            /** Degree */
+            degree: number;
+            /**
+             * Mirrored
+             * @default false
+             */
+            mirrored: boolean;
+            /**
+             * Start
+             * @default 0
+             */
+            start: number;
+            /**
+             * Other
+             * @default 0
+             */
+            other: number;
+            /**
+             * Length
+             * @default 0
+             */
+            length: number;
         };
         Listing: components["schemas"]["SearchListing"] | components["schemas"]["WatchListing"];
         /** MakeMainRequest */
@@ -3865,6 +4065,29 @@ export interface components {
             /** Warnings */
             warnings: components["schemas"]["MomentsWarningModel"][];
         };
+        /** Results */
+        Results: {
+            /**
+             * Groups
+             * @default []
+             */
+            groups: components["schemas"]["Cluster"][];
+            /**
+             * History
+             * @default []
+             */
+            history: string[];
+            /**
+             * Libraries
+             * @default []
+             */
+            libraries: string[];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
         /**
          * ReuploadModel
          * @description One reupload of the video (downloader.md, section 5.3).
@@ -3930,6 +4153,28 @@ export interface components {
             days: number;
             /** Played Seconds */
             played_seconds: number;
+        };
+        /** Search */
+        Search: {
+            /**
+             * Section
+             * @default files
+             * @enum {string}
+             */
+            section: "files" | "fragments" | "not-duplicates" | "history";
+            /**
+             * Scope
+             * @default archive
+             * @enum {string}
+             */
+            scope: "archive" | "inside" | "against";
+            /**
+             * Folders
+             * @default []
+             */
+            folders: string[];
+            /** Job Id */
+            job_id?: number | null;
         };
         /**
          * SearchListing
@@ -4356,6 +4601,22 @@ export interface components {
             /**
              * Path
              * @description The full path of the file
+             */
+            path: string;
+        };
+        /** TransferDecision */
+        TransferDecision: {
+            /** Message Id */
+            message_id: number;
+            /**
+             * Action
+             * @default continue
+             * @enum {string}
+             */
+            action: "continue" | "deleted" | "locate" | "approve";
+            /**
+             * Path
+             * @default
              */
             path: string;
         };
@@ -5293,7 +5554,7 @@ export interface components {
              * Data
              * @description The structured data of the code (docs/codes.md, section 6); its shape is per code
              */
-            data: components["schemas"]["DuplicateFoundModel"] | components["schemas"]["PieceModel"] | null;
+            data: components["schemas"]["DuplicateFoundModel"] | components["schemas"]["PieceModel"] | components["schemas"]["TransferData"] | null;
             /** Text */
             text: string;
             /** Created At */
@@ -5644,6 +5905,16 @@ export interface components {
             encoding_speed: boolean;
             /** @default null */
             page_status: components["schemas"]["PageStatusTopic"] | null;
+        };
+        /** TransferData */
+        TransferData: {
+            /** Missing */
+            missing: boolean;
+            /**
+             * Candidate
+             * @default null
+             */
+            candidate: string | null;
         };
         /** TrashMessage */
         TrashMessage: {
@@ -8676,6 +8947,72 @@ export interface operations {
             };
         };
     };
+    duplicate_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Search"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Results"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     choose_compressed_copy: {
         parameters: {
             query?: never;
@@ -9786,6 +10123,70 @@ export interface operations {
             };
             /** @description Not the connected extension */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continue_transfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group or item, or no file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The action does not fit the state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
