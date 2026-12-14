@@ -26,12 +26,21 @@ import { type Copy, type Duplicate, findDuplicates, placeOf } from '../model/dup
 /** "Duplicates" (docs/extension/pages/duplicates.md): identical open and saved tabs. */
 export function TabCopies() {
   const [sources, change] = useState(() => new URLSearchParams(location.hash.split('?')[1]));
+  useEffect(() => {
+    function restore() {
+      const [path, query] = location.hash.split('?');
+      if (path === '#duplicates/tabs' || path === '#duplicates') change(new URLSearchParams(query));
+    }
+    window.addEventListener('hashchange', restore);
+    return () => window.removeEventListener('hashchange', restore);
+  }, []);
+
   const live = sources.get('open') !== '0',
     saved = sources.get('saved') !== '0';
   function toggle(key: string, value: boolean) {
     const next = new URLSearchParams(sources);
     next.set(key, value ? '1' : '0');
-    history.replaceState(null, '', `#duplicates/tabs?${next}`);
+    history.replaceState(history.state, '', `#duplicates/tabs?${next}`);
     change(next);
   }
   const [duplicates, setDuplicates] = useState<Duplicate[] | null>(null);

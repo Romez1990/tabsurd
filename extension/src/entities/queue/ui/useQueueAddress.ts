@@ -8,13 +8,19 @@ import { type QueueState, queueStateOfHash, writeQueueState } from '../model/add
 export function useQueueAddress(section: string): [QueueState, (next: QueueState) => void] {
   const [state, setState] = useState(() => queueStateOfHash(location.hash));
   useEffect(() => {
-    const onPop = () => location.hash.startsWith(`#${section}`) && setState(queueStateOfHash(location.hash));
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    const onAddress = () => {
+      if (location.hash.split('?')[0] === `#${section}`) setState(queueStateOfHash(location.hash));
+    };
+    window.addEventListener('popstate', onAddress);
+    window.addEventListener('hashchange', onAddress);
+    return () => {
+      window.removeEventListener('popstate', onAddress);
+      window.removeEventListener('hashchange', onAddress);
+    };
   }, [section]);
   const push = (next: QueueState) => {
     const hash = `#${section}${writeQueueState(next)}`;
-    if (location.hash !== hash) history.pushState(null, '', hash);
+    if (location.hash !== hash) history.pushState(history.state, '', hash);
     setState(next);
   };
   return [state, push];

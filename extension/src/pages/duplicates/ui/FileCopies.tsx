@@ -10,7 +10,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { errorText } from '@/shared/lib';
 import { Thumbnail, usePaging } from '@/shared/ui';
@@ -62,8 +62,15 @@ function groupKey(group: Cluster) {
     .join(',');
 }
 
+function searchScope(params: URLSearchParams): Search['scope'] {
+  const scope = params.get('scope');
+  return scope === 'inside' || scope === 'against' ? scope : 'archive';
+}
+
 export function FileCopies({ section }: { section: Search['section'] }) {
   const [params, set] = useState(() => new URLSearchParams(location.hash.split('?')[1]));
+  const pathname = useRef(location.hash.split('?')[0]);
+  const request = useRef(0);
   const [submitted, markSubmitted] = useState(() => params.size > 0);
   const [data, show] = useState<Results>();
   const [group, open] = useState<Cluster>();
@@ -84,7 +91,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
     }
     set(p);
   }
-  const scope = get('scope') === 'inside' ? 'inside' : get('scope') === 'against' ? 'against' : 'archive';
+  const scope = searchScope(params);
   const paths = get('folders');
   async function addFolder() {
     try {
@@ -107,30 +114,56 @@ export function FileCopies({ section }: { section: Search['section'] }) {
       fail(errorText(e));
     }
   }
-  const load = useCallback(async () => {
-    wait(true);
-    fail('');
-    open(undefined);
-    try {
-      const folders =
-        scope === 'archive'
-          ? []
-          : paths
-              .split('\n')
-              .map((s) => s.trim())
-              .filter(Boolean);
-      if (scope !== 'archive' && !folders.length) throw Error('Укажите папку для поиска');
-      show(await searchFiles({ section, scope, folders }));
-    } catch (e) {
-      fail(errorText(e));
-    } finally {
-      wait(false);
-    }
-  }, [section, scope, paths]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: restore the submitted URL once on entry
+  const load = useCallback(
+    async (address: URLSearchParams) => {
+      const current = ++request.current;
+      const scope = searchScope(address);
+      wait(true);
+      fail('');
+      open(undefined);
+      try {
+        const folders =
+          scope === 'archive'
+            ? []
+            : (address.get('folders') ?? '')
+                .split('\n')
+                .map((path) => path.trim())
+                .filter(Boolean);
+        if (scope !== 'archive' && !folders.length) throw Error('Укажите папку для поиска');
+        const result = await searchFiles({ section, scope, folders });
+        if (request.current === current) show(result);
+      } catch (e) {
+        if (request.current === current) fail(errorText(e));
+      } finally {
+        if (request.current === current) wait(false);
+      }
+    },
+    [section],
+  );
   useEffect(() => {
-    if (submitted) void load();
-  }, []);
+    function restore() {
+      const [path, search] = location.hash.split('?');
+      if (path !== pathname.current) return;
+      const address = new URLSearchParams(search);
+      set(address);
+      markSubmitted(address.size > 0);
+      if (address.size) {
+        void load(address);
+      } else {
+        request.current += 1;
+        show(undefined);
+        open(undefined);
+        fail('');
+        wait(false);
+      }
+    }
+    restore();
+    window.addEventListener('hashchange', restore);
+    return () => {
+      request.current += 1;
+      window.removeEventListener('hashchange', restore);
+    };
+  }, [load]);
   const sort = Number(get('sort'));
   const query = get('q').toLowerCase();
   const kind = get('kind');
@@ -187,7 +220,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
     if (!confirm('Снова учитывать эту пару при поиске?')) return;
     try {
       await decide({ action: 'undo', token: g.token, ids: g.files.map((f) => f.id), sources: {} });
-      await load();
+      await load(params);
     } catch (e) {
       fail(errorText(e));
     }
@@ -303,7 +336,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
           variant="contained"
           onClick={() => {
             update('page', '1', true);
-            void load();
+            void load(params);
           }}
         >
           {busy ? 'Поиск…' : 'Найти дубликаты'}
@@ -398,7 +431,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
         </Accordion>
       ))}
       {footer}
-      {group && <DuplicateReview group={group} close={() => open(undefined)} refresh={() => void load()} />}
+      {group && <DuplicateReview group={group} close={() => open(undefined)} refresh={() => void load(params)} />}
     </Stack>
   );
 }
