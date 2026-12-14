@@ -1406,6 +1406,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/{queue}/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Filtered Selection */
+        post: operations["filtered_selection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/redownload/files": {
         parameters: {
             query?: never;
@@ -2816,6 +2833,12 @@ export interface components {
              */
             thumbnail_url?: string | null;
         };
+        /**
+         * Filter
+         * @description Filters of a queue (recompress.md, section 6.5); several are joined with «or».
+         * @enum {string}
+         */
+        Filter: "working" | "paused" | "queued" | "cancelled" | "original_waiting" | "decision" | "unread" | "errors" | "done";
         /** Filters */
         Filters: {
             /** @description Published from, YYYY-MM-DD, inclusive */
@@ -3231,6 +3254,13 @@ export interface components {
             cookies: {
                 [key: string]: components["schemas"]["Cookie"][];
             };
+        };
+        /** MatchingSelection */
+        MatchingSelection: {
+            /** Groups */
+            groups: number[];
+            /** Jobs */
+            jobs: number[];
         };
         /** MergeRequest */
         MergeRequest: {
@@ -4259,6 +4289,15 @@ export interface components {
             videos: components["schemas"]["FoundVideo"][];
             /** Total */
             total: number;
+        };
+        /** SelectionQuery */
+        SelectionQuery: {
+            /** Groups */
+            groups: number[];
+            /** Jobs */
+            jobs: number[];
+            /** Filters */
+            filters: components["schemas"]["Filter"][];
         };
         /** SessionModel */
         SessionModel: {
@@ -10289,6 +10328,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    filtered_selection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectionQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchingSelection"];
+                };
             };
             /** @description Validation Error */
             422: {

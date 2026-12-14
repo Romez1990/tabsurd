@@ -2945,6 +2945,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/{queue}/selection:
+    post:
+      tags:
+      - queues
+      summary: Filtered Selection
+      operationId: filtered_selection
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SelectionQuery'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchingSelection'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/redownload/files:
     post:
       tags:
@@ -5963,6 +6000,20 @@ components:
       required:
       - path
       title: FileMatchModel
+    Filter:
+      type: string
+      enum:
+      - working
+      - paused
+      - queued
+      - cancelled
+      - original_waiting
+      - decision
+      - unread
+      - errors
+      - done
+      title: Filter
+      description: Filters of a queue (recompress.md, section 6.5); several are joined with «or».
     Filters:
       properties:
         date_from:
@@ -6564,6 +6615,23 @@ components:
       - channels
       - paths
       title: MatchRequest
+    MatchingSelection:
+      properties:
+        groups:
+          items:
+            type: integer
+          type: array
+          title: Groups
+        jobs:
+          items:
+            type: integer
+          type: array
+          title: Jobs
+      type: object
+      required:
+      - groups
+      - jobs
+      title: MatchingSelection
     MergeRequest:
       properties:
         other:
@@ -8089,6 +8157,29 @@ components:
       - videos
       - total
       title: SearchResponse
+    SelectionQuery:
+      properties:
+        groups:
+          items:
+            type: integer
+          type: array
+          title: Groups
+        jobs:
+          items:
+            type: integer
+          type: array
+          title: Jobs
+        filters:
+          items:
+            $ref: '#/components/schemas/Filter'
+          type: array
+          title: Filters
+      type: object
+      required:
+      - groups
+      - jobs
+      - filters
+      title: SelectionQuery
     SessionModel:
       properties:
         id:
