@@ -25,6 +25,7 @@ export type ServiceMessage =
   | S['SubscriptionsMessage']
   | S['PageStatusMessage']
   | S['TrashMessage']
+  | S['UnfinishedMessage']
   | S['NeedCookiesMessage']
   | S['SubscriptionFoundMessage']
   | S['SubscriptionDownloadedMessage']

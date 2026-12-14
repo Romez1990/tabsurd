@@ -10,7 +10,7 @@ import Radio from '@mui/material/Radio';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { playFile, showFile } from '@/entities/watch';
 import { errorText } from '@/shared/lib';
@@ -28,6 +28,7 @@ import {
   searchFiles,
   stem,
 } from '../api/files';
+import { Pending, Recovery } from './Recovery';
 
 const labels = {
   version: 'Версия',
@@ -383,6 +384,15 @@ export function QueueDuplicates({ job, exact }: { job: number; exact: boolean })
   const [group, set] = useState<Cluster>();
   const [error, fail] = useState('');
   const [busy, wait] = useState(false);
+  const pending = useContext(Pending).filter((item) => item.job_id === job);
+  if (pending.length)
+    return (
+      <>
+        {pending.map((item) => (
+          <Recovery key={item.id} item={item} />
+        ))}
+      </>
+    );
   async function open(action: 'merge' | 'leave' | 'exclude') {
     wait(true);
     fail('');

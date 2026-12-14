@@ -63,7 +63,7 @@ import {
   useRowSelection,
   useUndo,
 } from '@/shared/ui';
-import { QueueDuplicates } from '@/widgets/duplicate-review';
+import { QueueDuplicates, QueueRecovery } from '@/widgets/duplicate-review';
 import { QueueEditor } from '@/widgets/queue-editor';
 import { RedownloadForm } from '@/widgets/redownload-form';
 import { toQueueItemView } from '../model/queue-item-view';
@@ -172,65 +172,67 @@ export function QueuePage() {
       <ServiceDown online={online}>
         <Stack spacing={1}>
           <RedownloadForm open={redownload} onOpen={setRedownload} />
-          <Queue
-            editor={(target, close) => <QueueEditor queue="downloads" target={target} close={close} />}
-            queue="downloads"
-            run={run}
-            hold={hold}
-            filters={address.filters.join(',')}
-            page={address.page}
-            controls={
-              <>
-                {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
-                {queue && (
-                  <QueuePanel
-                    pause={queue.pause}
-                    remaining={remainingText(queue.remaining, 'video')}
-                    onPause={(paused) => run(() => pauseQueue(paused))}
+          <QueueRecovery>
+            <Queue
+              editor={(target, close) => <QueueEditor queue="downloads" target={target} close={close} />}
+              queue="downloads"
+              run={run}
+              hold={hold}
+              filters={address.filters.join(',')}
+              page={address.page}
+              controls={
+                <>
+                  {queue && <QueueCounters counters={queue.counters} onJump={jump} />}
+                  {queue && (
+                    <QueuePanel
+                      pause={queue.pause}
+                      remaining={remainingText(queue.remaining, 'video')}
+                      onPause={(paused) => run(() => pauseQueue(paused))}
+                    />
+                  )}
+                  <QueueFilters
+                    counts={queue?.filter_counts}
+                    value={address.filters}
+                    onChange={(filters) => setAddress({ filters, page: 1 })}
                   />
-                )}
-                <QueueFilters
-                  counts={queue?.filter_counts}
-                  value={address.filters}
-                  onChange={(filters) => setAddress({ filters, page: 1 })}
-                />
-              </>
-            }
-          >
-            {window && groups.length === 0 && (
-              <Typography color="text.secondary">
-                {address.filters.length === 0
-                  ? 'Очередь пуста. Скачать можно кнопкой на странице видео или в popup расширения.'
-                  : 'По этим фильтрам видео нет.'}
-              </Typography>
-            )}
-            <SortableList
-              ids={groupIds}
-              disabled={!moving.canMove}
-              onDragging={hold}
-              onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, endsMidway)))}
+                </>
+              }
             >
-              <Stack spacing={1}>
-                {groups.map((group, index) => (
-                  <SortableItem key={group.id} id={group.id}>
-                    {(handle) => (
-                      <GroupItem
-                        group={group}
-                        endsMidway={endsMidway && index === groups.length - 1}
-                        target={target}
-                        moving={moving}
-                        handle={<QueueGrip handle={handle} kind="groups" id={group.id} />}
-                        view={view}
-                        cardSize={cardSize}
-                        selected={chosenId}
-                        onTrash={() => trashGroup(group)}
-                      />
-                    )}
-                  </SortableItem>
-                ))}
-              </Stack>
-            </SortableList>
-          </Queue>
+              {window && groups.length === 0 && (
+                <Typography color="text.secondary">
+                  {address.filters.length === 0
+                    ? 'Очередь пуста. Скачать можно кнопкой на странице видео или в popup расширения.'
+                    : 'По этим фильтрам видео нет.'}
+                </Typography>
+              )}
+              <SortableList
+                ids={groupIds}
+                disabled={!moving.canMove}
+                onDragging={hold}
+                onMove={(drop) => run(() => sendMoves(moveGroup, dropMoves(drop, groupIds, endsMidway)))}
+              >
+                <Stack spacing={1}>
+                  {groups.map((group, index) => (
+                    <SortableItem key={group.id} id={group.id}>
+                      {(handle) => (
+                        <GroupItem
+                          group={group}
+                          endsMidway={endsMidway && index === groups.length - 1}
+                          target={target}
+                          moving={moving}
+                          handle={<QueueGrip handle={handle} kind="groups" id={group.id} />}
+                          view={view}
+                          cardSize={cardSize}
+                          selected={chosenId}
+                          onTrash={() => trashGroup(group)}
+                        />
+                      )}
+                    </SortableItem>
+                  ))}
+                </Stack>
+              </SortableList>
+            </Queue>
+          </QueueRecovery>
           {queue && <QueueFooter slice={slice} total={queue.total} shown={shown} views />}
         </Stack>
       </ServiceDown>

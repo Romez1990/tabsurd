@@ -11,3 +11,4 @@ export {
   sizeOf,
 } from './api/files';
 export { DuplicateReview, QueueDuplicates } from './ui/DuplicateReview';
+export { QueueRecovery, Recovery } from './ui/Recovery';

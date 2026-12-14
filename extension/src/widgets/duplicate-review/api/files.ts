@@ -69,3 +69,20 @@ export function caption(group: Cluster) {
     ].join(' · ')
   );
 }
+
+export type StoppedMerge = S['StoppedMerge'];
+export type RecoveryAction = S['Recovery']['action'];
+export async function resumeMerge(key: number, action: RecoveryAction, path = '') {
+  const c = await client();
+  if (action === 'locate') {
+    const picked = await c.POST('/api/{queue}/pick-original', { params: { path: { queue: 'downloads' } } });
+    if (!picked.response.ok) throw new Error(serviceErrorText(picked.response.status, picked.error));
+    if (!picked.data) return;
+    path = picked.data;
+  }
+  const { error, response } = await c.POST('/api/duplicates/{key}/resume', {
+    params: { path: { key } },
+    body: { action, path },
+  });
+  if (!response.ok) throw new Error(serviceErrorText(response.status, error));
+}
