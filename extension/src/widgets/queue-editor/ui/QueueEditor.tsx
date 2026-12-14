@@ -8,8 +8,9 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
+import { useSelection } from '@/entities/queue';
 import { PresetSection } from '@/features/recompress-presets';
 import { connectedClient, type LocalServiceSchemas as S, serviceErrorText } from '@/shared/api';
 import { errorText } from '@/shared/lib';
@@ -37,12 +38,22 @@ async function request(queue: Queue, body: Edit) {
 
 /** Edit only fields the user activates. A fresh preview binds each confirmation to its job state. */
 export function QueueEditor({ queue, target, close }: { queue: Queue; target: Target; close: () => void }) {
+  const controls = useSelection();
+  const draft = controls?.draft;
   const [initial, setInitial] = useState<Plan>();
   const [plan, setPlan] = useState<Plan>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [patch, setPatch] = useState<Edit>({ groups: target.groups, jobs: target.jobs, reset_edits: false });
-  const [sources, setSources] = useState<Record<number, string>>({});
+  const [patch, setPatch] = useState<Edit>(() => {
+    const edit = { reset_edits: false, ...draft?.patch, groups: target.groups, jobs: target.jobs };
+    if (target.groups.length || target.jobs.length !== 1 || draft?.target.jobs[0] !== target.jobs[0]) {
+      delete edit.name;
+      delete edit.source;
+      delete edit.url;
+    }
+    return edit;
+  });
+  const [sources, setSources] = useState<Record<number, string>>(draft?.sources ?? {});
   useEffect(() => {
     let current = true;
     request(queue, { groups: target.groups, jobs: target.jobs, reset_edits: false })
@@ -76,29 +87,102 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
     if (!response.ok) throw new Error(serviceErrorText(response.status, error));
     return data;
   };
+  const [green, highlight] = useState<Record<number, number>>({});
+  const revision = controls?.revision;
+  const reviewing = !!plan;
+  useEffect(() => {
+    if (!reviewing || busy || revision === null) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void request(queue, patch)
+        .then((next) => {
+          if (!active) return;
+          setError('');
+          setPlan((prev) => (prev?.confirmation === next.confirmation ? prev : next));
+        })
+        .catch((e) => {
+          if (active) setError(errorText(e));
+        });
+    }, 100);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [queue, patch, busy, reviewing, revision]);
+  const previous = useRef<Plan | undefined>(undefined);
+  useEffect(() => {
+    const old = previous.current;
+    previous.current = plan;
+    if (!old || !plan) return;
+    const before = new Map(old.items.map((i) => [i.id, JSON.stringify(i)]));
+    const changed = plan.items.filter((i) => before.get(i.id) !== JSON.stringify(i));
+    if (changed.length)
+      highlight((prev) => ({ ...prev, ...Object.fromEntries(changed.map((i) => [i.id, Date.now() + 10000])) }));
+  }, [plan]);
+  useEffect(() => {
+    const times = Object.values(green);
+    if (!times.length) return;
+    const timer = setTimeout(
+      () => highlight((prev) => Object.fromEntries(Object.entries(prev).filter(([, at]) => at > Date.now()))),
+      Math.max(1, Math.min(...times) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [green]);
+  const blocked = plan?.items.filter((i) => i.problem || (i.original_required && !sources[i.id])) ?? [];
   const apply = async () => {
     if (!plan) {
       setPlan(await request(queue, patch));
       return;
     }
-    if (plan.items.some((item) => item.original_required || item.destination)) {
+    if (
+      blocked.length &&
+      !window.confirm(
+        `Изменения применятся к ${plan.items.length - blocked.length} из ${plan.items.length}. Продолжить?`,
+      )
+    )
+      return;
+    const latest = await request(queue, patch);
+    if (latest.confirmation !== plan.confirmation) {
+      setPlan(latest);
+      throw Error('Последствия изменились. Проверьте обновлённый список.');
+    }
+    const failed: number[] = [];
+    const errors: string[] = [];
+    if (plan.items.some((item) => item.problem || item.original_required || item.destination)) {
       for (const item of plan.items) {
         const source = sources[item.id];
-        if (item.original_required && !source) continue;
-        const body = { ...patch, jobs: [item.id], groups: [], ...(source ? { source } : {}) };
-        const check = await request(queue, body);
-        const current = check.items[0];
-        if (!current || current.revision !== item.revision || current.state !== item.state)
-          throw new Error('Очередь изменилась. Откройте редактор заново.');
-        if (
-          (source || current.destination) &&
-          !window.confirm([current.action, current.path, source || current.destination].join('\n'))
-        )
+        if (blocked.includes(item)) {
+          failed.push(item.id);
           continue;
-        await request(queue, { ...body, confirmation: check.confirmation });
+        }
+        try {
+          const body = { ...patch, jobs: [item.id], groups: [], ...(source ? { source } : {}) };
+          const check = await request(queue, body);
+          const current = check.items[0];
+          if (!current || current.revision !== item.revision || current.state !== item.state)
+            throw Error('Состояние задания изменилось');
+          if (
+            (source || current.destination) &&
+            !window.confirm([current.action, current.path, source || current.destination].join('\n'))
+          ) {
+            failed.push(item.id);
+            continue;
+          }
+          await request(queue, { ...body, confirmation: check.confirmation });
+        } catch (e) {
+          failed.push(item.id);
+          errors.push(`${item.path} · ${errorText(e)}`);
+        }
       }
     } else await request(queue, { ...patch, confirmation: plan.confirmation });
-    close();
+    if (failed.length) {
+      setPatch({ ...patch, groups: [], jobs: failed });
+      setPlan(undefined);
+      setInitial(undefined);
+      setError(errors.join('\n') || 'Остались только задания, к которым изменения не применены.');
+    }
+    if (controls) controls.finish(failed);
+    else close();
   };
   function field(key: 'name' | 'folder' | 'source' | 'url', label: string, current: string) {
     const update = (value: string | undefined) =>
@@ -161,7 +245,8 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
           {error && <Alert severity="error">{error}</Alert>}
           {plan
             ? plan.items.map((item) => (
-                <Stack key={item.id}>
+                <Stack key={item.id} sx={{ bgcolor: green[item.id] ? 'rgba(40,180,80,.22)' : undefined }}>
+                  {item.problem && <Alert severity="error">{item.problem}</Alert>}
                   <Typography sx={{ fontWeight: 600 }}>{item.action}</Typography>
                   <Typography variant="body2">
                     {item.path}
@@ -274,6 +359,16 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
         </Stack>
       </DialogContent>
       <DialogActions>
+        {controls && !plan && (
+          <>
+            <Button disabled={busy} onClick={() => controls.saveDraft(patch, sources, false)}>
+              Сохранить черновик
+            </Button>
+            <Button disabled={busy} onClick={() => controls.saveDraft(patch, sources, true)}>
+              Изменить выделение
+            </Button>
+          </>
+        )}
         <Button disabled={busy} onClick={close}>
           Отмена
         </Button>
@@ -288,8 +383,16 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
             Назад
           </Button>
         )}
-        <Button disabled={busy || !first} variant="contained" onClick={() => void run(apply)}>
-          {plan ? 'Применить' : 'Проверить изменения'}
+        <Button
+          disabled={busy || !first || (!!plan && blocked.length === plan.items.length)}
+          variant="contained"
+          onClick={() => void run(apply)}
+        >
+          {plan
+            ? blocked.length
+              ? `Применить к ${plan.items.length - blocked.length} из ${plan.items.length}`
+              : 'Применить'
+            : 'Проверить изменения'}
         </Button>
       </DialogActions>
     </Dialog>

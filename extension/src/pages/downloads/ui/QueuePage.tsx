@@ -174,6 +174,7 @@ export function QueuePage() {
           <RedownloadForm open={redownload} onOpen={setRedownload} />
           <QueueRecovery>
             <Queue
+              revision={window}
               editor={(target, close) => <QueueEditor queue="downloads" target={target} close={close} />}
               queue="downloads"
               run={run}

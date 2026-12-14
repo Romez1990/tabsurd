@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import { createContext, type DragEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
@@ -9,7 +10,13 @@ import { empty, type Selection, select } from '../model/selection';
 
 type Kind = 'jobs' | 'groups';
 type Request = LocalServiceSchemas['Arrangement'];
+type Draft = { patch: LocalServiceSchemas['Edit']; sources: Record<number, string>; target: Selection };
 interface Controls {
+  revision: unknown;
+  draft: Draft | null;
+  saveDraft: (patch: Draft['patch'], sources: Draft['sources'], change: boolean) => void;
+  finish: (failed: number[]) => void;
+
   pause: (kind: Kind, ids: number[], paused: boolean) => void;
 
   edit: (kind: Kind, id: number) => void;
@@ -42,6 +49,7 @@ export function QueueGrip({ handle, kind, id }: { handle: DragHandleProps; kind:
 }
 
 interface Props {
+  revision: unknown;
   editor: (target: Selection, close: () => void) => ReactNode;
   queue: Controls['queue'];
   filters: string;
@@ -53,7 +61,10 @@ interface Props {
 }
 
 /** Selection survives paging, but a range belongs to one visible window. */
-export function Queue({ editor, queue, filters, page, run, hold, children, controls }: Props) {
+export function Queue({ revision, editor, queue, filters, page, run, hold, children, controls }: Props) {
+  const [draft, store] = useState<Draft | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [resuming, resume] = useState(false);
   const [editing, setEditing] = useState<Selection | null>(null);
   const [saved, setSaved] = useState({ filters, page, value: empty });
   useEffect(() => {
@@ -74,7 +85,39 @@ export function Queue({ editor, queue, filters, page, run, hold, children, contr
   const save = (value: Selection) => setSaved({ filters, page, value });
   const active = useRef<{ kind: Kind; ids: number[] } | null>(null);
   const [indicator, mark] = useState<{ x: number; y: number; width: number; text: string } | null>(null);
-  const edit = (kind: Kind, id: number) => setEditing({ ...empty, [kind]: batch(kind, id) });
+  const edit = (kind: Kind, id: number) => {
+    resume(false);
+    setEditing({ ...empty, [kind]: batch(kind, id) });
+  };
+  function saveDraft(patch: Draft['patch'], sources: Draft['sources'], change: boolean) {
+    if (!editing || (draft && !resuming && !window.confirm('Заменить сохранённый черновик?'))) return;
+    store({ patch, sources, target: editing });
+    setChanging(change);
+    setEditing(null);
+    if (change) save(editing);
+  }
+  function reopen(revert: boolean) {
+    if (!draft) return;
+    const kind = draft.target.groups.length ? 'groups' : 'jobs';
+    const target = revert ? draft.target : { ...empty, [kind]: selection[kind] };
+    if (!target[kind].length) return;
+    if (!revert) store({ ...draft, target });
+    save(target);
+    setChanging(false);
+    resume(true);
+    setEditing(target);
+  }
+  function finish(failed: number[]) {
+    if (resuming) store(null);
+    if (failed.length && editing) {
+      const target = { groups: [], jobs: failed };
+      save(target);
+      setEditing(target);
+    } else {
+      setEditing(null);
+      clear();
+    }
+  }
   const pause = (kind: Kind, ids: number[], paused: boolean) =>
     run(async () => {
       const client = await connectedClient();
@@ -156,7 +199,21 @@ export function Queue({ editor, queue, filters, page, run, hold, children, contr
     mark({ x: box.left, y: above ? box.top : box.bottom, width: box.width, text: `${text} · ${ids.length}` });
   };
   return (
-    <Context.Provider value={{ queue, selection, batch, send, drag, edit, pause }}>
+    <Context.Provider
+      value={{
+        revision,
+        draft: resuming ? draft : null,
+        saveDraft,
+        finish,
+        queue,
+        selection,
+        batch,
+        send,
+        drag,
+        edit,
+        pause,
+      }}
+    >
       <Stack
         spacing={1}
         onDragOver={(e) => drop(e, false)}
@@ -184,6 +241,31 @@ export function Queue({ editor, queue, filters, page, run, hold, children, contr
       >
         <Stack spacing={0.75} sx={{ position: 'sticky', top: 68, zIndex: 3, bgcolor: 'background.default', py: 0.75 }}>
           {controls}
+          {draft && (
+            <Stack direction="row">
+              {changing ? (
+                <>
+                  <Button
+                    disabled={!(draft.target.groups.length ? selection.groups : selection.jobs).length}
+                    onClick={() => reopen(false)}
+                  >
+                    Применить выделение
+                  </Button>
+                  <Button onClick={() => reopen(true)}>Вернуть исходное выделение</Button>
+                </>
+              ) : (
+                <Button onClick={() => reopen(true)}>Продолжить редактирование</Button>
+              )}
+              <Button
+                onClick={() => {
+                  store(null);
+                  setChanging(false);
+                }}
+              >
+                Удалить черновик
+              </Button>
+            </Stack>
+          )}
           {(selection.jobs.length > 0 || selection.groups.length > 0) && (
             <Chip
               sx={{ alignSelf: 'flex-start' }}

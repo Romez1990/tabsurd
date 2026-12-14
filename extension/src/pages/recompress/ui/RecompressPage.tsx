@@ -132,6 +132,7 @@ export function RecompressPage() {
         <Stack spacing={1}>
           <NewGroup run={run} />
           <Queue
+            revision={window}
             editor={(target, close) => <QueueEditor queue="recompress" target={target} close={close} />}
             queue="recompress"
             run={run}
