@@ -13,6 +13,7 @@ type Kind = 'jobs' | 'groups';
 type Request = LocalServiceSchemas['Arrangement'];
 type Draft = { patch: LocalServiceSchemas['Edit']; sources: Record<number, string>; target: Selection };
 interface Controls {
+  filters: string;
   revision: unknown;
   draft: Draft | null;
   saveDraft: (patch: Draft['patch'], sources: Draft['sources'], change: boolean) => void;
@@ -219,6 +220,7 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
   return (
     <Context.Provider
       value={{
+        filters,
         revision,
         draft: resuming ? draft : null,
         saveDraft,

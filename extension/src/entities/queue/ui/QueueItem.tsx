@@ -339,6 +339,7 @@ function QueueItemMenu({
   onClose: () => void;
   onAction: (action: ItemAction) => void;
 }) {
+  const batchMenu = useSelection() && move?.id;
   const act = (action: ItemAction) => () => {
     onClose();
     onAction(action);
@@ -351,7 +352,7 @@ function QueueItemMenu({
       {...(position ? { anchorPosition: { top: position.y, left: position.x } } : {})}
       slotProps={{ root: { onContextMenu: (event: MouseEvent) => event.preventDefault() } }}
     >
-      {item.isLive && (
+      {item.isLive && !batchMenu && (
         <MenuItem onClick={act(item.isPaused ? 'resume' : 'pause')}>
           <ListItemIcon>
             {item.isPaused ? <PlayCircleOutlined fontSize="small" /> : <PauseCircleOutlined fontSize="small" />}

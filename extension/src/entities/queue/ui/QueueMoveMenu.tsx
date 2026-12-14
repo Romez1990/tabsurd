@@ -5,7 +5,9 @@ import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Tooltip from '@mui/material/Tooltip';
-import { type MouseEvent, type ReactNode, useState } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useState } from 'react';
+import { connectedClient, type LocalServiceSchemas } from '@/shared/api';
+import { QUEUE_FILTERS } from '../model/address';
 import { useSelection } from './Queue';
 import { QUEUE_PRIORITIES, QueuePriorityBadge } from './QueuePriority';
 
@@ -33,6 +35,37 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
   const id = move.id ?? 0;
   const kind = move.priority ? 'groups' : 'jobs';
   const ids = selection?.batch(kind, id) ?? [id];
+  const [available, setAvailable] = useState<LocalServiceSchemas['MatchingSelection']>();
+  const key = ids.join(',');
+  const queue = selection?.queue;
+  const filters = selection?.filters;
+  const revision = selection?.revision;
+  useEffect(() => {
+    setAvailable(undefined);
+    if (!queue || !id || revision === null) return;
+    let active = true;
+    const batch = key.split(',').map(Number);
+    void connectedClient()
+      .then(async (client) => {
+        if (!client || !active) return;
+        const { data } = await client.POST('/api/{queue}/selection', {
+          params: { path: { queue } },
+          body: {
+            groups: [],
+            jobs: [],
+            [kind]: batch,
+            filters: QUEUE_FILTERS.filter((f) => filters?.split(',').includes(f)),
+          },
+        });
+        if (active) setAvailable(data);
+      })
+      .catch(() => {
+        if (active) setAvailable(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [queue, id, key, kind, filters, revision]);
   const priority =
     move.priority && selection
       ? {
@@ -51,6 +84,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
       ? [
           <MenuItem key="edit" onClick={act(() => selection.edit(kind, id))}>
             Изменить задания…
+            {kind === 'groups' && available && ` (${available.members} видео, скрыто ${available.hidden})`}
           </MenuItem>,
         ]
       : []),
@@ -87,12 +121,24 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
         ]
       : []),
     ...(selection && id
-      ? [true, false].map((paused) => (
-          <MenuItem key={paused ? 'pause' : 'resume'} onClick={act(() => selection.pause(kind, ids, paused))}>
-            {paused ? 'Пауза' : 'Продолжить'}
-            {ids.length > 1 ? ` (${ids.length})` : ''}
-          </MenuItem>
-        ))
+      ? [true, false].map((paused) => {
+          const eligible =
+            available?.[
+              paused
+                ? kind === 'groups'
+                  ? 'pause_groups'
+                  : 'pause_jobs'
+                : kind === 'groups'
+                  ? 'resume_groups'
+                  : 'resume_jobs'
+            ];
+          return eligible?.length ? (
+            <MenuItem key={paused ? 'pause' : 'resume'} onClick={act(() => selection.pause(kind, eligible, paused))}>
+              {paused ? 'Пауза' : 'Продолжить'}
+              {` (${eligible.length})`}
+            </MenuItem>
+          ) : null;
+        })
       : pause
         ? [
             <MenuItem key="group-pause" onClick={act(pause.toggle)}>
