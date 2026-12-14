@@ -9940,6 +9940,10 @@ components:
     DuplicateFoundModel:
       description: The `data` of the `duplicate_found` decision (docs/codes.md, section 6).
       properties:
+        identical:
+          default: false
+          title: Identical
+          type: boolean
         path:
           description: 'The archive video: the best of the copies'
           title: Path

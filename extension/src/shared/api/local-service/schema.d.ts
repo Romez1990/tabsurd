@@ -5393,6 +5393,11 @@ export interface components {
          */
         DuplicateFoundModel: {
             /**
+             * Identical
+             * @default false
+             */
+            identical: boolean;
+            /**
              * Path
              * @description The archive video: the best of the copies
              */
