@@ -1052,6 +1052,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/duplicates/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate File Action
+         * @description Play a file from a duplicate search or select it in Explorer.
+         */
+        post: operations["duplicate_file_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/duplicates/{key}/resume": {
         parameters: {
             query?: never;
@@ -2644,6 +2664,21 @@ export interface components {
             compress_approximate: boolean;
             /** Cancel Action */
             cancel_action?: ("cancel" | "delete") | null;
+        };
+        /** DuplicateFileAction */
+        DuplicateFileAction: {
+            /** Token */
+            token: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "play" | "show";
+            /** Id */
+            id?: number | null;
+            related?: components["schemas"]["RelatedChoice"] | null;
+            /** Seconds */
+            seconds?: number | null;
         };
         /** DuplicateRequest */
         DuplicateRequest: {
@@ -9201,6 +9236,37 @@ export interface operations {
                 content: {
                     "application/json": string;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_file_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateFileAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

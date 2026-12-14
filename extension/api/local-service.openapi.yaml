@@ -2021,6 +2021,30 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/duplicates/file:
+    post:
+      tags:
+      - duplicates
+      summary: Duplicate File Action
+      description: Play a file from a duplicate search or select it in Explorer.
+      operationId: duplicate_file_action
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DuplicateFileAction'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/duplicates/{key}/resume:
     post:
       tags:
@@ -5694,6 +5718,37 @@ components:
       - folder
       - file_path
       title: DownloadJobSummaryModel
+    DuplicateFileAction:
+      properties:
+        token:
+          type: string
+          title: Token
+        action:
+          type: string
+          enum:
+          - play
+          - show
+          title: Action
+        id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Id
+        related:
+          anyOf:
+          - $ref: '#/components/schemas/RelatedChoice'
+          - type: 'null'
+        seconds:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Seconds
+      type: object
+      required:
+      - token
+      - action
+      title: DuplicateFileAction
     DuplicateRequest:
       properties:
         keep:
