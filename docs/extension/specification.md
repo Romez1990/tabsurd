@@ -170,7 +170,7 @@
 | Скачивания | /downloads, /downloads/subscriptions |
 | Видео | /videos/undownloaded, /videos/downloaded, /videos/top, /videos/channels, /videos/all, /videos/me, /videos/digest |
 | Восстановление | /recovery/snapshots, /recovery/closed |
-| Дубликаты | /duplicates/tabs, /duplicates/files, /duplicates/fragments, /duplicates/not-duplicates, /duplicates/history |
+| Дубликаты | /duplicates/tabs, /duplicates/files, /duplicates/fragments, /duplicates/not-duplicates, /duplicates/unfinished, /duplicates/history |
 
 Для «Дубликатов» названия по порядку — «Вкладки», «Файлы», «Фрагменты», «Не дубликаты», «История объединений». Вкладки внутренних диалогов в маршрутизацию страниц не входят.
 
