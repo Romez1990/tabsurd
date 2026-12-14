@@ -1012,6 +1012,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/duplicates/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Related
+         * @description List linked versions for individual confirmation.
+         */
+        post: operations["duplicate_related"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/duplicates/decide": {
         parameters: {
             query?: never;
@@ -2485,6 +2505,8 @@ export interface components {
         };
         /** Decision */
         Decision: {
+            /** Related */
+            related?: components["schemas"]["RelatedChoice"][];
             /**
              * Action
              * @enum {string}
@@ -4025,6 +4047,17 @@ export interface components {
              * @default false
              */
             paused: boolean;
+        };
+        /** RelatedChoice */
+        RelatedChoice: {
+            /** Source */
+            source: string;
+            /** Version */
+            version: string;
+            /** Suffix */
+            suffix: string;
+            /** Signature */
+            signature: string;
         };
         /**
          * RemainingModel
@@ -9043,6 +9076,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Results"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_related: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedChoice"][];
                 };
             };
             /** @description Validation Error */

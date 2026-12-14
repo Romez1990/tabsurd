@@ -1961,6 +1961,37 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/duplicates/related:
+    post:
+      tags:
+      - duplicates
+      summary: Duplicate Related
+      description: List linked versions for individual confirmation.
+      operationId: duplicate_related
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/RelatedChoice'
+                type: array
+                title: Response Duplicate Related
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/duplicates/decide:
     post:
       tags:
@@ -5389,6 +5420,11 @@ components:
       title: DaySecondsModel
     Decision:
       properties:
+        related:
+          items:
+            $ref: '#/components/schemas/RelatedChoice'
+          type: array
+          title: Related
         action:
           type: string
           enum:
@@ -7782,6 +7818,27 @@ components:
       required:
       - items
       title: RedownloadStartRequest
+    RelatedChoice:
+      properties:
+        source:
+          type: string
+          title: Source
+        version:
+          type: string
+          title: Version
+        suffix:
+          type: string
+          title: Suffix
+        signature:
+          type: string
+          title: Signature
+      type: object
+      required:
+      - source
+      - version
+      - suffix
+      - signature
+      title: RelatedChoice
     RemainingModel:
       properties:
         count:
