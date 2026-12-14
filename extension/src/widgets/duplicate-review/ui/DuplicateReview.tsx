@@ -12,7 +12,6 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useContext, useEffect, useState } from 'react';
 import { pickFolder } from '@/entities/download';
-import { playFile, showFile } from '@/entities/watch';
 import { errorText } from '@/shared/lib';
 import { OverrideField, Thumbnail } from '@/shared/ui';
 import {
@@ -25,6 +24,7 @@ import {
   decide,
   folderOf,
   loadRelated,
+  openReviewFile,
   quality,
   type RelatedChoice,
   searchFiles,
@@ -247,25 +247,27 @@ export function DuplicateReview({
                               {job && i === 0 ? 'Загружен сейчас' : `Файл ${i + 1}`}
                             </Button>
                           </Stack>
-                          {f.id > 0 ? (
-                            <Button
-                              aria-label={`Воспроизвести ${baseName(f.path)}`}
-                              onClick={() => void playFile(f.id).catch((e) => setError(errorText(e)))}
-                            >
-                              <Thumbnail url={f.thumbnail} />
-                            </Button>
-                          ) : (
+                          <Button
+                            aria-label={`Воспроизвести ${baseName(f.path)}`}
+                            onClick={() =>
+                              void openReviewFile({ token: group.token, action: 'play', id: f.id }).catch((e) =>
+                                setError(errorText(e)),
+                              )
+                            }
+                          >
                             <Thumbnail url={f.thumbnail} />
-                          )}
-                          {f.id > 0 && (
-                            <Button
-                              size="small"
-                              startIcon={<PlayArrowIcon />}
-                              onClick={() => void playFile(f.id).catch((e) => setError(errorText(e)))}
-                            >
-                              Воспроизвести
-                            </Button>
-                          )}
+                          </Button>
+                          <Button
+                            size="small"
+                            startIcon={<PlayArrowIcon />}
+                            onClick={() =>
+                              void openReviewFile({ token: group.token, action: 'play', id: f.id }).catch((e) =>
+                                setError(errorText(e)),
+                              )
+                            }
+                          >
+                            Воспроизвести
+                          </Button>
                           <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
                             {baseName(f.path)}
                           </Typography>
@@ -280,14 +282,16 @@ export function DuplicateReview({
                                   (link.mirrored ? ' · зеркально' : '')
                                 : 'Нет прямого совпадения'}
                           </Typography>
-                          {f.id > 0 && (
-                            <Button
-                              size="small"
-                              onClick={() => void showFile(f.id).catch((e) => setError(errorText(e)))}
-                            >
-                              Показать в папке
-                            </Button>
-                          )}
+                          <Button
+                            size="small"
+                            onClick={() =>
+                              void openReviewFile({ token: group.token, action: 'show', id: f.id }).catch((e) =>
+                                setError(errorText(e)),
+                              )
+                            }
+                          >
+                            Показать в папке
+                          </Button>
                         </Stack>
                       </th>
                     );
@@ -385,6 +389,26 @@ export function DuplicateReview({
               {related.map((item) => (
                 <Stack key={item.source} spacing={1}>
                   <Typography sx={{ overflowWrap: 'anywhere' }}>{item.source}</Typography>
+                  <Stack direction="row">
+                    <Button
+                      onClick={() =>
+                        void openReviewFile({ token: group.token, action: 'play', related: item }).catch((e) =>
+                          setError(errorText(e)),
+                        )
+                      }
+                    >
+                      Play
+                    </Button>
+                    <Button
+                      onClick={() =>
+                        void openReviewFile({ token: group.token, action: 'show', related: item }).catch((e) =>
+                          setError(errorText(e)),
+                        )
+                      }
+                    >
+                      Показать в папке
+                    </Button>
+                  </Stack>
                   <label>
                     Содержимое после объединения{' '}
                     <select

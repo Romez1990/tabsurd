@@ -4,6 +4,7 @@ export {
   type Cluster,
   caption,
   decide,
+  openReviewFile,
   quality,
   type Results,
   type Search,

@@ -12,7 +12,6 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { pickFolder } from '@/entities/download';
-import { playFile, showFile } from '@/entities/watch';
 import { errorText } from '@/shared/lib';
 import { Thumbnail, usePaging } from '@/shared/ui';
 import {
@@ -20,6 +19,7 @@ import {
   type Cluster,
   DuplicateReview,
   decide,
+  openReviewFile,
   quality,
   type Results,
   type Search,
@@ -86,9 +86,9 @@ export function FileCopies({ section }: { section: Search['section'] }) {
     }
   }
 
-  async function openFile(id: number, seconds?: number) {
+  async function openFile(token: string, id: number, action: 'play' | 'show', seconds?: number) {
     try {
-      await playFile(id, seconds);
+      await openReviewFile({ token, id, action, seconds: seconds ?? null });
     } catch (e) {
       fail(errorText(e));
     }
@@ -317,30 +317,22 @@ export function FileCopies({ section }: { section: Search['section'] }) {
                   }}
                 >
                   <Box sx={{ width: view === 'grid' ? '100%' : 120 }}>
-                    {f.id > 0 ? (
-                      <ButtonBase
-                        aria-label="Воспроизвести видео"
-                        onClick={() => void openFile(f.id)}
-                        sx={{ width: '100%' }}
-                      >
-                        <Thumbnail url={f.thumbnail} fluid={view === 'grid'} />
-                      </ButtonBase>
-                    ) : (
+                    <ButtonBase
+                      aria-label="Воспроизвести видео"
+                      onClick={() => void openFile(g.token, f.id, 'play')}
+                      sx={{ width: '100%' }}
+                    >
                       <Thumbnail url={f.thumbnail} fluid={view === 'grid'} />
-                    )}
+                    </ButtonBase>
                   </Box>
                   <div>
                     {f.path}
                     <br />
                     {quality(f)}
-                    {f.id > 0 && (
-                      <Stack direction="row">
-                        <Button onClick={() => void openFile(f.id)}>Play</Button>
-                        <Button onClick={() => void showFile(f.id).catch((e) => fail(errorText(e)))}>
-                          Показать в папке
-                        </Button>
-                      </Stack>
-                    )}
+                    <Stack direction="row">
+                      <Button onClick={() => void openFile(g.token, f.id, 'play')}>Play</Button>
+                      <Button onClick={() => void openFile(g.token, f.id, 'show')}>Показать в папке</Button>
+                    </Stack>
                   </div>
                 </Stack>
               ))}
@@ -357,7 +349,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
                       [link.second, link.other],
                     ] as const
                   ).map(([id, start]) => (
-                    <Button key={id} disabled={id <= 0} onClick={() => void openFile(id, Math.max(0, start))}>
+                    <Button key={id} onClick={() => void openFile(g.token, id, 'play', Math.max(0, start))}>
                       {Math.max(0, start)}–{Math.max(0, start + link.length - 1)} с
                     </Button>
                   ))}

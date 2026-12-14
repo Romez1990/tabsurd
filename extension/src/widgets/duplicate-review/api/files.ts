@@ -14,6 +14,10 @@ export async function searchFiles(body: Search) {
   if (!data) throw new Error(serviceErrorText(response.status, error));
   return data;
 }
+export async function openReviewFile(body: S['DuplicateFileAction']) {
+  const { error, response } = await (await client()).POST('/api/duplicates/file', { body });
+  if (!response.ok) throw new Error(serviceErrorText(response.status, error));
+}
 export type RelatedChoice = S['RelatedChoice'];
 export async function loadRelated(body: Decision) {
   const { data, error, response } = await (await client()).POST('/api/duplicates/related', { body });
