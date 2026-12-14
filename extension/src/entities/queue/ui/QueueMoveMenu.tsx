@@ -86,13 +86,20 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
           </MenuItem>,
         ]
       : []),
-    ...(pause
-      ? [
-          <MenuItem key="group-pause" onClick={act(pause.toggle)}>
-            {pause.paused ? 'Продолжить' : 'Поставить на паузу'}
-          </MenuItem>,
-        ]
-      : []),
+    ...(selection && id
+      ? [true, false].map((paused) => (
+          <MenuItem key={paused ? 'pause' : 'resume'} onClick={act(() => selection.pause(kind, ids, paused))}>
+            {paused ? 'Пауза' : 'Продолжить'}
+            {ids.length > 1 ? ` (${ids.length})` : ''}
+          </MenuItem>
+        ))
+      : pause
+        ? [
+            <MenuItem key="group-pause" onClick={act(pause.toggle)}>
+              {pause.paused ? 'Продолжить' : 'Пауза'}
+            </MenuItem>,
+          ]
+        : []),
     ...(move.cancel
       ? [
           <MenuItem key="cancel" onClick={act(move.cancel.run)}>

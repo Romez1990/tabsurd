@@ -10,6 +10,8 @@ import { empty, type Selection, select } from '../model/selection';
 type Kind = 'jobs' | 'groups';
 type Request = LocalServiceSchemas['Arrangement'];
 interface Controls {
+  pause: (kind: Kind, ids: number[], paused: boolean) => void;
+
   edit: (kind: Kind, id: number) => void;
   selection: Selection;
   batch: (kind: Kind, id: number) => number[];
@@ -72,8 +74,31 @@ export function Queue({ editor, queue, filters, page, run, hold, children, contr
   const save = (value: Selection) => setSaved({ filters, page, value });
   const active = useRef<{ kind: Kind; ids: number[] } | null>(null);
   const [indicator, mark] = useState<{ x: number; y: number; width: number; text: string } | null>(null);
-  const edit = (kind: Kind, id: number) =>
-    setEditing(selection[kind].includes(id) ? selection : { ...empty, [kind]: [id] });
+  const edit = (kind: Kind, id: number) => setEditing({ ...empty, [kind]: batch(kind, id) });
+  const pause = (kind: Kind, ids: number[], paused: boolean) =>
+    run(async () => {
+      const client = await connectedClient();
+      if (!client) throw Error('Профиль не подключён к Tidy Reel');
+      const failures: string[] = [];
+      for (const id of ids) {
+        try {
+          const { response, error } =
+            kind === 'groups'
+              ? await client.POST('/api/{queue}/groups/{group_id}/pause', {
+                  params: { path: { queue, group_id: id } },
+                  body: { paused },
+                })
+              : await client.POST('/api/{queue}/jobs/{job_id}/pause', {
+                  params: { path: { queue, job_id: id } },
+                  body: { paused },
+                });
+          if (!response.ok) failures.push(`${id} · ${serviceErrorText(response.status, error)}`);
+        } catch (e) {
+          failures.push(`${id} · ${String(e)}`);
+        }
+      }
+      if (failures.length) throw Error(failures.join('\n'));
+    });
   const batch = (kind: Kind, id: number) => (selection[kind].includes(id) ? selection[kind] : [id]);
   const clear = () => save(empty);
   useEffect(() => {
@@ -131,7 +156,7 @@ export function Queue({ editor, queue, filters, page, run, hold, children, contr
     mark({ x: box.left, y: above ? box.top : box.bottom, width: box.width, text: `${text} · ${ids.length}` });
   };
   return (
-    <Context.Provider value={{ queue, selection, batch, send, drag, edit }}>
+    <Context.Provider value={{ queue, selection, batch, send, drag, edit, pause }}>
       <Stack
         spacing={1}
         onDragOver={(e) => drop(e, false)}

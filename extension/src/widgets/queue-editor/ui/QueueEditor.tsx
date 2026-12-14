@@ -262,7 +262,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                     onChange={(e) => setPatch({ ...patch, stage: (e.target.value as Edit['stage'] & string) || null })}
                   >
                     <MenuItem value="">Автоматически</MenuItem>
-                    <MenuItem value="pause">Поставить на паузу</MenuItem>
+                    <MenuItem value="pause">Пауза</MenuItem>
                     <MenuItem value="resume">Продолжить</MenuItem>
                     {queue === 'downloads' && <MenuItem value="download">Скачать заново</MenuItem>}
                     <MenuItem value="compress">Сжать заново</MenuItem>
