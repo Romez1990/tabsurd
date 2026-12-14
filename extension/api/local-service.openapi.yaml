@@ -5523,16 +5523,6 @@ components:
         priority:
           type: integer
           title: Priority
-        preset_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Preset Id
-          description: The chosen preset; none — the preset of the site of each video
-        preset_edits:
-          anyOf:
-          - $ref: '#/components/schemas/PresetFields'
-          - type: 'null'
         jobs:
           items:
             $ref: '#/components/schemas/DownloadJobSummaryModel'
@@ -5545,8 +5535,6 @@ components:
       - kind
       - paused
       - priority
-      - preset_id
-      - preset_edits
       - jobs
       title: DownloadGroupSummaryModel
     DownloadJobSummaryModel:
@@ -7530,23 +7518,9 @@ components:
         priority:
           type: integer
           title: Priority
-        keep_original:
-          type: boolean
-          title: Keep Original
-          description: A file with a ready copy waits for «Done» (recompress.md, section 6)
         folder:
           type: string
           title: Folder
-        preset_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Preset Id
-          description: None — «По умолчанию»
-        preset_edits:
-          anyOf:
-          - $ref: '#/components/schemas/PresetFields'
-          - type: 'null'
         mode:
           anyOf:
           - type: string
@@ -7613,10 +7587,7 @@ components:
       required:
       - id
       - priority
-      - keep_original
       - folder
-      - preset_id
-      - preset_edits
       - mode
       - state
       - total
@@ -10415,23 +10386,9 @@ components:
         priority:
           title: Priority
           type: integer
-        keep_original:
-          description: A file with a ready copy waits for «Done» (recompress.md, section 6)
-          title: Keep Original
-          type: boolean
         folder:
           title: Folder
           type: string
-        preset_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          description: None — «По умолчанию»
-          title: Preset Id
-        preset_edits:
-          anyOf:
-          - $ref: '#/components/schemas/PresetFields'
-          - type: 'null'
         mode:
           anyOf:
           - type: string
@@ -10507,10 +10464,7 @@ components:
       required:
       - id
       - priority
-      - keep_original
       - folder
-      - preset_id
-      - preset_edits
       - mode
       - state
       - total

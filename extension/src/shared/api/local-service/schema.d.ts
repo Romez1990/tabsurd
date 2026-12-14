@@ -2556,12 +2556,6 @@ export interface components {
             paused: boolean;
             /** Priority */
             priority: number;
-            /**
-             * Preset Id
-             * @description The chosen preset; none — the preset of the site of each video
-             */
-            preset_id: number | null;
-            preset_edits: components["schemas"]["PresetFields"] | null;
             /** Jobs */
             jobs: components["schemas"]["DownloadJobSummaryModel"][];
         };
@@ -3864,19 +3858,8 @@ export interface components {
             id: number;
             /** Priority */
             priority: number;
-            /**
-             * Keep Original
-             * @description A file with a ready copy waits for «Done» (recompress.md, section 6)
-             */
-            keep_original: boolean;
             /** Folder */
             folder: string;
-            /**
-             * Preset Id
-             * @description None — «По умолчанию»
-             */
-            preset_id: number | null;
-            preset_edits: components["schemas"]["PresetFields"] | null;
             /** Mode */
             mode: string | null;
             /** State */
@@ -5715,19 +5698,8 @@ export interface components {
             id: number;
             /** Priority */
             priority: number;
-            /**
-             * Keep Original
-             * @description A file with a ready copy waits for «Done» (recompress.md, section 6)
-             */
-            keep_original: boolean;
             /** Folder */
             folder: string;
-            /**
-             * Preset Id
-             * @description None — «По умолчанию»
-             */
-            preset_id: number | null;
-            preset_edits: components["schemas"]["PresetFields"] | null;
             /** Mode */
             mode: string | null;
             /** State */
