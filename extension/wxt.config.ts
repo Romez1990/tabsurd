@@ -60,6 +60,7 @@ export default defineConfig({
       'storage',
       'unlimitedStorage',
       'alarms',
+      'downloads',
       'idle',
       'notifications',
       'favicon',

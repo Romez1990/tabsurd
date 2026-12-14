@@ -15,13 +15,7 @@ import { findExistingSavedIds, listSaved, liveTabs, matchesQuery, type SavedItem
 import { errorText, formatDateTime } from '@/shared/lib';
 import { CheckAllRow, CheckRow, useCheckList } from '@/shared/ui';
 import { applyBackup, collectBackup, type ImportResult } from '../api/transfer';
-import {
-  BACKUP_SECTIONS,
-  type BackupSection,
-  backupFileName,
-  parseBackupFile,
-  toBackupFile,
-} from '../model/backup-file';
+import { BACKUP_SECTIONS, type BackupSection, createBackupFile, parseBackupFile } from '../model/backup-file';
 import { chooseFromFiles, countSections, type ImportedSaved, type ReadFile, savedOfFiles } from '../model/import-plan';
 
 const SECTION_LABELS: Record<BackupSection, string> = {
@@ -71,7 +65,8 @@ function ExportForm({ onStatus }: FormProps) {
   async function exportChosen() {
     try {
       const backup = await collectBackup({ sections, savedIds });
-      download(JSON.stringify(toBackupFile(backup), null, 2), backupFileName());
+      const file = createBackupFile(backup);
+      download(file.text, file.fileName);
       onStatus(null);
     } catch (e) {
       onStatus({ text: `Не экспортировано: ${errorText(e)}`, error: true });

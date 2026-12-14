@@ -45,6 +45,7 @@ import {
 } from '@/shared/api';
 import { type Browser, browser } from '@/shared/browser';
 import { onPlayerSnapshot, startSharedPlayer } from './background-player';
+import { ensureWeeklyBackup, onWeeklyBackupAlarm, WEEKLY_BACKUP_ALARM } from './weekly-backup';
 
 /** Background script handlers. Registered synchronously on every wake-up, otherwise Chrome does not call them. */
 export function startBackground(): void {
@@ -91,6 +92,8 @@ export function startBackground(): void {
     if (alarm.name === TRASH_ALARM) void cleanTrash().catch((e: unknown) => console.error(e));
     if (alarm.name === SERVER_ALARM) void onServerAlarm(alarm.name).catch((e: unknown) => console.error(e));
     if (alarm.name === DIGEST_ALARM) void checkDigests().catch((e: unknown) => console.error(e));
+    if (alarm.name === WEEKLY_BACKUP_ALARM)
+      void onWeeklyBackupAlarm().catch((e: unknown) => console.error('Could not create weekly Tabsurd backup', e));
   });
   browser.notifications.onButtonClicked.addListener((id) => {
     if (onServerNotificationButton(id)) return;
@@ -137,6 +140,7 @@ export function startBackground(): void {
 
   void ensureHistoryAlarm();
   void ensureTrashAlarm();
+  void ensureWeeklyBackup().catch((e: unknown) => console.error('Could not schedule weekly Tabsurd backup', e));
   // A digest that became ready while Chrome was closed is told now (docs/extension/pages/videos.md, section 1).
   void ensureDigestAlarm()
     .then(() => checkDigests())

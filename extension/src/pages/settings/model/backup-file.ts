@@ -36,6 +36,10 @@ export class BackupFileError extends Error {
   override name = 'BackupFileError';
 }
 
+export function createBackupFile(backup: Backup, now = Date.now()): { fileName: string; text: string } {
+  return { fileName: backupFileName(now), text: JSON.stringify(toBackupFile(backup, now), null, 2) };
+}
+
 export function toBackupFile(backup: Backup, now = Date.now()): BackupFile {
   return { format: FORMAT, version: VERSION, exportedAt: now, ...backup };
 }

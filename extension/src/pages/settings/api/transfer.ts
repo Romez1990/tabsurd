@@ -1,10 +1,16 @@
 import { importClosedTabs, listClosedTabs } from '@/entities/closed-tab';
-import { exportSaved, importSaved } from '@/entities/saved';
+import { exportSaved, importSaved, listSaved } from '@/entities/saved';
 import { importSearchHistory, listSearchHistory, SEARCH_HISTORY_KEY } from '@/entities/search-query';
 import { importHistory, listHistory } from '@/entities/snapshot';
 import { DIGEST_TOLD_KEY } from '@/features/watch-digest';
 import { browser } from '@/shared/browser';
-import type { Backup, BackupSection, StoredSettings } from '../model/backup-file';
+import {
+  BACKUP_SECTIONS,
+  type Backup,
+  type BackupSection,
+  createBackupFile,
+  type StoredSettings,
+} from '../model/backup-file';
 import type { TransferChoice } from '../model/import-plan';
 
 /** How many records of a section were added and how many were already there. */
@@ -22,6 +28,16 @@ export async function collectBackup(choice: TransferChoice): Promise<Backup> {
     backup.history = { snapshots: await listHistory(), closedTabs: await listClosedTabs() };
   if (choice.sections.has('searchHistory')) backup.searchHistory = await listSearchHistory();
   return backup;
+}
+
+/** The full export used by the weekly backup (docs/extension/specification.md, section 3.5). */
+export async function createFullBackupFile(now = Date.now()): Promise<{ fileName: string; text: string }> {
+  const saved = await listSaved();
+  const choice = {
+    sections: new Set(BACKUP_SECTIONS),
+    savedIds: new Set(saved.map((item) => item.id)),
+  };
+  return createBackupFile(await collectBackup(choice), now);
 }
 
 async function readSettings(skipped: ReadonlySet<string>): Promise<StoredSettings> {
