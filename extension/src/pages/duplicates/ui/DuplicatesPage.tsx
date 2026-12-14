@@ -67,7 +67,16 @@ type Snapshot = {
   sympathy?: number;
   inputs?: { id: number; path: string }[];
   choices?: { sources?: Record<string, number> };
+  related?: { result: string; version: string; removed: string[] }[];
 };
+const historyFields: Record<string, string> = {
+  version: 'Версия',
+  name: 'Имя',
+  folder: 'Папка',
+  modified: 'Дата изменения',
+  sympathy: 'Симпатия',
+};
+
 function History() {
   const [rows, setRows] = useState<Snapshot[]>([]);
   const [error, setError] = useState('');
@@ -88,6 +97,20 @@ function History() {
           <span>Версия · {row.version}</span>
           {row.modified && <span>Дата изменения · {asDate(row.modified)}</span>}
           {row.sympathy != null && <span>Симпатия · {row.sympathy}</span>}
+          {Object.entries(row.choices?.sources ?? {}).map(([field, id]) => (
+            <span key={field}>
+              {historyFields[field] ?? field} · {row.inputs?.find((input) => input.id === id)?.path ?? id}
+            </span>
+          ))}
+          {row.related?.map((version) => (
+            <Stack key={version.result} sx={{ pl: 2 }}>
+              <span>Связанная версия · {version.result}</span>
+              <span>Источник · {version.version}</span>
+              {version.removed.map((path) => (
+                <span key={path}>Удалён · {path}</span>
+              ))}
+            </Stack>
+          ))}
           {row.removed.map((path) => (
             <span key={path}>Удалён · {path}</span>
           ))}
