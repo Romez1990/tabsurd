@@ -62,9 +62,11 @@ const SECTIONS_WITH_OWN_TITLE = new Set(['search', 'saved', 'videos', 'downloads
 const DEFAULT_SECTION = 'windows';
 
 export function AppRouter() {
-  const [section, setSection] = useState(currentSection);
+  const [path, setPath] = useState(() => location.hash.split('?')[0]);
+  const section = currentSection();
+  const initial: Record<string, string> = { videos: '/undownloaded', duplicates: '/tabs', recovery: '/snapshots' };
   useEffect(() => {
-    const onHash = () => setSection(currentSection());
+    const onHash = () => setPath(location.hash.split('?')[0]);
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -99,7 +101,7 @@ export function AppRouter() {
             {Object.entries(sections)
               .filter(([, s]) => !s.hidden)
               .map(([name, s]) => (
-                <Tab key={name} value={name} label={s.title} component="a" href={`#${name}`} />
+                <Tab key={name} value={name} label={s.title} component="a" href={`#${name}${initial[name] ?? ''}`} />
               ))}
           </Tabs>
           {/* The saving mark of the page, then the server lamps (docs/extension/technologies.md, sections 2.6.3, 2.6.4). */}
@@ -114,7 +116,7 @@ export function AppRouter() {
           <TabTitleContext.Provider value={{ section: title, needsDecision }}>
             {!SECTIONS_WITH_OWN_TITLE.has(section) && <DefaultTabTitle />}
             <Suspense fallback={<LinearProgress />}>
-              <Page />
+              <Page key={path} />
             </Suspense>
           </TabTitleContext.Provider>
         </HeaderSlot.Provider>

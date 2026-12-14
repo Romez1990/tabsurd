@@ -5,9 +5,9 @@ describe('the address of the viewing pages', () => {
   it('writes only what differs from the defaults and reads it back', () => {
     const state = { ...DEFAULT_STATE, tab: 'top' as const, source: ['browser' as const], months: 0 };
     const address = writeVideosState(state);
-    expect(address).toBe('?tab=top&source=browser&months=0');
+    expect(address).toBe('/top?source=browser&months=0');
     expect(readVideosState(address)).toEqual(state);
-    expect(writeVideosState(DEFAULT_STATE)).toBe('');
+    expect(writeVideosState(DEFAULT_STATE)).toBe('/undownloaded');
   });
 
   it('shows only the archive of VLC by default and drops unknown values', () => {

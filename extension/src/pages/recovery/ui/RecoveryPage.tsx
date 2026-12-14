@@ -20,7 +20,7 @@ export type RunAction = (action: () => Promise<void>, done: string) => Promise<v
 
 /** "Recovery": snapshot history and recently closed tabs (docs/extension/pages/recovery.md, section 1). */
 export function RecoveryPage() {
-  const [tab, setTab] = useState<'snapshots' | 'closed'>('snapshots');
+  const tab = location.hash.split('?')[0] === '#recovery/closed' ? 'closed' : 'snapshots';
   const [history, setHistory] = useState<Snapshot[]>([]);
   const [closed, setClosed] = useState<ClosedTab[]>([]);
   const [selectedId, setSelectedId] = useState<number | undefined>();
@@ -50,9 +50,9 @@ export function RecoveryPage() {
 
   return (
     <>
-      <Tabs value={tab} onChange={(_, v: typeof tab) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab value="snapshots" label={`Снимки окон (${history.length})`} />
-        <Tab value="closed" label={`Недавно закрытые (${closed.length})`} />
+      <Tabs value={tab} sx={{ mb: 2 }}>
+        <Tab component="a" href="#recovery/snapshots" value="snapshots" label={`Снимки окон (${history.length})`} />
+        <Tab component="a" href="#recovery/closed" value="closed" label={`Недавно закрытые (${closed.length})`} />
       </Tabs>
 
       {tab === 'snapshots' &&

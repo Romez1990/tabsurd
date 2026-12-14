@@ -44,8 +44,9 @@ const ORIGINS: readonly WatchOrigin[] = ['archive', 'flat', 'external'];
 const KINDS: readonly WatchKind[] = ['view', 'review'];
 
 export function readVideosState(search: string): VideosState {
-  const params = new URLSearchParams(search);
-  const tab = TABS.find((name) => name === params.get('tab'));
+  const [path, query] = search.split('?');
+  const params = new URLSearchParams(query);
+  const tab = TABS.find((name) => name === path?.slice(1));
   const months = Number(params.get('months'));
   return {
     tab: tab ?? DEFAULT_STATE.tab,
@@ -59,13 +60,13 @@ export function readVideosState(search: string): VideosState {
 
 export function writeVideosState(state: VideosState): string {
   const params = new URLSearchParams();
-  if (state.tab !== DEFAULT_STATE.tab) params.set('tab', state.tab);
+
   for (const name of ['source', 'origin', 'kind'] as const)
     if (state[name].join(',') !== DEFAULT_STATE[name].join(',')) params.set(name, state[name].join(','));
   if (state.months !== DEFAULT_STATE.months) params.set('months', String(state.months));
   if (state.period !== DEFAULT_STATE.period) params.set('period', state.period);
   const text = params.toString();
-  return text ? `?${text}` : '';
+  return `/${state.tab}${text ? `?${text}` : ''}`;
 }
 
 /** The filters every report takes. «Топ» narrows the period; the others are for all time. */

@@ -23,15 +23,7 @@ import {
 import { useServerStatus } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { ServiceDown, useBrowserTabTitle } from '@/shared/ui';
-import {
-  filterOf,
-  readVideosState,
-  TAB_TITLES,
-  TABS,
-  type VideosState,
-  type VideosTab,
-  writeVideosState,
-} from '../model/view-state';
+import { filterOf, readVideosState, TAB_TITLES, TABS, type VideosState, writeVideosState } from '../model/view-state';
 import { GroupList, LIST_LIMIT, useReport, VideoList } from './lists';
 import { AboutMePanel, DigestPanel } from './stats';
 
@@ -63,9 +55,9 @@ export function VideosPage() {
 
   return (
     <Stack spacing={2}>
-      <Tabs value={state.tab} onChange={(_, tab: VideosTab) => change({ tab })} variant="scrollable">
+      <Tabs value={state.tab} variant="scrollable">
         {TABS.map((tab) => (
-          <Tab key={tab} value={tab} label={TAB_TITLES[tab]} />
+          <Tab component="a" href={`#videos/${tab}`} key={tab} value={tab} label={TAB_TITLES[tab]} />
         ))}
       </Tabs>
       <FilterBar state={state} onChange={change} />
@@ -78,8 +70,7 @@ export function VideosPage() {
 }
 
 function stateOfAddress(): VideosState {
-  const at = location.hash.indexOf('?');
-  return readVideosState(at < 0 ? '' : location.hash.slice(at));
+  return readVideosState(location.hash.slice('#videos'.length));
 }
 
 /** Source, place of the VLC files and kind of the sessions; by default only the archive. */
