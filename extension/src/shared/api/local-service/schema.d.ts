@@ -2480,6 +2480,15 @@ export interface components {
             /** Use Copy */
             use_copy: boolean;
         };
+        /** Correction */
+        Correction: {
+            /** Name */
+            name?: string | null;
+            /** Folder */
+            folder?: string | null;
+            /** Url */
+            url?: string | null;
+        };
         /** CpuModel */
         CpuModel: {
             /**
@@ -2647,6 +2656,13 @@ export interface components {
         };
         /** Edit */
         Edit: {
+            /**
+             * Corrections
+             * @default {}
+             */
+            corrections: {
+                [key: string]: components["schemas"]["Correction"];
+            };
             /**
              * Groups
              * @default []
@@ -3284,6 +3300,36 @@ export interface components {
             groups: number[];
             /** Jobs */
             jobs: number[];
+            /**
+             * Pause Groups
+             * @default []
+             */
+            pause_groups: number[];
+            /**
+             * Resume Groups
+             * @default []
+             */
+            resume_groups: number[];
+            /**
+             * Pause Jobs
+             * @default []
+             */
+            pause_jobs: number[];
+            /**
+             * Resume Jobs
+             * @default []
+             */
+            resume_jobs: number[];
+            /**
+             * Members
+             * @default 0
+             */
+            members: number;
+            /**
+             * Hidden
+             * @default 0
+             */
+            hidden: number;
         };
         /** MergeRequest */
         MergeRequest: {

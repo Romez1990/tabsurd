@@ -5389,6 +5389,26 @@ components:
       - message_id
       - use_copy
       title: CopyDecisionRequest
+    Correction:
+      properties:
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        folder:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Folder
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+      additionalProperties: false
+      type: object
+      title: Correction
     CpuModel:
       properties:
         threads:
@@ -5690,6 +5710,12 @@ components:
       title: DuplicateRequest
     Edit:
       properties:
+        corrections:
+          additionalProperties:
+            $ref: '#/components/schemas/Correction'
+          type: object
+          title: Corrections
+          default: {}
         groups:
           items:
             type: integer
@@ -6657,6 +6683,38 @@ components:
             type: integer
           type: array
           title: Jobs
+        pause_groups:
+          items:
+            type: integer
+          type: array
+          title: Pause Groups
+          default: []
+        resume_groups:
+          items:
+            type: integer
+          type: array
+          title: Resume Groups
+          default: []
+        pause_jobs:
+          items:
+            type: integer
+          type: array
+          title: Pause Jobs
+          default: []
+        resume_jobs:
+          items:
+            type: integer
+          type: array
+          title: Resume Jobs
+          default: []
+        members:
+          type: integer
+          title: Members
+          default: 0
+        hidden:
+          type: integer
+          title: Hidden
+          default: 0
       type: object
       required:
       - groups
