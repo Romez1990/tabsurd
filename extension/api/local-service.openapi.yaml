@@ -5813,6 +5813,12 @@ components:
           - type: string
           - type: 'null'
           title: Destination
+        related_moves:
+          additionalProperties:
+            type: string
+          type: object
+          title: Related Moves
+          default: {}
         problem:
           anyOf:
           - type: string

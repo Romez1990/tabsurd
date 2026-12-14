@@ -2707,6 +2707,13 @@ export interface components {
             action: string;
             /** Destination */
             destination?: string | null;
+            /**
+             * Related Moves
+             * @default {}
+             */
+            related_moves: {
+                [key: string]: string;
+            };
             /** Problem */
             problem?: string | null;
             /**
