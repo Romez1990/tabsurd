@@ -2,12 +2,14 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
-import { createContext, type DragEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type PointerEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { connectedClient, type LocalServiceSchemas, serviceErrorText } from '@/shared/api';
 import { DragHandle } from '@/shared/drag-handle';
 import type { DragHandleProps } from '@/shared/sortable';
 import { QUEUE_FILTERS } from '../model/address';
 import { empty, type Selection, select } from '../model/selection';
+
+import { startDrag } from './queue-drag';
 
 type Kind = 'jobs' | 'groups';
 type Request = LocalServiceSchemas['Arrangement'];
@@ -25,7 +27,7 @@ interface Controls {
   selection: Selection;
   batch: (kind: Kind, id: number) => number[];
   send: (body: Request) => void;
-  drag: (event: DragEvent, kind: Kind, id: number) => void;
+  drag: (event: PointerEvent, kind: Kind, id: number) => void;
   queue: 'downloads' | 'recompress';
 }
 const Context = createContext<Controls | null>(null);
@@ -38,11 +40,14 @@ export function QueueGrip({ handle, kind, id }: { handle: DragHandleProps; kind:
   const selection = useSelection();
   return (
     <Box
-      draggable
+      data-q-grip
       onPointerDownCapture={(e) => {
-        if (e.pointerType === 'mouse') e.stopPropagation();
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        e.stopPropagation();
+        e.preventDefault();
+        selection?.drag(e, kind, id);
       }}
-      onDragStart={(event) => selection?.drag(event, kind, id)}
+      onClick={(event) => event.stopPropagation()}
       sx={{ cursor: 'grab' }}
     >
       <DragHandle handle={handle} />
@@ -102,8 +107,9 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
     };
   }, [revision, saved, filters, page, queue]);
   const save = (value: Selection) => setSaved({ filters, page, value });
-  const active = useRef<{ kind: Kind; ids: number[] } | null>(null);
-  const [indicator, mark] = useState<{ x: number; y: number; width: number; text: string } | null>(null);
+  const marker = useRef<HTMLDivElement>(null);
+  const cancel = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancel.current?.(), []);
   const edit = (kind: Kind, id: number) => {
     resume(false);
     setEditing({ ...empty, [kind]: batch(kind, id) });
@@ -178,44 +184,18 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
       if (!response.ok) throw new Error(serviceErrorText(response.status, error));
       if (body.action === 'create' || body.action === 'jobs' || body.action === 'groups') clear();
     });
-  const drag = (event: DragEvent, kind: Kind, id: number) => {
-    const ids = batch(kind, id);
-    active.current = { kind, ids };
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', String(id));
-    hold(true);
-  };
-  const end = () => {
-    active.current = null;
-    hold(false);
-    mark(null);
-  };
-  const drop = (e: DragEvent, commit: boolean) => {
-    const data = active.current;
-    if (!data || !(e.target instanceof Element)) return;
-    const { kind, ids } = data;
-    const group = e.target.closest<HTMLElement>('[data-q-group]');
-    if (!group) return;
-    const gid = Number(group.dataset.qGroup);
-    const job = e.target.closest<HTMLElement>('[data-q-job]');
-    const gap = e.target.closest<HTMLElement>('[data-q-gap]');
-    const box = (gap ?? (kind === 'jobs' ? job : null) ?? group).getBoundingClientRect();
-    const above = e.clientY < box.top + box.height / 2;
-    const id = kind === 'groups' ? gid : Number(job?.dataset.qJob);
-    let body: Request;
-    if (kind === 'jobs' && gap)
-      body = { action: 'create', ids, ...(gap.dataset.qGap === 'above' ? { after: gid } : { before: gid }) };
-    else if (kind === 'jobs' && !job) body = { action: 'jobs', ids, target: gid, after: 'end' };
-    else body = { action: kind, ids, target: gid, ...(above ? { after: id } : { before: id }) };
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    if (commit) {
-      end();
-      send(body);
-      return;
-    }
-    const text = body.action === 'create' ? 'Создать новую группу' : kind === 'groups' ? 'Группы' : 'Видео';
-    mark({ x: box.left, y: above ? box.top : box.bottom, width: box.width, text: `${text} · ${ids.length}` });
+  const drag: Controls['drag'] = (event, kind, id) => {
+    if (!marker.current || !(event.currentTarget instanceof HTMLElement)) return;
+    cancel.current?.();
+    cancel.current = startDrag(
+      event.currentTarget,
+      event.nativeEvent,
+      marker.current,
+      kind,
+      batch(kind, id),
+      hold,
+      send,
+    );
   };
   return (
     <Context.Provider
@@ -236,15 +216,12 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
     >
       <Stack
         spacing={1}
-        onDragOver={(e) => drop(e, false)}
-        onDrop={(e) => drop(e, true)}
-        onDragEnd={end}
         onClickCapture={(e) => {
           if (
             !(e.ctrlKey || e.shiftKey) ||
             !(e.target instanceof Element) ||
             !e.currentTarget.contains(e.target) ||
-            e.target.closest('button,input,a,[draggable=true]')
+            e.target.closest('button,input,a,[data-q-grip]')
           )
             return;
           const row = e.target.closest<HTMLElement>('[data-q-job],[data-q-group]');
@@ -297,23 +274,29 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
           )}
         </Stack>
         {children}
-        {indicator && (
-          <Box
-            sx={{
-              position: 'fixed',
-              pointerEvents: 'none',
-              zIndex: 1600,
-              left: indicator.x,
-              top: indicator.y,
-              width: indicator.width,
-              borderTop: '3px solid',
-              borderColor: 'primary.main',
-            }}
-          >
-            <Chip color="primary" label={indicator.text} size="small" />
-          </Box>
-        )}
       </Stack>
+      <Box
+        ref={marker}
+        hidden
+        sx={{
+          position: 'fixed',
+          pointerEvents: 'none',
+          zIndex: 1600,
+          borderTop: '3px solid',
+          borderColor: 'primary.main',
+          color: 'primary.contrastText',
+          fontSize: 13,
+          fontWeight: 500,
+          '&::after': {
+            content: 'attr(data-label)',
+            display: 'inline-block',
+            bgcolor: 'primary.main',
+            px: 1,
+            borderRadius: 3,
+            whiteSpace: 'nowrap',
+          },
+        }}
+      />
       {editing && editor(editing, () => setEditing(null))}
     </Context.Provider>
   );
