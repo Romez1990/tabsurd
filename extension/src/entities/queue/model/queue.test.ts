@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_QUEUE_STATE, queueStateOfHash, readQueueState, writeQueueState } from './address';
-import { formatDuration, formatSize, progressText, remainingText } from './format';
+import { formatDuration, formatSize, pauseLabel, progressText, remainingText } from './format';
 
 describe('queue state in the address', () => {
   it('keeps only what differs from the defaults', () => {
@@ -51,4 +51,12 @@ it('formats slow progress without premature completion', () => {
   expect(progressText(0.4321, 0.1)).toBe('(43,2%)');
   expect(progressText(0.4321, 0.01)).toBe('(43,21%)');
   expect(progressText(0.99999, 0)).toBe('(99,99%)');
+});
+
+it('shows eligible counts for groups and batches, even with one eligible item', () => {
+  expect(pauseLabel(true, 'jobs', 1, 1)).toBe('Пауза');
+  expect(pauseLabel(false, 'jobs', 1, 1)).toBe('Продолжить');
+  expect(pauseLabel(true, 'groups', 1, 1)).toBe('Пауза (1)');
+  expect(pauseLabel(false, 'jobs', 3, 1)).toBe('Продолжить (1)');
+  expect(pauseLabel(true, 'groups', 3, 2)).toBe('Пауза (2)');
 });

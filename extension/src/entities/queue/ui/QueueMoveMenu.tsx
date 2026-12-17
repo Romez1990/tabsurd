@@ -8,6 +8,7 @@ import Tooltip from '@mui/material/Tooltip';
 import { type MouseEvent, type ReactNode, useEffect, useState } from 'react';
 import { connectedClient, type LocalServiceSchemas } from '@/shared/api';
 import { QUEUE_FILTERS } from '../model/address';
+import { pauseLabel } from '../model/format';
 import { useSelection } from './Queue';
 import { QUEUE_PRIORITIES, QueuePriorityBadge } from './QueuePriority';
 
@@ -135,8 +136,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
             ];
           return eligible?.length ? (
             <MenuItem key={paused ? 'pause' : 'resume'} onClick={act(() => selection.pause(kind, eligible, paused))}>
-              {paused ? 'Пауза' : 'Продолжить'}
-              {` (${eligible.length})`}
+              {pauseLabel(paused, kind, ids.length, eligible.length)}
             </MenuItem>
           ) : null;
         })

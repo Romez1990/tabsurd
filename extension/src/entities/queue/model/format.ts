@@ -75,3 +75,9 @@ export function progressText(share: number, speed: number) {
   const value = share >= 1 ? 100 : Math.min(share * 100, 100 - 10 ** -digits);
   return `(${value.toFixed(digits).replace('.', ',')}%)`;
 }
+
+/** Pause and resume actions in the context menu (docs/extension/queues.md). */
+export function pauseLabel(pause: boolean, kind: 'groups' | 'jobs', targets: number, eligible: number) {
+  if (kind === 'jobs' && targets === 1) return pause ? 'Пауза' : 'Продолжить';
+  return pause ? `Пауза (${eligible})` : `Продолжить (${eligible})`;
+}
