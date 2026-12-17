@@ -39,10 +39,10 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
   const key = ids.join(',');
   const queue = selection?.queue;
   const filters = selection?.filters;
-  const revision = selection?.revision;
+  const ready = selection?.revision !== null;
   useEffect(() => {
     setAvailable(undefined);
-    if (!queue || !id || revision === null) return;
+    if (!queue || !id || !ready) return;
     let active = true;
     const batch = key.split(',').map(Number);
     void connectedClient()
@@ -66,7 +66,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
     return () => {
       active = false;
     };
-  }, [queue, id, key, kind, filters, revision]);
+  }, [queue, id, key, kind, filters, ready]);
   const priority =
     move.priority && selection
       ? {
