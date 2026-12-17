@@ -12,11 +12,19 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findExistingSavedIds, listSaved, liveTabs, matchesQuery, type SavedItem, savedTitle } from '@/entities/saved';
+import { EXPORT_BACKUP, requestBackup } from '@/shared/backup';
 import { errorText, formatDateTime } from '@/shared/lib';
 import { CheckAllRow, CheckRow, useCheckList } from '@/shared/ui';
 import { applyBackup, collectBackup, type ImportResult } from '../api/transfer';
 import { BACKUP_SECTIONS, type BackupSection, createBackupFile, parseBackupFile } from '../model/backup-file';
-import { chooseFromFiles, countSections, type ImportedSaved, type ReadFile, savedOfFiles } from '../model/import-plan';
+import {
+  chooseFromFiles,
+  countSections,
+  type ImportedSaved,
+  isFullExport,
+  type ReadFile,
+  savedOfFiles,
+} from '../model/import-plan';
 
 const SECTION_LABELS: Record<BackupSection, string> = {
   saved: 'Сохранённые окна и группы',
@@ -64,6 +72,11 @@ function ExportForm({ onStatus }: FormProps) {
 
   async function exportChosen() {
     try {
+      if (isFullExport({ sections, savedIds }, await listSaved())) {
+        await requestBackup(EXPORT_BACKUP);
+        onStatus(null);
+        return;
+      }
       const backup = await collectBackup({ sections, savedIds });
       const file = createBackupFile(backup);
       download(file.text, file.fileName);

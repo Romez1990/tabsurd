@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SavedItem } from '@/entities/saved';
-import { chooseFromFiles, countSections, type ReadFile, savedOfFiles } from './import-plan';
+import { BACKUP_SECTIONS as ALL_SECTIONS } from './backup-file';
+import { chooseFromFiles, countSections, isFullExport, type ReadFile, savedOfFiles } from './import-plan';
 
 const item = (id: string): SavedItem => ({
   id,
@@ -54,4 +55,14 @@ describe('import plan', () => {
     expect(chosen.history).toBeUndefined();
     expect(chosen.searchHistory).toBeUndefined();
   });
+});
+
+it('requires every section and saved record for a full manual backup', () => {
+  const items = [{ id: 'a' }];
+  const sections = new Set(ALL_SECTIONS);
+  const savedIds = new Set(['a']);
+  expect(isFullExport({ sections, savedIds }, items)).toBe(true);
+  expect(isFullExport({ sections, savedIds: new Set() }, items)).toBe(false);
+  sections.delete('history');
+  expect(isFullExport({ sections, savedIds }, items)).toBe(false);
 });

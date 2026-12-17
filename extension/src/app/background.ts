@@ -45,7 +45,7 @@ import {
 } from '@/shared/api';
 import { type Browser, browser } from '@/shared/browser';
 import { onPlayerSnapshot, startSharedPlayer } from './background-player';
-import { ensureWeeklyBackup, onWeeklyBackupAlarm, WEEKLY_BACKUP_ALARM } from './weekly-backup';
+import { ensureWeeklyBackup, listenForBackupEvents, WEEKLY_BACKUP_ALARM } from './weekly-backup';
 
 /** Background script handlers. Registered synchronously on every wake-up, otherwise Chrome does not call them. */
 export function startBackground(): void {
@@ -87,13 +87,14 @@ export function startBackground(): void {
   browser.tabGroups.onMoved.addListener(changed);
   browser.tabGroups.onRemoved.addListener(changed);
 
+  listenForBackupEvents();
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === HISTORY_ALARM) void onHistoryAlarm().then(autoClose);
     if (alarm.name === TRASH_ALARM) void cleanTrash().catch((e: unknown) => console.error(e));
     if (alarm.name === SERVER_ALARM) void onServerAlarm(alarm.name).catch((e: unknown) => console.error(e));
     if (alarm.name === DIGEST_ALARM) void checkDigests().catch((e: unknown) => console.error(e));
     if (alarm.name === WEEKLY_BACKUP_ALARM)
-      void onWeeklyBackupAlarm().catch((e: unknown) => console.error('Could not create weekly Tabsurd backup', e));
+      void ensureWeeklyBackup().catch((e: unknown) => console.error('Could not create weekly Tabsurd backup', e));
   });
   browser.notifications.onButtonClicked.addListener((id) => {
     if (onServerNotificationButton(id)) return;

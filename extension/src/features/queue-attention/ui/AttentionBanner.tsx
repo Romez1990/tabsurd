@@ -3,6 +3,7 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import { muteAttention, useAttention } from '@/entities/queue';
 import { muteServerCase, SERVER_CASE_TEXT, useServerCases } from '@/shared/api';
+import { useBackupWarning } from '../model/use-backup-warning';
 
 /** Extension page section by the queue of the case. */
 export const QUEUE_SECTIONS: Record<string, string> = { download: 'downloads', recompress: 'recompress' };
@@ -18,7 +19,8 @@ export function AttentionBanner({ onOpen, dense = false }: { onOpen: (section: s
   // The cases come over the WebSocket into session storage; "Mute" changes them there too.
   const cases = useAttention()?.cases ?? [];
   const servers = useServerCases();
-  if (!cases.length && !servers.length) return null;
+  const backup = useBackupWarning();
+  if (!backup && !cases.length && !servers.length) return null;
   const loud = cases.some((c) => !c.muted) || servers.some((c) => !c.muted);
 
   return (
@@ -42,6 +44,14 @@ export function AttentionBanner({ onOpen, dense = false }: { onOpen: (section: s
     >
       <strong>Нужно ваше решение</strong>
       <Stack spacing={0.25}>
+        {backup && (
+          <span>
+            {backup.text}{' '}
+            <Button size="small" disabled={backup.busy} onClick={backup.retry}>
+              Повторить сейчас
+            </Button>
+          </span>
+        )}
         {cases.map((c) => (
           <span key={`${c.queue}:${c.reason}:${c.since}`}>
             {c.text}{' '}

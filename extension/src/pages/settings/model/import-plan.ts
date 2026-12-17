@@ -71,3 +71,11 @@ export function chooseFromFiles(files: readonly ReadFile[], choice: TransferChoi
   if (has('searchHistory')) backup.searchHistory = files.flatMap((f) => f.backup.searchHistory ?? []);
   return backup;
 }
+
+/** Checks all sections and individual saved records (pages/settings.md, 8). */
+export function isFullExport(choice: TransferChoice, items: readonly Pick<SavedItem, 'id'>[]): boolean {
+  return (
+    BACKUP_SECTIONS.every((section) => choice.sections.has(section)) &&
+    items.every((item) => choice.savedIds.has(item.id))
+  );
+}
