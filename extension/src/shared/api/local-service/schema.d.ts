@@ -3178,6 +3178,15 @@ export interface components {
         };
         /** KnownResponse */
         KnownResponse: {
+            /** Job Queue */
+            job_queue?: ("downloads" | "recompress") | null;
+            /** Job Id */
+            job_id?: number | null;
+            /**
+             * Reupload
+             * @default false
+             */
+            reupload: boolean;
             /**
              * Downloaded
              * @description Where the file is now; none — not downloaded

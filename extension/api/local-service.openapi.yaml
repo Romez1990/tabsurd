@@ -6499,6 +6499,23 @@ components:
       title: KnownRequest
     KnownResponse:
       properties:
+        job_queue:
+          anyOf:
+          - type: string
+            enum:
+            - downloads
+            - recompress
+          - type: 'null'
+          title: Job Queue
+        job_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Job Id
+        reupload:
+          type: boolean
+          title: Reupload
+          default: false
         downloaded:
           anyOf:
           - type: string
