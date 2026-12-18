@@ -29,6 +29,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
   const tabId = Number(params.get('tabId'));
   const kind = params.get('kind') === 'channel' ? 'channel' : 'video';
   const actions = document.createElement('section');
+  actions.className = 'actions';
   const attention = document.createElement('section');
   const hint = document.createElement('p');
   hint.className = 'status error';
@@ -38,7 +39,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
   const close = button('×', () => post({ tabsurd: 'download-banner-close' }));
   close.className = 'close';
   close.setAttribute('aria-label', 'Закрыть');
-  root.append(close, attention, hint, actions, matches, watch);
+  root.append(close, attention, hint, matches, watch, actions);
 
   let state: BannerState | undefined;
   let check: Check | undefined;
@@ -141,7 +142,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     if (kind === 'channel') {
       if (state?.kind !== 'channel') return [];
       const group = renderChannelButtons(state.subscriptionId !== null, state.channelHasAll === true, openForm);
-      return [group, ...(state.channelFolders ?? []).map((folder) => folderButton(url, folder))];
+      return [...(state.channelFolders ?? []).map((folder) => folderButton(url, folder)), group];
     }
     const error = checkError || state?.error;
     if (error) {
@@ -166,6 +167,12 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     }
     const label = videoStatusLabel(status);
     const items: HTMLElement[] = [];
+    if (status.downloaded) {
+      items.push(folderIconButton(() => action({ kind: 'show-file', url })));
+    } else {
+      const channelUrl = check.video.channel_url;
+      if (channelUrl) items.push(...check.channel_folders.map((folder) => folderButton(channelUrl, folder)));
+    }
     if (label) {
       const text = document.createElement('span');
       text.textContent = status.paused ? `${label} · На паузе` : label;
@@ -178,12 +185,6 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       const download = button('Скачать', () => openForm('download'));
       download.className = 'primary video-download';
       items.push(download);
-    }
-    if (status.downloaded) {
-      items.push(folderIconButton(() => action({ kind: 'show-file', url })));
-    } else {
-      const channelUrl = check.video.channel_url;
-      if (channelUrl) items.push(...check.channel_folders.map((folder) => folderButton(channelUrl, folder)));
     }
     return items;
   }

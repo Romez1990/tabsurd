@@ -3,7 +3,7 @@
 #root {
   box-sizing: border-box;
   min-height: 26px;
-  padding: 10px 44px 10px 12px;
+  padding: 10px 12px;
   position: relative;
 }
 
@@ -15,8 +15,25 @@ section,
   gap: 6px;
 }
 
+#root > :is(section, p):not(.actions) {
+  margin-right: 32px;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+/* Leave room for the close button when there is no information above the actions. */
+#root:not(:has(> :is(section, p):not(.actions):not(:empty))) > .actions {
+  padding-top: 20px;
+}
+
 section:not(:empty) ~ section:not(:empty) {
   margin-top: 6px;
+}
+
+.actions > .error {
+  flex-basis: 100%;
 }
 
 section:empty,
