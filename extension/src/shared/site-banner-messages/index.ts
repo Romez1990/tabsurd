@@ -11,7 +11,10 @@ export const DOWNLOAD_INFO_GLOBAL = '__tabsurdDownloadInfo';
 /** Tells the injected loader of a tab to remove the banner iframe. */
 export const HIDE_BANNER_MESSAGE = 'tabsurd:hide-download-banner';
 
+export const PAGE_CHANGED_MESSAGE = 'tabsurd:page-changed';
+
 export interface DownloadBannerInfo {
+  url: string;
   kind: 'video' | 'channel';
   tabId: number;
 }

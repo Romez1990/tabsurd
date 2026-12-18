@@ -5,29 +5,20 @@ import {
   type DownloadBannerInfo,
   type DownloadFrameMessage,
 } from '@/shared/site-banner-messages';
-import { whenSiteSettingOff } from '@/shared/site-settings';
+import { attachSiteBanner, closeSiteBanner } from './site-banner';
 
 const FRAME_ID = 'tabsurd-download-banner';
 /** Address where the banner was closed: injecting again does not bring it back. */
 const CLOSED_GLOBAL = '__tabsurdDownloadBannerClosedUrl';
 const scope = globalThis as Record<string, unknown>;
 
-/** The message of the background script that removes the banner while Tidy Reel does not answer. */
-export function hideDownloadBanner(): void {
-  document.getElementById(FRAME_ID)?.remove();
-}
-
 /** Inserts the "Download" banner iframe into the bottom right corner; again on a new address without reload. */
 export function mountDownloadBanner(): void {
   if (scope[CLOSED_GLOBAL] === location.href) return;
-  const old = document.getElementById(FRAME_ID);
-  if (old?.dataset.url === location.href) return;
-  old?.remove();
   const info = scope[DOWNLOAD_INFO_GLOBAL] as DownloadBannerInfo | undefined;
-  if (!info) return;
+  if (info?.url !== location.href) return;
   const frame = document.createElement('iframe');
   frame.id = FRAME_ID;
-  frame.dataset.url = location.href;
   const query = new URLSearchParams({ url: location.href, kind: info.kind, tabId: String(info.tabId) });
   frame.src = `${browser.runtime.getURL(DOWNLOAD_BANNER_PAGE as '/')}?${query.toString()}`;
   frame.style.cssText =
@@ -40,15 +31,8 @@ export function mountDownloadBanner(): void {
     if (m.tabsurd === 'download-banner-height') frame.style.height = `${m.height}px`;
     if (m.tabsurd === 'download-banner-close') {
       scope[CLOSED_GLOBAL] = location.href;
-      frame.remove();
-      window.removeEventListener('message', onMessage);
+      closeSiteBanner('download');
     }
   };
-  window.addEventListener('message', onMessage);
-  document.documentElement.append(frame);
-  // Switched off in the settings: the banner and «Нужно ваше решение» leave at once (site_page.md, section 0).
-  whenSiteSettingOff('sitesDownloadBanner', () => {
-    frame.remove();
-    window.removeEventListener('message', onMessage);
-  });
+  attachSiteBanner('download', frame, onMessage);
 }

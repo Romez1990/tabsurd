@@ -14,25 +14,14 @@ export type { BannerFrameMessage } from '@/shared/site-banner-messages';
  */
 
 const BANNER_SCRIPT = '/content-scripts/saved-banner-loader.js';
-/** The page loaded: if its address is saved, the banner is injected into it. */
-const recent = new Set<string>();
 
 /** Opens "Saved" with the record expanded and tab `tabUrl` highlighted, from the banner and from the popup. */
 export async function openSavedItem(id: string, tabUrl: string): Promise<void> {
   await browser.tabs.create({ url: savedItemPageUrl(id, tabUrl) });
 }
 
-export async function showBannerIfSaved(
-  tabId: number,
-  url: string | undefined,
-  phase: 'start' | 'complete',
-): Promise<void> {
-  if (!url || !/^https?:/i.test(url)) return;
-  // Load start and address change often come as two events back to back: the banner is injected once.
-  const key = `${tabId} ${phase} ${url}`;
-  if (recent.has(key)) return;
-  recent.add(key);
-  setTimeout(() => recent.delete(key), 2000);
+/** Shows saved matches after download eligibility has been ruled out (site_page.md, section 1). */
+export async function showBannerIfSaved(tabId: number, url: string): Promise<void> {
   if (!(await getSettings()).sitesSavedBanner || !(await hasSiteAccess())) return;
   const matches = await findSavedByUrl(url);
   if (matches.length === 0) return;
@@ -40,10 +29,10 @@ export async function showBannerIfSaved(
     await browser.scripting.executeScript({
       target: { tabId },
       injectImmediately: true,
-      func: (name: string, value: SavedMatch[]) => {
-        (globalThis as Record<string, unknown>)[name] = value;
+      func: (name: string, value: SavedMatch[], url: string) => {
+        (globalThis as Record<string, unknown>)[name] = { matches: value, url };
       },
-      args: [MATCHES_GLOBAL, matches],
+      args: [MATCHES_GLOBAL, matches, url],
     });
     await browser.scripting.executeScript({
       target: { tabId },

@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import type { SavedMatch } from '@/entities/saved';
 import { BANNER_PAGE, type BannerFrameMessage, MATCHES_GLOBAL } from '@/shared/site-banner-messages';
-import { whenSiteSettingOff } from '@/shared/site-settings';
+import { attachSiteBanner, closeSiteBanner } from './site-banner';
 
 const FRAME_ID = 'tabsurd-saved-banner';
 /**
@@ -17,14 +17,11 @@ const scope = globalThis as Record<string, unknown>;
  */
 export function mountSavedBanner(): void {
   if (scope[CLOSED_GLOBAL] === location.href) return;
-  const old = document.getElementById(FRAME_ID);
-  if (old?.dataset.url === location.href) return;
-  old?.remove();
-  const matches = scope[MATCHES_GLOBAL] as SavedMatch[] | undefined;
-  if (!matches?.length) return;
+  const info = scope[MATCHES_GLOBAL] as { matches: SavedMatch[]; url: string } | undefined;
+  if (info?.url !== location.href || !info.matches.length) return;
+  const { matches } = info;
   const frame = document.createElement('iframe');
   frame.id = FRAME_ID;
-  frame.dataset.url = location.href;
   frame.src = `${browser.runtime.getURL(BANNER_PAGE as '/')}?matches=${encodeURIComponent(JSON.stringify(matches))}&url=${encodeURIComponent(location.href)}`;
   frame.style.cssText =
     'position:fixed;top:16px;right:16px;width:400px;height:0;border:0;z-index:2147483647;color-scheme:normal;' +
@@ -36,15 +33,8 @@ export function mountSavedBanner(): void {
     if (m.tabsurd === 'banner-height') frame.style.height = `${m.height}px`;
     if (m.tabsurd === 'banner-close') {
       scope[CLOSED_GLOBAL] = location.href;
-      frame.remove();
-      window.removeEventListener('message', onMessage);
+      closeSiteBanner('saved');
     }
   };
-  window.addEventListener('message', onMessage);
-  document.documentElement.append(frame);
-  // Switched off in the settings: the banner leaves at once, without reloading (site_page.md, section 0).
-  whenSiteSettingOff('sitesSavedBanner', () => {
-    frame.remove();
-    window.removeEventListener('message', onMessage);
-  });
+  attachSiteBanner('saved', frame, onMessage);
 }

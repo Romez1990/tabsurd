@@ -44,6 +44,8 @@ import {
   startServerStatus,
 } from '@/shared/api';
 import { type Browser, browser } from '@/shared/browser';
+import { PAGE_CHANGED_MESSAGE } from '@/shared/site-banner-messages';
+import { LOCAL_SETTINGS_KEY } from '@/shared/site-settings';
 import { onPlayerSnapshot, startSharedPlayer } from './background-player';
 import { ensureWeeklyBackup, listenForBackupEvents, WEEKLY_BACKUP_ALARM } from './weekly-backup';
 
@@ -62,12 +64,12 @@ export function startBackground(): void {
   browser.tabs.onActivated.addListener(changed);
   browser.tabs.onReplaced.addListener(changed);
   browser.tabs.onUpdated.addListener((id, info, tab) => {
-    // Right when loading starts; once more when it completes, in case the tab still held the old document at the start.
-    if (info.status === 'loading' || info.url) void showBannerIfSaved(id, tab.url, 'start');
-    if (info.status === 'complete') void showBannerIfSaved(id, tab.url, 'complete');
-    if (info.status === 'complete' || info.url) void showDownloadBanner(id, tab.url).catch(console.error);
+    if (info.url) void browser.tabs.sendMessage(id, { type: PAGE_CHANGED_MESSAGE }).catch(() => undefined);
+    if (info.status === 'complete' || info.url || info.status === 'loading') {
+      void showSiteBanner(id, tab.url, info.status === 'complete' ? 'complete' : 'start').catch(console.error);
+    }
   });
-  browser.tabs.onActivated.addListener(({ tabId }) => void showDownloadBanner(tabId).catch(console.error));
+  browser.tabs.onActivated.addListener(({ tabId }) => void showSiteBanner(tabId).catch(console.error));
   browser.windows.onFocusChanged.addListener((windowId) => {
     if (windowId !== browser.windows.WINDOW_ID_NONE) void showWindowBanner(windowId).catch(console.error);
   });
@@ -123,8 +125,15 @@ export function startBackground(): void {
   );
   // Watch tracking follows its setting, the connection and the site access (docs/extension/technologies.md, 2.7).
   const syncWatch = () => void syncWatchRegistration().catch((e: unknown) => console.error(e));
-  browser.storage.onChanged.addListener((_changes, area) => {
-    if (area === 'local') syncWatch();
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    syncWatch();
+    const settings = changes[LOCAL_SETTINGS_KEY];
+    const previous = settings?.oldValue as { sitesDownloadBanner?: boolean } | undefined;
+    const next = settings?.newValue as { sitesDownloadBanner?: boolean } | undefined;
+    if (previous?.sitesDownloadBanner !== false && next?.sitesDownloadBanner === false) {
+      void showSavedBanners().catch(console.error);
+    }
   });
   browser.permissions.onAdded.addListener(syncWatch);
   browser.permissions.onRemoved.addListener(syncWatch);
@@ -149,7 +158,7 @@ export function startBackground(): void {
   // The servers' status tracker starts before the connection: the banner on sites follows its transitions
   // (docs/extension/technologies.md, section 2.6.1).
   startServerStatus((server, status) => {
-    if (server === 'local') void onLocalServerStatus(status).catch((e: unknown) => console.error(e));
+    if (server === 'local') void onLocalServerStatus(status, showSiteBanner).catch((e: unknown) => console.error(e));
     // The observations that waited for Tidy Reel go now.
     if (server === 'local' && status === 'online') scheduleSend();
   });
@@ -161,9 +170,20 @@ export function startBackground(): void {
   void startTracking();
 }
 
+async function showSiteBanner(tabId: number, url?: string, phase: 'start' | 'complete' = 'start'): Promise<void> {
+  const savedUrl = await showDownloadBanner(tabId, url, phase);
+  if (savedUrl) await showBannerIfSaved(tabId, savedUrl);
+}
+
+async function showSavedBanners(): Promise<void> {
+  for (const tab of await browser.tabs.query({ active: true })) {
+    if (tab.id !== undefined) await showSiteBanner(tab.id, tab.url);
+  }
+}
+
 async function showWindowBanner(windowId: number): Promise<void> {
   const [tab] = await browser.tabs.query({ active: true, windowId });
-  if (tab?.id !== undefined) await showDownloadBanner(tab.id, tab.url);
+  if (tab?.id !== undefined) await showSiteBanner(tab.id, tab.url);
 }
 
 /** After installation the "First run" page opens (docs/extension/pages/onboarding.md). */

@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OPEN_FORM_MESSAGE } from '@/shared/site-banner-messages';
 import { onDownloadFormMessage, showDownloadBanner, takePendingForm } from './banner';
 
-const { getTab, getWindow, checkPage, supported } = vi.hoisted(() => ({
+const { getTab, getWindow, checkPage, supported, settings, server } = vi.hoisted(() => ({
   getTab: vi.fn(),
   getWindow: vi.fn(),
   checkPage: vi.fn(),
   supported: vi.fn(),
+  settings: vi.fn(),
+  server: vi.fn(),
 }));
 vi.mock('@/entities/download', () => ({
   checkBannerPage: checkPage,
@@ -15,7 +17,7 @@ vi.mock('@/entities/download', () => ({
 }));
 vi.mock('@/shared/api', () => ({
   connectedClient: async () => ({}),
-  getServerStatus: async () => 'online',
+  getServerStatus: server,
 }));
 vi.mock('@/shared/browser', () => ({
   browser: {
@@ -36,7 +38,7 @@ vi.mock('@/shared/browser', () => ({
   hasSiteAccess: async () => true,
 }));
 vi.mock('@/shared/config', () => ({
-  getSettings: async () => ({ sitesDownloadBanner: true, downloadBannerSites: [] }),
+  getSettings: settings,
 }));
 
 const stored: Record<string, unknown> = {};
@@ -45,6 +47,8 @@ const url = 'https://example.com/video';
 describe('automatic banner checks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    server.mockResolvedValue('online');
+    settings.mockResolvedValue({ sitesDownloadBanner: true, downloadBannerSites: [] });
     checkPage.mockResolvedValue(undefined);
     supported.mockResolvedValue('video');
     vi.useFakeTimers();
@@ -64,6 +68,35 @@ describe('automatic banner checks', () => {
     await showDownloadBanner(1, url);
     expect(supported).not.toHaveBeenCalled();
     expect(checkPage).not.toHaveBeenCalled();
+  });
+
+  it.each(['video', 'channel', null])('checks saved matches only without download support (%s)', async (kind) => {
+    getTab.mockResolvedValue({ active: true, url, windowId: 1 });
+    getWindow.mockResolvedValue({ state: 'normal' });
+    supported.mockResolvedValue(kind);
+    expect(await showDownloadBanner(1, url)).toBe(kind ? undefined : url);
+    expect(checkPage).toHaveBeenCalledTimes(kind ? 1 : 0);
+  });
+
+  it.each([
+    [false, 'online'],
+    [true, 'offline'],
+  ])('allows saved matches when download is unavailable (%s, %s)', async (enabled, status) => {
+    getTab.mockResolvedValue({ active: true, url, windowId: 1 });
+    getWindow.mockResolvedValue({ state: 'normal' });
+    settings.mockResolvedValue({ sitesDownloadBanner: enabled, downloadBannerSites: [] });
+    server.mockResolvedValue(status);
+    expect(await showDownloadBanner(1, url)).toBe(url);
+    expect(supported).not.toHaveBeenCalled();
+  });
+
+  it('checks a previous address again after a quick round trip', async () => {
+    getWindow.mockResolvedValue({ state: 'normal' });
+    supported.mockResolvedValue(null);
+    for (const address of [url, 'https://example.com/other', url]) {
+      getTab.mockResolvedValue({ active: true, url: address, windowId: 1 });
+      expect(await showDownloadBanner(1, address)).toBe(address);
+    }
   });
 
   it('starts on activation and shares the tab check', async () => {

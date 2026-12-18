@@ -23,7 +23,7 @@ import { downloadSiteMatches } from './site-rules';
  * (docs/extension/technologies.md, section 2.6.1).
  */
 const BANNER_SCRIPT = '/content-scripts/download-banner-loader.js';
-const recent = new Set<string>();
+const recent = new Map<number, { key: string }>();
 
 const PENDING_FORM_KEY = 'tabsurd.downloadForm';
 /** A mark older than this is a leftover of an earlier attempt, not a request to show the form. */
@@ -89,31 +89,40 @@ export function onDownloadFormMessage(
   return true;
 }
 
-export async function showDownloadBanner(tabId: number, expectedUrl?: string): Promise<void> {
+/** Returns the URL to check for saved matches only when download rules do not apply (site_page.md, section 1). */
+export async function showDownloadBanner(
+  tabId: number,
+  expectedUrl?: string,
+  phase: 'start' | 'complete' = 'start',
+): Promise<string | undefined> {
   const url = await visiblePageUrl(tabId);
   if (!url || (expectedUrl && expectedUrl !== url)) return;
-  // No banner at all while the service is down (docs/extension/technologies.md, section 2.6.1).
-  if ((await getServerStatus('local')) !== 'online') return;
   const settings = await getSettings();
-  if (!settings.sitesDownloadBanner) return;
-  // An address change and load completion often come back to back: the banner is injected once.
-  const key = `${tabId} ${url}`;
-  if (recent.has(key)) return;
-  recent.add(key);
-  setTimeout(() => recent.delete(key), 2000);
-  if (!(await hasSiteAccess()) || !(await connectedClient())) return;
+  const enabled = settings.sitesDownloadBanner && (await getServerStatus('local')) === 'online';
+  // Deduplicate only consecutive events. Going back to the previous URL needs a new frame.
+  const key = `${phase} ${enabled} ${url}`;
+  if (recent.get(tabId)?.key === key) return;
+  const request = { key };
+  recent.set(tabId, request);
+  setTimeout(() => {
+    if (recent.get(tabId) === request) recent.delete(tabId);
+  }, 2000);
+  if (!enabled) return url;
+  if (!(await hasSiteAccess())) return;
+  if (!(await connectedClient())) return url;
   const custom = downloadSiteMatches(url, settings.downloadBannerSites);
   const supportedKind = custom
     ? (pageKind(url) ?? 'video')
     : await isSupportedDownloadPage(url).catch(nullIfUnreachable);
-  if (!supportedKind) return;
   if ((await visiblePageUrl(tabId)) !== url) {
-    recent.delete(key);
+    if (recent.get(tabId) === request) recent.delete(tabId);
     return;
   }
+  if (!supportedKind) return url;
+  if ((await getServerStatus('local')) !== 'online' || !(await getSettings()).sitesDownloadBanner) return url;
   const kind = supportedKind;
   void checkBannerPage(tabId, url, kind).catch(console.error);
-  const info: DownloadBannerInfo = { kind, tabId };
+  const info: DownloadBannerInfo = { kind, tabId, url };
   try {
     await browser.scripting.executeScript({
       target: { tabId },
@@ -129,6 +138,7 @@ export async function showDownloadBanner(tabId: number, expectedUrl?: string): P
   } catch {
     // The page closed or scripts cannot be injected into it.
   }
+  return undefined;
 }
 
 async function visiblePageUrl(tabId: number): Promise<string | undefined> {
@@ -138,7 +148,7 @@ async function visiblePageUrl(tabId: number): Promise<string | undefined> {
   return window && window.state !== 'minimized' ? tab.url : undefined;
 }
 
-/** The banner still shows when the service is down, just without the state of the page. */
+/** A lost connection leaves the saved banner available. */
 function nullIfUnreachable(error: unknown): null {
   if (error instanceof ServerUnreachableError) return null;
   throw error;
@@ -149,16 +159,19 @@ function nullIfUnreachable(error: unknown): null {
  * banners leave every tab at once; online again — the banner returns, but only on the visible tabs,
  * a hidden one checks its page when it is opened.
  */
-export async function onLocalServerStatus(status: ServerStatus): Promise<void> {
+export async function onLocalServerStatus(
+  status: ServerStatus,
+  showSiteBanner: (tabId: number, url?: string) => Promise<void>,
+): Promise<void> {
+  recent.clear();
   const tabs = await browser.tabs.query({});
   if (status !== 'online') {
     for (const tab of tabs)
       if (tab.id !== undefined && /^https?:/i.test(tab.url ?? ''))
         await browser.tabs.sendMessage(tab.id, { type: HIDE_BANNER_MESSAGE }).catch(() => undefined);
-    return;
   }
   for (const tab of tabs) {
     if (tab.id === undefined || !tab.active || !/^https?:/i.test(tab.url ?? '')) continue;
-    await showDownloadBanner(tab.id, tab.url);
+    await showSiteBanner(tab.id, tab.url);
   }
 }
