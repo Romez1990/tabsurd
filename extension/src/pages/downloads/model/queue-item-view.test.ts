@@ -31,6 +31,14 @@ function video(overrides: Partial<DownloadJob> = {}): DownloadJob {
 const open = () => undefined;
 
 describe('toQueueItemView', () => {
+  it('shows a restored reupload as finished without offering a retry', () => {
+    const item = toQueueItemView(video({ state: 'reupload', cancel_action: null }), open);
+    expect(item.caption).toBe('Перезалив');
+    expect(item.isLive).toBe(false);
+    expect(item.canRetry).toBe(false);
+    expect(item.open).toBeUndefined();
+  });
+
   it('lets a waiting or running video be paused and cancelled, but not a ready one', () => {
     for (const state of ['queued', 'paused', 'downloading', 'compressing']) {
       expect(toQueueItemView(video({ state }), open).isLive).toBe(true);

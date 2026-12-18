@@ -287,7 +287,9 @@ function GroupItem({ group, target, moving, handle, view, cardSize, selected, on
   const itemMove = ({ id, state }: DownloadJob): QueueMove => ({
     id,
     group: group.id,
-    ...(['cancelled', 'no_music'].includes(state) ? { trash: () => run(() => trashQueueJob('downloads', id)) } : {}),
+    ...(['cancelled', 'no_music', 'reupload'].includes(state)
+      ? { trash: () => run(() => trashQueueJob('downloads', id)) }
+      : {}),
     disabled: !canMove,
     toStart: () => run(() => sendMoves(moveItem, [[id, null]])),
     toEnd: () => run(() => sendMoves(moveItem, [[id, 'end']])),

@@ -15,6 +15,7 @@ import {
   TRASH_DAYS,
 } from '@/entities/saved';
 import {
+  playQueueItem,
   restoreTrashedGroup,
   restoreTrashedJob,
   restoreTrashedMoment,
@@ -123,6 +124,18 @@ export function TrashPage() {
                     <Typography variant="body2" noWrap sx={{ flex: 1 }} title={job.title}>
                       {job.title}
                     </Typography>
+                    {job.reupload_of != null && (
+                      <Button
+                        size="small"
+                        onClick={() =>
+                          void playQueueItem('downloads', job.reupload_of!, 'compressed').catch((e) =>
+                            setError(errorText(e)),
+                          )
+                        }
+                      >
+                        Открыть видео № {job.reupload_of}
+                      </Button>
+                    )}
                     <Button size="small" onClick={() => void restoreJob(entry.queue, job.id)}>
                       Восстановить
                     </Button>

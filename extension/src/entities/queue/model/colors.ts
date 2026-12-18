@@ -19,6 +19,7 @@ const COLORS: Record<string, QueueColor> = {
   // A redownload waits for the user to decide on the archive file.
   decision_waiting: 'keeping',
   done: 'done',
+  reupload: 'done',
   error: 'error',
   cancelled: 'cancelled',
   // Skipped, not downloaded.
