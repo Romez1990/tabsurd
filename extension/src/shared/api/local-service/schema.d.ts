@@ -2215,6 +2215,7 @@ export interface components {
             /**
              * @default {
              *       "from_end": false,
+             *       "retry_missing": false,
              *       "music_only": false,
              *       "keep_no_music": false
              *     }
@@ -2229,9 +2230,19 @@ export interface components {
             videos: number | null;
             /** Downloaded */
             downloaded: number | null;
+            /** Present */
+            present: number | null;
+            /** Missing */
+            missing: number | null;
+            /** New Videos */
+            new_videos: number | null;
+            /** No Music */
+            no_music: number | null;
+            /** To Trash */
+            to_trash: number | null;
             /**
              * Matching
-             * @description How many will be downloaded with the filters: they pass and are not downloaded yet (downloader.md, section 6.0)
+             * @description How many will be downloaded with the filters: they pass including requested missing files (downloader.md, section 6.0)
              */
             matching: number | null;
             /**
@@ -2299,6 +2310,7 @@ export interface components {
             /**
              * @default {
              *       "from_end": false,
+             *       "retry_missing": false,
              *       "music_only": false,
              *       "keep_no_music": false
              *     }
@@ -2924,6 +2936,12 @@ export interface components {
              * @description Seconds
              */
             max_duration?: number | null;
+            /**
+             * Retry Missing
+             * @description Retry missing files on a one-off channel download
+             * @default false
+             */
+            retry_missing: boolean;
             /**
              * Music Only
              * @description Only videos with music (section 8)
@@ -4612,6 +4630,7 @@ export interface components {
             /**
              * @default {
              *       "from_end": false,
+             *       "retry_missing": false,
              *       "music_only": false,
              *       "keep_no_music": false
              *     }

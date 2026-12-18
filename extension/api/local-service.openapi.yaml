@@ -4955,6 +4955,7 @@ components:
           $ref: '#/components/schemas/Filters'
           default:
             from_end: false
+            retry_missing: false
             music_only: false
             keep_no_music: false
       type: object
@@ -4976,13 +4977,38 @@ components:
           - type: integer
           - type: 'null'
           title: Downloaded
+        present:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Present
+        missing:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Missing
+        new_videos:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: New Videos
+        no_music:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: No Music
+        to_trash:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: To Trash
         matching:
           anyOf:
           - type: integer
           - type: 'null'
           title: Matching
-          description: 'How many will be downloaded with the filters: they pass and are not downloaded
-            yet (downloader.md, section 6.0)'
+          description: 'How many will be downloaded with the filters: they pass including requested missing
+            files (downloader.md, section 6.0)'
         channel_url:
           type: string
           title: Channel Url
@@ -5008,6 +5034,11 @@ components:
       - title
       - videos
       - downloaded
+      - present
+      - missing
+      - new_videos
+      - no_music
+      - to_trash
       - matching
       - channel_url
       - models
@@ -5115,6 +5146,7 @@ components:
           $ref: '#/components/schemas/Filters'
           default:
             from_end: false
+            retry_missing: false
             music_only: false
             keep_no_music: false
         preset_id:
@@ -6131,6 +6163,11 @@ components:
           - type: 'null'
           title: Max Duration
           description: Seconds
+        retry_missing:
+          type: boolean
+          title: Retry Missing
+          description: Retry missing files on a one-off channel download
+          default: false
         music_only:
           type: boolean
           title: Music Only
@@ -8661,6 +8698,7 @@ components:
           $ref: '#/components/schemas/Filters'
           default:
             from_end: false
+            retry_missing: false
             music_only: false
             keep_no_music: false
         preset_id:
