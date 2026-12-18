@@ -36,6 +36,7 @@ import { ChannelActions, type ChannelMode } from './ChannelActions';
 import { ChannelTarget } from './ChannelTarget';
 import { FiltersForm } from './FiltersForm';
 import { FolderChoice, type FolderPick } from './FolderChoice';
+import { FormError } from './FormError';
 import { SubscriptionEdit } from './SubscriptionEdit';
 
 /**
@@ -212,6 +213,7 @@ function NewDownload({
 
   async function submit() {
     if (!folder) return;
+    setError('');
     setBusy(true);
     try {
       const options = {
@@ -270,7 +272,7 @@ function NewDownload({
 
   return (
     <Stack sx={{ height: '100%', minHeight: 0 }}>
-      <Stack spacing={2} sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
+      <Stack spacing={2} useFlexGap sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <Typography variant="subtitle1" sx={{ flex: 1 }} noWrap title={url}>
             {url}
@@ -293,21 +295,6 @@ function NewDownload({
           </Button>
         </Stack>
         {busy && <LinearProgress />}
-        {error && (
-          <Alert
-            severity="error"
-            action={
-              !busy &&
-              !check && (
-                <Button size="small" color="inherit" onClick={() => void load()}>
-                  Повторить
-                </Button>
-              )
-            }
-          >
-            {error}
-          </Alert>
-        )}
         {video && (
           <Paper variant="outlined" sx={{ p: 1.5 }}>
             <Typography>{video.video.title}</Typography>
@@ -430,6 +417,7 @@ function NewDownload({
             onKeepOriginal={setKeepOriginal}
           />
         )}
+        <FormError message={error} onRetry={!busy && !check ? () => void load() : undefined} />
       </Stack>
       {check && (
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>

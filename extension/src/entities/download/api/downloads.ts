@@ -99,7 +99,8 @@ export async function knownSubscription(url: string): Promise<number | null> {
 
 /** Service response or an error with a readable text. */
 function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
-  if (result.data === undefined) throw new Error(serviceErrorText(result.response.status, result.error));
+  if (result.data === undefined)
+    throw new Error(serviceErrorText(result.response.status, result.error, { showStatus: true }));
   return result.data;
 }
 
@@ -234,7 +235,8 @@ export function pauseQueue(paused: boolean): Promise<void> {
 }
 
 function done(result: { error?: unknown; response: Response }): void {
-  if (!result.response.ok) throw new Error(serviceErrorText(result.response.status, result.error));
+  if (!result.response.ok)
+    throw new Error(serviceErrorText(result.response.status, result.error, { showStatus: true }));
 }
 
 export async function readMessage(id: number): Promise<void> {

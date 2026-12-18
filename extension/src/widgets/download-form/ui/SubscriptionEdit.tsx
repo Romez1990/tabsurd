@@ -27,6 +27,7 @@ import { errorText } from '@/shared/lib';
 import type { FormResult } from '../model/result';
 import { ChannelTarget } from './ChannelTarget';
 import { FiltersForm } from './FiltersForm';
+import { FormError } from './FormError';
 
 /**
  * The form in the "edit a subscription" mode (docs/extension/pages/downloads.md, section 0.1): no site is asked, the
@@ -68,20 +69,12 @@ export function SubscriptionEdit({
   }, [load]);
   if (failure)
     return (
-      <Alert
-        severity="error"
-        action={
-          <Button
-            onClick={() => {
-              void load().then(setData, (error: unknown) => setFailure(errorText(error)));
-            }}
-          >
-            Повторить
-          </Button>
-        }
-      >
-        {failure}
-      </Alert>
+      <FormError
+        message={failure}
+        onRetry={() => {
+          void load().then(setData, (error: unknown) => setFailure(errorText(error)));
+        }}
+      />
     );
   if (!data) return <LinearProgress />;
   const { id, presets } = data;
@@ -177,8 +170,7 @@ function EditFields({
 
   return (
     <Stack sx={{ height: '100%', minHeight: 0 }}>
-      <Stack spacing={2} sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
-        {error && <Alert severity="error">{error}</Alert>}
+      <Stack spacing={2} useFlexGap sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Typography>{subscription.title}</Typography>
           <Typography variant="body2" color="text.secondary" noWrap title={subscription.channel_url}>
@@ -210,6 +202,7 @@ function EditFields({
         <Typography variant="body2" color="text.secondary">
           Эти настройки применяются к новым видео канала, когда проверка найдёт их.
         </Typography>
+        <FormError message={error} />
       </Stack>
       <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
         <GroupSettingsFooter

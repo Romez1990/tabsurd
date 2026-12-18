@@ -19,3 +19,8 @@ describe('serviceErrorText', () => {
     expect(serviceErrorText(500, undefined)).toBe('Ошибка 500');
   });
 });
+
+it('shows the HTTP status alongside download failures', () => {
+  expect(serviceErrorText(502, { detail: 'Сбой' }, { showStatus: true })).toBe('HTTP 502: Сбой');
+  expect(serviceErrorText(502, undefined, { showStatus: true })).toBe('HTTP 502');
+});
