@@ -19,12 +19,13 @@ describe('search state in the address', () => {
   it('keeps the empty query "show everything" apart from no search', () => {
     expect(writeState({ ...EMPTY_STATE, query: '', sort: 'date' })).toBe('?q=&sort=date');
     expect(readState('?q=&sort=date')).toEqual({ ...EMPTY_STATE, query: '', sort: 'date' });
-    expect(readState('?sort=date').query).toBeNull();
+    expect(readState('?page_size=100').query).toBe('');
+    expect(readState('?sort=date').query).toBe('');
   });
 
   it('reads a missing or broken address as the defaults', () => {
     expect(readState('')).toEqual(EMPTY_STATE);
-    expect(readState('?page=-2&sort=x&dir=up&in=')).toEqual({ ...EMPTY_STATE, sources: [] });
+    expect(readState('?page=-2&sort=x&dir=up&in=')).toEqual({ ...EMPTY_STATE, query: '', sources: [] });
   });
 });
 

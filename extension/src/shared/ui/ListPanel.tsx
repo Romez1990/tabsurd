@@ -13,13 +13,14 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { CARD_SIZE_MAX, CARD_SIZE_MIN, CARD_SIZE_STEP, type ListView, PAGE_SIZE } from '@/shared/config';
+import { CARD_SIZE_MAX, CARD_SIZE_MIN, CARD_SIZE_STEP, type ListView } from '@/shared/config';
 import type { ListPrefs } from './use-list-prefs';
 
 /** The attribute that lets the panel find the first item on screen and keep it there when the view changes. */
 export const LIST_ITEM_ATTRIBUTE = 'data-list-item';
 
 export interface ListPanelProps {
+  pageSize: number;
   /** Items in the list in all. */
   total: number;
   /** Items on screen now, for «Показано N из M». */
@@ -35,10 +36,10 @@ export interface ListPanelProps {
  * The panel at the bottom of every list (docs/extension/specification.md, section 2): the pages or «Показано N из M»
  * on the left, the view and the size of cards on the right. It sticks to the bottom of the window and is always there.
  */
-export function ListPanel({ total, shown, page, onPage, prefs, views = false }: ListPanelProps) {
+export function ListPanel({ pageSize, total, shown, page, onPage, prefs, views = false }: ListPanelProps) {
   const keep = useScrollAnchor();
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const paged = total > PAGE_SIZE;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const paged = total > pageSize;
   if (!paged && !views) return null;
   const current = Math.min(page, pages);
   const goTo = (next: number) => {

@@ -1,9 +1,10 @@
 import Box from '@mui/material/Box';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type ListView, PAGE_SIZE } from '@/shared/config';
+import type { ListView } from '@/shared/config';
 import { ListPanel } from './ListPanel';
 import { useListPrefs } from './use-list-prefs';
 import { useLoadMore } from './use-load-more';
+import { usePageSize } from './use-page-size';
 
 /**
  * Pages and scrolling for a list that is all in memory, one component for all pages
@@ -11,6 +12,7 @@ import { useLoadMore } from './use-load-more';
  */
 
 export interface PagingOptions<T> {
+  enabled?: boolean;
   position?: { attribute: string; key: (item: T) => string; filters: string };
   /** A change of this value returns to the first page: for example a new search query. */
   resetKey?: unknown;
@@ -37,26 +39,27 @@ export interface Paging<T> {
 /** Visible part of the list and the footer: an invisible scroll marker and a panel stuck to the window bottom. */
 export function usePaging<T>(items: readonly T[], options: PagingOptions<T>): Paging<T> {
   const { resetKey, focusIndex = -1, onPageChange, views = false } = options;
+  const pageSize = usePageSize(options.enabled);
   const prefs = useListPrefs();
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(pageSize);
   const [ownPage, setOwnPage] = useState(1);
   const page = options.page ?? ownPage;
   const setPage = onPageChange ?? setOwnPage;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `resetKey` is a trigger; `options.page` only decides whether the own page is used.
   useEffect(() => {
-    setLimit(PAGE_SIZE);
+    setLimit(pageSize);
     if (options.page === undefined) setOwnPage(1);
-  }, [resetKey]);
+  }, [resetKey, pageSize]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `setPage` may be a new callback on every render; jump only when the focus changes.
   useEffect(() => {
-    if (focusIndex >= 0) setPage(Math.floor(focusIndex / PAGE_SIZE) + 1);
-  }, [focusIndex]);
+    if (focusIndex >= 0) setPage(Math.floor(focusIndex / pageSize) + 1);
+  }, [focusIndex, pageSize]);
 
-  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(items.length / pageSize));
   const current = Math.min(page, pages);
   const visible = prefs.scroll
     ? items.slice(0, Math.max(limit, focusIndex + 1))
-    : items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+    : items.slice((current - 1) * pageSize, current * pageSize);
   const position = options.position;
   const previousOrder = useRef<string[]>([]);
   const order = position ? items.map(position.key) : [];
@@ -71,8 +74,8 @@ export function usePaging<T>(items: readonly T[], options: PagingOptions<T>): Pa
       const candidates = anchorIndex < 0 ? ids : [...old.slice(anchorIndex), ...old.slice(0, anchorIndex).reverse()];
       const id = candidates.find((candidate) => indexes.has(candidate));
       const index = id === undefined ? 0 : (indexes.get(id) ?? 0);
-      if (prefs.scroll) setLimit((current) => Math.max(current, PAGE_SIZE * (Math.floor(index / PAGE_SIZE) + 1)));
-      else if (current !== Math.floor(index / PAGE_SIZE) + 1) setPage(Math.floor(index / PAGE_SIZE) + 1);
+      if (prefs.scroll) setLimit((current) => Math.max(current, pageSize * (Math.floor(index / pageSize) + 1)));
+      else if (current !== Math.floor(index / pageSize) + 1) setPage(Math.floor(index / pageSize) + 1);
       return id ?? null;
     },
   );
@@ -81,7 +84,7 @@ export function usePaging<T>(items: readonly T[], options: PagingOptions<T>): Pa
   }, [order]);
   const more = useLoadMore(
     prefs.scroll && visible.length < items.length,
-    () => setLimit((n) => n + PAGE_SIZE),
+    () => setLimit((n) => n + pageSize),
     visible.length,
   );
 
@@ -90,6 +93,7 @@ export function usePaging<T>(items: readonly T[], options: PagingOptions<T>): Pa
       {/* The invisible end of the list: when it gets close to the screen, the next portion appears. */}
       {prefs.scroll && visible.length < items.length && <Box ref={more} sx={{ height: 1 }} />}
       <ListPanel
+        pageSize={pageSize}
         total={items.length}
         shown={visible.length}
         page={current}

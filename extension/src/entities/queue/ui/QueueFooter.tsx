@@ -1,15 +1,15 @@
 import Box from '@mui/material/Box';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { connectedClient } from '@/shared/api';
-import { PAGE_SIZE } from '@/shared/config';
-import { ListPanel, type ListPrefs, useListPosition, useListPrefs, useLoadMore } from '@/shared/ui';
+import { ListPanel, type ListPrefs, useListPosition, useListPrefs, useLoadMore, usePageSize } from '@/shared/ui';
 import type { QueueState } from '../model/address';
 import { pageOfIndex, queueSlice } from '../model/slice';
 
 /** What a queue page needs for the slice of the queue it asks for and for the panel under the list. */
 export interface QueueSlice {
+  pageSize: number;
   offset: number;
-  limit: number;
+  page_size: number;
   prefs: ListPrefs;
   page: number;
   setPage: (page: number) => void;
@@ -31,7 +31,8 @@ export function useQueueSlice(
   setAddress: (next: QueueState) => void,
 ): QueueSlice {
   const prefs = useListPrefs();
-  const filters = address.filters.join(',');
+  const pageSize = usePageSize();
+  const filters = [pageSize, ...address.filters].join(',');
   const previousFilters = useRef(address.filters);
   const [window, setWindow] = useState({ filters, portions: 1 });
   const portions = window.filters === filters ? window.portions : 1;
@@ -43,7 +44,7 @@ export function useQueueSlice(
   };
   const setPage = (page: number) => setAddress({ filters: address.filters, page });
   function show(index: number, linked = false) {
-    const page = pageOfIndex(index);
+    const page = pageOfIndex(index, pageSize);
     if (prefs.scroll) setPortions((n) => Math.max(n, page));
     else if (linked) setAddress({ ...address, page });
     else if (page !== address.page || address.job) setPage(page);
@@ -77,13 +78,14 @@ export function useQueueSlice(
     previousFilters.current = address.filters;
   }, [address.filters]);
   return {
-    ...queueSlice(prefs.scroll, address.page, portions),
+    ...queueSlice(prefs.scroll, address.page, portions, pageSize),
+    pageSize,
     prefs,
     page: address.page,
     setPage,
     turnPage(delta, total) {
       if (prefs.scroll) return;
-      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      const pages = Math.max(1, Math.ceil(total / pageSize));
       setPage(Math.min(pages, Math.max(1, address.page + delta)));
     },
     more: () => setPortions((n) => n + 1),
@@ -108,7 +110,15 @@ export function QueueFooter({
   return (
     <>
       {prefs.scroll && shown < total && <Box ref={more} sx={{ height: 1 }} />}
-      <ListPanel total={total} shown={shown} page={slice.page} onPage={slice.setPage} prefs={prefs} views={views} />
+      <ListPanel
+        pageSize={slice.pageSize}
+        total={total}
+        shown={shown}
+        page={slice.page}
+        onPage={slice.setPage}
+        prefs={prefs}
+        views={views}
+      />
     </>
   );
 }

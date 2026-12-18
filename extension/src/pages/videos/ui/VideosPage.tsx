@@ -22,7 +22,7 @@ import {
 } from '@/entities/watch';
 import { useServerStatus } from '@/shared/api';
 import { useSettings } from '@/shared/config';
-import { ServiceDown, useBrowserTabTitle } from '@/shared/ui';
+import { ServiceDown, useBrowserTabTitle, withPageSize } from '@/shared/ui';
 import { filterOf, readVideosState, TAB_TITLES, TABS, type VideosState, writeVideosState } from '../model/view-state';
 import { GroupList, LIST_LIMIT, useReport, VideoList } from './lists';
 import { AboutMePanel, DigestPanel } from './stats';
@@ -45,7 +45,13 @@ export function VideosPage() {
   const change = (next: Partial<VideosState>) => {
     const merged = { ...state, ...next };
     setState(merged);
-    history.replaceState(null, '', `#videos${writeVideosState(merged)}`);
+    history.replaceState(
+      null,
+      '',
+      new URLSearchParams(location.hash.split('?')[1]).has('page_size')
+        ? withPageSize(`#videos${writeVideosState(merged)}`, location.hash)
+        : `#videos${writeVideosState(merged)}`,
+    );
   };
   if (!settings) return null;
   if (!settings.localServiceKey)

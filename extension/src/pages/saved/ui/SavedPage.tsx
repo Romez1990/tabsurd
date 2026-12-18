@@ -339,7 +339,7 @@ function useOpenedItem(): OpenedItem | undefined {
 type OpenedItem = { id: string; tabUrl?: string | undefined; occurrence?: number | undefined };
 
 function readOpenedItem(): OpenedItem | undefined {
-  const [section, id, tabUrl, occurrence] = location.hash.slice(1).split('/');
+  const [section, id, tabUrl, occurrence] = location.hash.slice(1).split('?')[0]!.split('/');
   if (section !== 'saved' || !id) return undefined;
   return {
     id: decodeURIComponent(id),

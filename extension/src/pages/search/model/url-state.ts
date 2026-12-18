@@ -30,7 +30,7 @@ export function readState(search: string): SearchState {
   const page = Number(params.get('page'));
   const sort = params.get('sort');
   return {
-    query: params.get('q'),
+    query: params.size ? (params.get('q') ?? '') : null,
     sources: sources === null ? DEFAULT_SOURCES : SEARCH_SOURCES.filter((s) => sources.split(',').includes(s)),
     sort: SORTS.find((s) => s === sort) ?? 'relevance',
     direction: params.get('dir') === 'asc' ? 'asc' : 'desc',

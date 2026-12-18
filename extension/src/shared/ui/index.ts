@@ -17,6 +17,7 @@ export { type CheckList, useCheckList } from './use-check-list';
 export { type ListPrefs, useListPrefs } from './use-list-prefs';
 export { useLoadMore } from './use-load-more';
 export { usePageHotkeys } from './use-page-hotkeys';
+export { usePageSize, withPageSize } from './use-page-size';
 export { SELECTED_ROW_SX, selectionHotkeys, useRowSelection } from './use-row-selection';
 export { useSavingGuard } from './use-saving-guard';
 export { useUndo } from './use-undo';

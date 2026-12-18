@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_QUEUE_STATE, queueStateOfHash, readQueueState, writeQueueState } from './address';
 import { formatDuration, formatSize, pauseLabel, progressText, remainingText } from './format';
+import { pageOfIndex, queueSlice } from './slice';
 
 describe('queue state in the address', () => {
   it('keeps only what differs from the defaults', () => {
@@ -66,4 +67,10 @@ it('shows eligible counts for groups and batches, even with one eligible item', 
   expect(pauseLabel(true, 'groups', 1, 1)).toBe('Пауза (1)');
   expect(pauseLabel(false, 'jobs', 3, 1)).toBe('Продолжить (1)');
   expect(pauseLabel(true, 'groups', 3, 2)).toBe('Пауза (2)');
+});
+
+it('uses the URL size for pages, scrolling and position restoration', () => {
+  expect(queueSlice(false, 3, 1, 17)).toEqual({ offset: 34, page_size: 17 });
+  expect(queueSlice(true, 3, 4, 17)).toEqual({ offset: 0, page_size: 68 });
+  expect(pageOfIndex(34, 17)).toBe(3);
 });

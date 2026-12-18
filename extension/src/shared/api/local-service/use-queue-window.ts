@@ -18,7 +18,7 @@ type QueueName = keyof Windows;
 export interface WindowParams {
   filters: readonly string[];
   offset: number;
-  limit: number;
+  page_size: number;
 }
 
 /**
@@ -57,9 +57,9 @@ export function useQueueWindow<N extends QueueName>(
   const subscribe = () => {
     subscription.current += 1;
     state.current = null;
-    const { filters, offset, limit } = wanted.current;
+    const { filters, offset, page_size } = wanted.current;
     const topics: ServiceTopics = {
-      [name]: { filter: [...filters], offset, limit, subscription_id: subscription.current },
+      [name]: { filter: [...filters], offset, page_size, subscription_id: subscription.current },
     };
     connection.current?.subscribe(document.visibilityState === 'visible' ? topics : {});
   };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { connectedClient, serviceErrorText } from '@/shared/api';
 import { errorText } from '@/shared/lib';
+import { withPageSize } from '@/shared/ui';
 import { type QueueState, queueStateOfHash, writeQueueState } from '../model/address';
 
 /**
@@ -21,7 +22,7 @@ export function useQueueAddress(section: string): [QueueState, (next: QueueState
     };
   }, [section]);
   const push = (next: QueueState) => {
-    const hash = `#${section}${writeQueueState(next)}`;
+    const hash = withPageSize(`#${section}${writeQueueState(next)}`, location.hash);
     if (location.hash !== hash) history.pushState(history.state, '', hash);
     setState(next);
   };

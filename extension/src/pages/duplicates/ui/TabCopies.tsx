@@ -20,6 +20,7 @@ import {
   usePaging,
   useRowSelection,
   useUndo,
+  withPageSize,
 } from '@/shared/ui';
 import { type Copy, type Duplicate, findDuplicates, placeOf } from '../model/duplicates';
 
@@ -40,7 +41,7 @@ export function TabCopies() {
   function toggle(key: string, value: boolean) {
     const next = new URLSearchParams(sources);
     next.set(key, value ? '1' : '0');
-    history.replaceState(history.state, '', `#duplicates/tabs?${next}`);
+    history.replaceState(history.state, '', withPageSize(`#duplicates/tabs?${next}`, location.hash));
     change(next);
   }
   const [duplicates, setDuplicates] = useState<Duplicate[] | null>(null);

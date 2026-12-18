@@ -81,7 +81,7 @@ export function QueuePage() {
   const { window, online, error, hold } = useQueueWindow('downloads', {
     filters: address.filters,
     offset: slice.offset,
-    limit: slice.limit,
+    page_size: slice.page_size,
   });
   const queue = window?.queue ?? null;
   const groups = window?.groups ?? [];

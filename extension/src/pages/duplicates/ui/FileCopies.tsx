@@ -13,7 +13,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { errorText } from '@/shared/lib';
-import { Thumbnail, usePaging } from '@/shared/ui';
+import { Thumbnail, usePaging, withPageSize } from '@/shared/ui';
 import {
   asDate,
   type Cluster,
@@ -62,6 +62,10 @@ function groupKey(group: Cluster) {
     .join(',');
 }
 
+function hasSearch(params: URLSearchParams) {
+  return params.size > 0;
+}
+
 function searchScope(params: URLSearchParams): Search['scope'] {
   const scope = params.get('scope');
   return scope === 'inside' || scope === 'against' ? scope : 'archive';
@@ -71,7 +75,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
   const [params, set] = useState(() => new URLSearchParams(location.hash.split('?')[1]));
   const pathname = useRef(location.hash.split('?')[0]);
   const request = useRef(0);
-  const [submitted, markSubmitted] = useState(() => params.size > 0);
+  const [submitted, markSubmitted] = useState(() => hasSearch(params));
   const [data, show] = useState<Results>();
   const [group, open] = useState<Cluster>();
   const [error, fail] = useState('');
@@ -82,14 +86,14 @@ export function FileCopies({ section }: { section: Search['section'] }) {
     p.set(k, v);
     if (k !== 'page') p.set('page', '1');
     if (submitted || submit) {
-      p.set('limit', '50');
       for (const [key, value] of Object.entries({ scope: 'archive', sort: '0', asc: '0' })) {
         if (!p.has(key)) p.set(key, value);
       }
       markSubmitted(true);
-      history.replaceState(history.state, '', `${location.hash.split('?')[0]}?${p}`);
+      history.replaceState(history.state, '', withPageSize(`${location.hash.split('?')[0]}?${p}`, location.hash));
     }
     set(p);
+    return p;
   }
   const scope = searchScope(params);
   const paths = get('folders');
@@ -146,8 +150,9 @@ export function FileCopies({ section }: { section: Search['section'] }) {
       if (path !== pathname.current) return;
       const address = new URLSearchParams(search);
       set(address);
-      markSubmitted(address.size > 0);
-      if (address.size) {
+      const active = hasSearch(address);
+      markSubmitted(active);
+      if (active) {
         void load(address);
       } else {
         request.current += 1;
@@ -204,6 +209,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
       return (get('asc') === '1' ? 1 : -1) * (typeof x === 'number' ? x - Number(y) : x.localeCompare(String(y), 'ru'));
     });
   const { visible, footer, view, cardSize } = usePaging(rows, {
+    enabled: submitted && hasSearch(new URLSearchParams(location.hash.split('?')[1])),
     views: true,
     position: {
       attribute: 'data-duplicate-group',
@@ -335,8 +341,7 @@ export function FileCopies({ section }: { section: Search['section'] }) {
           disabled={busy}
           variant="contained"
           onClick={() => {
-            update('page', '1', true);
-            void load(params);
+            void load(update('page', '1', true));
           }}
         >
           {busy ? 'Поиск…' : 'Найти дубликаты'}

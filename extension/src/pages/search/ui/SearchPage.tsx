@@ -37,6 +37,7 @@ import {
   usePaging,
   useRowSelection,
   useUndo,
+  withPageSize,
 } from '@/shared/ui';
 import { openFound } from '../model/actions';
 import {
@@ -130,9 +131,11 @@ export function SearchPage() {
       void show(stateOfAddress());
     });
     // "Back" and "Forward": search from the address, without a new entry in the query history.
-    const onPop = () => location.hash.startsWith('#search') && void show(stateOfAddress());
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    const restoreSearch = () => {
+      if (location.hash.split('?')[0] === '#search') void show(stateOfAddress());
+    };
+    window.addEventListener('hashchange', restoreSearch);
+    return () => window.removeEventListener('hashchange', restoreSearch);
   }, []);
 
   // The live server state: while it is still being read (`undefined`), the archive works as before.
@@ -172,6 +175,7 @@ export function SearchPage() {
   }
 
   const { visible, footer, view, cardSize, turnPage } = usePaging(results, {
+    enabled: stateOfAddress().query !== null,
     views: true,
     page: ran?.page ?? 1,
     onPageChange: (page) => {
@@ -381,6 +385,6 @@ function stateOfAddress(): SearchState {
 }
 
 function pushAddress(state: SearchState) {
-  const hash = `#search${writeState(state)}`;
+  const hash = withPageSize(`#search${writeState(state)}`, location.hash);
   if (location.hash !== hash) history.pushState(null, '', hash);
 }
