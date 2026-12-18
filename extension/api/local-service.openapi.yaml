@@ -7599,7 +7599,6 @@ components:
       properties:
         page:
           type: string
-          maxLength: 50
           minLength: 1
           title: Page
           description: The page the list is on, as the player names it
@@ -11135,6 +11134,12 @@ components:
         deleted_at:
           title: Deleted At
           type: string
+        reupload_of:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Reupload Of
       required:
       - id
       - title

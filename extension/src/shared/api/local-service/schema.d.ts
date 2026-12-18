@@ -6173,6 +6173,11 @@ export interface components {
             title: string;
             /** Deleted At */
             deleted_at: string;
+            /**
+             * Reupload Of
+             * @default null
+             */
+            reupload_of: number | null;
         };
         /**
          * TrashedMomentModel
