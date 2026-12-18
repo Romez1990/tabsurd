@@ -8312,7 +8312,6 @@ components:
           default: 0
         page_size:
           type: integer
-          maximum: 200.0
           minimum: 1.0
           title: Page Size
           default: 50
@@ -10543,11 +10542,11 @@ components:
           minimum: 0
           title: Offset
           type: integer
-        limit:
+        page_size:
           default: 50
           description: How many videos the window has; no upper bound
           minimum: 1
-          title: Limit
+          title: Page Size
           type: integer
         subscription_id:
           default: 0

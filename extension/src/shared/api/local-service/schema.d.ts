@@ -5789,11 +5789,11 @@ export interface components {
              */
             offset: number;
             /**
-             * Limit
+             * Page Size
              * @description How many videos the window has; no upper bound
              * @default 50
              */
-            limit: number;
+            page_size: number;
             /**
              * Subscription Id
              * @description Comes back in every message of this subscription; the extension drops others
