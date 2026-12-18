@@ -8,7 +8,7 @@ import {
   requestPageCheck,
 } from '@/entities/download';
 import { loadPresets } from '@/features/recompress-presets';
-import { prepareForm } from './prepare';
+import { isChannelEmpty, prepareForm } from './prepare';
 
 vi.mock('@/entities/download', () => ({
   popupDefaults: vi.fn(async () => null),
@@ -65,7 +65,18 @@ it.each(['video', 'channel'] as const)('uses the current %s check for the origin
             duration: null,
           },
         }
-      : { ...common, title: 'Channel', videos: null, matching: null, channel_url: url };
+      : {
+          ...common,
+          title: 'Channel',
+          videos: null,
+          matching: null,
+          present: null,
+          missing: null,
+          no_music: null,
+          new_videos: null,
+          to_trash: null,
+          channel_url: url,
+        };
   vi.mocked(readPageCheck).mockResolvedValue({ url, kind, expiresAt: Date.now() + 1000, data });
   expect((await prepareForm(url, kind, 7)).check).toBe(data);
   expect(readPageCheck).toHaveBeenCalledWith(7, url, kind);
@@ -80,4 +91,12 @@ it('retries a failed check and skips video folders for a channel', async () => {
   expect(requestPageCheck).toHaveBeenCalledTimes(2);
   expect(libraryRoots).not.toHaveBeenCalled();
   expect(checkChannel).not.toHaveBeenCalled();
+});
+
+it('allows streaming and trash-only channels but blocks an empty selection', () => {
+  expect(isChannelEmpty(null)).toBe(false);
+  expect(isChannelEmpty({ matching: null, to_trash: null })).toBe(false);
+  expect(isChannelEmpty({ matching: 0, to_trash: 3 })).toBe(false);
+  expect(isChannelEmpty({ matching: 1, to_trash: 0 })).toBe(false);
+  expect(isChannelEmpty({ matching: 0, to_trash: 0 })).toBe(true);
 });

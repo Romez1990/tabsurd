@@ -135,7 +135,7 @@ export async function siteCookies(url: string): Promise<Cookie[]> {
 /** Channel before queueing: video count and how many pass the filters; the service keeps the channel list for 10 minutes (tidy-reel/docs/downloader.md, section 6.0). */
 export async function checkChannel(
   url: string,
-  filters: Filters = { from_end: false, music_only: false, keep_no_music: false },
+  filters: Filters = { retry_missing: false, from_end: false, music_only: false, keep_no_music: false },
 ): Promise<ChannelCheck> {
   return unwrap(
     await (await client()).POST('/api/downloads/channel/check', {

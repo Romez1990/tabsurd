@@ -1,4 +1,5 @@
 import {
+  type ChannelCheck,
   checkChannel,
   checkVideo,
   folderHistory,
@@ -31,4 +32,9 @@ async function loadCheck(url: string, kind: PageKind, tabId: number | undefined)
   if (tabId === undefined) return kind === 'video' ? checkVideo(url) : checkChannel(url);
   const previous = await readPageCheck(tabId, url, kind);
   return previous?.data ?? requestPageCheck(tabId, url, true, kind);
+}
+
+/** A trash-only channel still creates restorable jobs. Streaming channels have no preview. */
+export function isChannelEmpty(counts: Pick<ChannelCheck, 'matching' | 'to_trash'> | null) {
+  return counts?.matching === 0 && counts.to_trash === 0;
 }

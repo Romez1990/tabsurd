@@ -30,7 +30,7 @@ import { DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
-import { type PreparedForm, prepareForm } from '../model/prepare';
+import { isChannelEmpty, type PreparedForm, prepareForm } from '../model/prepare';
 import type { FormResult } from '../model/result';
 import { ChannelActions, type ChannelMode } from './ChannelActions';
 import { ChannelTarget } from './ChannelTarget';
@@ -109,25 +109,33 @@ function NewDownload({
   /** False for «Папка без модели»: the service then refuses a model folder (docs/extension/pages/downloads.md, section 0). */
   const [insideModel, setInsideModel] = useState(true);
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
-  const [filters, setFilters] = useState<Filters>({ from_end: false, music_only: false, keep_no_music: false });
+  const [filters, setFilters] = useState<Filters>({
+    retry_missing: false,
+    from_end: false,
+    music_only: false,
+    keep_no_music: false,
+  });
   const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [paused, setPaused] = useState(false);
   const [priority, setPriority] = useState(DEFAULT_QUEUE_PRIORITY);
   /** How many pass the filters; `null` means still counting (tidy-reel/docs/downloader.md, section 6.0). */
-  const [matching, setMatching] = useState<number | null>(null);
+  const [counts, setCounts] = useState<ChannelCheck | null>(null);
+  const matching = counts?.matching ?? null;
+  const toTrash = counts?.to_trash ?? 0;
+  const empty = isChannelEmpty(counts);
 
   async function load(nextKind = kind) {
     setBusy(true);
     const current = ++generation.current;
     setPrepared(null);
     setFolder(null);
-    setMatching(null);
+    setCounts(null);
     setError('');
     try {
       const result = await prepareForm(url, nextKind, tabId);
       if (current !== generation.current) return;
-      if ('videos' in result.check) setMatching(result.check.matching);
+      if ('videos' in result.check) setCounts(result.check);
       const previous = result.defaults;
       if (previous) {
         setKeepOriginal(previous.keep_original);
@@ -151,10 +159,11 @@ function NewDownload({
   useEffect(() => {
     if (kind !== 'channel' || !check || !('videos' in check)) return;
     if (check.videos === null) {
-      setMatching(null);
+      setCounts(null);
       return;
     }
     if (
+      !filters.retry_missing &&
       !filters.from_end &&
       !filters.music_only &&
       !filters.keep_no_music &&
@@ -165,17 +174,17 @@ function NewDownload({
       !filters.min_duration &&
       !filters.max_duration
     ) {
-      setMatching(check.matching);
+      setCounts(check);
       return;
     }
     let alive = true;
-    setMatching(null);
+    setCounts(null);
     const timer = setTimeout(() => {
       void checkChannel(url, filters)
-        .then((c) => alive && setMatching(c.matching))
+        .then((c) => alive && setCounts(c))
         .catch((e: unknown) => {
           console.error(e);
-          if (alive) setMatching(null);
+          if (alive) setCounts(null);
         });
     }, 300);
     return () => {
@@ -240,9 +249,9 @@ function NewDownload({
   }
 
   const video = check && 'video' in check ? check : null;
-  const channel = check && 'videos' in check ? check : null;
+  const channel = check && 'videos' in check ? (counts ?? check) : null;
   // No need to wait for the count of a download: the group is queued showing "counting…".
-  const canSubmit = Boolean(check && folder) && !busy && !(mode === 'download' && matching === 0);
+  const canSubmit = Boolean(check && folder) && !busy && !(mode === 'download' && empty);
   // Enter queues what is in the form (in a text field only: a focused button handles Enter itself); Esc closes the popup.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -320,14 +329,28 @@ function NewDownload({
             {channel.videos !== null && (
               <>
                 <Typography variant="body2" color="text.secondary">
-                  Видео на канале: {channel.videos}, уже скачано: {channel.downloaded}
+                  Всего видео — {channel.videos}
+                  <br />
+                  Есть в архиве — {channel.present}
+                  <br />
+                  Ранее скачано, но файлов нет — {channel.missing}
+                  <br />
+                  Новых видео — {channel.new_videos}
+                  <br />
+                  Без музыки — {channel.no_music}
                 </Typography>
-                <Typography variant="body2" color={matching === 0 ? 'error' : 'text.primary'}>
+                <Typography variant="body2" color={empty ? 'error' : 'text.primary'}>
                   {matching === null
                     ? 'Подсчитывается…'
-                    : matching === 0
+                    : empty
                       ? 'По фильтрам видео нет'
-                      : `Скачается ${matching} видео`}
+                      : `Будет скачано — ${matching}`}
+                  {toTrash > 0 && (
+                    <>
+                      <br />
+                      Сразу в корзину — {toTrash}
+                    </>
+                  )}
                 </Typography>
               </>
             )}
@@ -352,6 +375,17 @@ function NewDownload({
             channelUrl={channel.channel_url ?? url}
             channelName={channel.title ?? ''}
             onChange={onTarget}
+          />
+        )}
+        {channel && mode === 'download' && (
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={filters.retry_missing}
+                onChange={(_, on) => setFilters({ ...filters, retry_missing: on })}
+              />
+            }
+            label="Скачать повторно отсутствующие видео"
           />
         )}
         {channel && <FiltersForm filters={filters} onChange={setFilters} />}
@@ -411,7 +445,10 @@ function NewDownload({
             <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
               <ChannelActions
                 mode={mode}
-                onMode={setMode}
+                onMode={(next) => {
+                  setMode(next);
+                  if (next !== 'download') setFilters((current) => ({ ...current, retry_missing: false }));
+                }}
                 onlyNew={onlyNew}
                 onOnlyNew={setOnlyNew}
                 disabled={!canSubmit}
