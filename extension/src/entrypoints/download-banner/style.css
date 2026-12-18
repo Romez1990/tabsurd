@@ -32,7 +32,7 @@ section:not(:empty) ~ section:not(:empty) {
   margin-top: 6px;
 }
 
-.actions > .error {
+:where(.actions) > .error {
   flex-basis: 100%;
 }
 
@@ -193,6 +193,14 @@ input {
   color: color-mix(in srgb, var(--status-accent) 60%, var(--banner-text));
   overflow-wrap: anywhere;
   padding: 4px 8px;
+}
+
+.job-link:not(.status) {
+  color: inherit;
+}
+
+.job-link:hover {
+  text-decoration: underline;
 }
 
 p.status {

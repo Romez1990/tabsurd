@@ -87,7 +87,13 @@ export function QueuePage() {
   const groups = window?.groups ?? [];
   const shown = groups.reduce((count, group) => count + group.items.length, 0);
   const [message, setMessage] = useState('');
-  const { target, setTarget } = useScrollTarget(groups.flatMap((group) => group.items.map((d) => d.id)));
+  const { target, setTarget, notice } = useScrollTarget(
+    groups.flatMap((group) => group.items.map((item) => item.id)),
+    'downloads',
+    address.job,
+    online,
+    slice.show,
+  );
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
   const { view, cardSize } = slice.prefs;
 
@@ -163,6 +169,7 @@ export function QueuePage() {
   return (
     <Stack spacing={1}>
       {error && <Alert severity="warning">{error}</Alert>}
+      {notice && <Alert severity="info">{notice}</Alert>}
       {message && (
         <Alert severity="error" onClose={() => setMessage('')}>
           {message}

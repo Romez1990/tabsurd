@@ -18,7 +18,7 @@ export interface QueueSlice {
   /** The scroll mode asks for one more portion. */
   more: () => void;
   /** Make the video with this place among the videos of the filters appear: its page, or enough portions. */
-  show: (index: number) => void;
+  show: (index: number, linked?: boolean) => void;
 }
 
 /**
@@ -41,11 +41,12 @@ export function useQueueSlice(
       portions: change(previous.filters === filters ? previous.portions : 1),
     }));
   };
-  const setPage = (page: number) => setAddress({ ...address, page });
-  function show(index: number) {
+  const setPage = (page: number) => setAddress({ filters: address.filters, page });
+  function show(index: number, linked = false) {
     const page = pageOfIndex(index);
     if (prefs.scroll) setPortions((n) => Math.max(n, page));
-    else if (page !== address.page) setPage(page);
+    else if (linked) setAddress({ ...address, page });
+    else if (page !== address.page || address.job) setPage(page);
   }
   useListPosition('data-q-job', [filters, prefs.view, prefs.cardSize, prefs.scroll].join('|'), async (ids, signal) => {
     const previous = previousFilters.current;

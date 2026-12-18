@@ -10,6 +10,13 @@ describe('queue state in the address', () => {
     expect(writeQueueState({ filters: ['working', 'queued'], page: 1 })).toBe('?filter=working,queued');
   });
 
+  it('opens a job without stale filters or a page and preserves the link', () => {
+    const state = queueStateOfHash('#downloads?filter=errors&page=5&job=72');
+    expect(state).toEqual({ filters: [], page: 1, job: 72 });
+    expect(writeQueueState({ ...state, page: 4 })).toBe('?job=72');
+    expect(readQueueState('?job=-2')).toEqual(DEFAULT_QUEUE_STATE);
+  });
+
   it('falls back to the defaults on nonsense', () => {
     expect(readQueueState('?filter=nope&page=-3')).toEqual(DEFAULT_QUEUE_STATE);
     expect(queueStateOfHash('#downloads')).toEqual(DEFAULT_QUEUE_STATE);

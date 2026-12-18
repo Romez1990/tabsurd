@@ -47,7 +47,7 @@ export async function refreshBannerState(url: string, knownKind?: PageKind, curr
 export async function publishPageStatusError(url: string, error: string): Promise<void> {
   await storeBannerState(url, (previous) => ({
     ...videoBannerState(
-      previous?.status ?? { downloaded: null, queued: null, paused: false, no_music: false },
+      previous?.status ?? { downloaded: null, queued: null, paused: false, no_music: false, reupload: false },
       previous?.watch ?? null,
     ),
     error,

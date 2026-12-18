@@ -29,6 +29,7 @@ export const FILTER_TITLES: Record<QueueFilter, string> = {
 };
 
 export interface QueueState {
+  job?: number;
   filters: QueueFilter[];
   /** From 1, as in the page switcher. */
   page: number;
@@ -38,6 +39,7 @@ export const DEFAULT_QUEUE_STATE: QueueState = { filters: [], page: 1 };
 
 export function writeQueueState(state: QueueState): string {
   const params = new URLSearchParams();
+  if (state.job) return `?job=${state.job}`;
   if (state.filters.length) params.set('filter', QUEUE_FILTERS.filter((f) => state.filters.includes(f)).join(','));
   if (state.page > 1) params.set('page', String(state.page));
   // Commas in the filter list stay as is: the address stays human-readable.
@@ -53,6 +55,8 @@ export function queueStateOfHash(hash: string): QueueState {
 
 export function readQueueState(search: string): QueueState {
   const params = new URLSearchParams(search);
+  const job = Number(params.get('job'));
+  if (Number.isSafeInteger(job) && job > 0) return { filters: [], page: 1, job };
   const filter = params.get('filter');
   const filters = filter === null ? [] : QUEUE_FILTERS.filter((f) => filter.split(',').includes(f));
   const page = Number(params.get('page'));

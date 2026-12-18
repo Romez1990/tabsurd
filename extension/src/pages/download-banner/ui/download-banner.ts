@@ -9,6 +9,7 @@ import { type PageCheck, readPageCheck, requestPageCheck, watchPageCheck } from 
 import {
   type BannerState,
   requestVisiblePageStatus,
+  videoJobLink,
   videoStatusLabel,
   watchVisiblePageStatus,
 } from '@/shared/page-status';
@@ -174,12 +175,19 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       if (channelUrl) items.push(...check.channel_folders.map((folder) => folderButton(channelUrl, folder)));
     }
     if (label) {
-      const text = document.createElement('span');
-      text.textContent = status.paused ? `${label} · На паузе` : label;
+      const caption = status.paused ? `${label} · На паузе` : label;
+      const link = videoJobLink(status);
+      const text = link
+        ? button(caption, () => {
+            void browser.tabs.create({ url: browser.runtime.getURL('/app.html') + link }).catch(showError);
+          })
+        : document.createElement('span');
+      text.textContent = caption;
       text.title = status.queued ?? status.downloaded ?? '';
       if (status.paused || label === 'Ожидается удаление оригинала') text.className = 'status warning';
       else if (label === 'В очереди' || label === 'В очереди сжатия') text.className = 'status queued';
-      else if (label === 'Уже скачано') text.className = 'status success';
+      else if (label === 'Уже скачано' || label === 'Перезалив') text.className = 'status success';
+      if (link) text.classList.add('job-link');
       items.push(text);
     } else {
       const download = button('Скачать', () => openForm('download'));
