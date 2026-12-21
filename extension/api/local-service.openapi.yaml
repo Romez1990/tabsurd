@@ -3547,15 +3547,14 @@ paths:
           type: boolean
           default: true
           title: Descending
-      - name: limit
+      - name: page_size
         in: query
         required: false
         schema:
           type: integer
-          maximum: 500
           minimum: 1
           default: 50
-          title: Limit
+          title: Page Size
       - name: offset
         in: query
         required: false
@@ -3628,10 +3627,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/VideoReportModel'
-                title: Response Get Videos
+                $ref: '#/components/schemas/VideoReportPage'
         '401':
           description: Wrong key
         '403':
@@ -3672,15 +3668,14 @@ paths:
           type: boolean
           default: true
           title: Descending
-      - name: limit
+      - name: page_size
         in: query
         required: false
         schema:
           type: integer
-          maximum: 500
           minimum: 1
           default: 50
-          title: Limit
+          title: Page Size
       - name: offset
         in: query
         required: false
@@ -3753,10 +3748,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/GroupReportModel'
-                title: Response Get Groups
+                $ref: '#/components/schemas/GroupReportPage'
         '401':
           description: Wrong key
         '403':
@@ -4156,15 +4148,14 @@ paths:
           $ref: '#/components/schemas/VideoInsight'
           description: The tab of the viewing pages (watch_stats.md, 5.5)
         description: The tab of the viewing pages (watch_stats.md, 5.5)
-      - name: limit
+      - name: page_size
         in: query
         required: false
         schema:
           type: integer
-          maximum: 500
           minimum: 1
           default: 50
-          title: Limit
+          title: Page Size
       - name: offset
         in: query
         required: false
@@ -4237,10 +4228,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/VideoReportModel'
-                title: Response Get Report Videos
+                $ref: '#/components/schemas/VideoReportPage'
         '401':
           description: Wrong key
         '403':
@@ -4275,15 +4263,14 @@ paths:
           $ref: '#/components/schemas/GroupKind'
           description: What to group by
         description: What to group by
-      - name: limit
+      - name: page_size
         in: query
         required: false
         schema:
           type: integer
-          maximum: 500
           minimum: 1
           default: 50
-          title: Limit
+          title: Page Size
       - name: offset
         in: query
         required: false
@@ -4356,10 +4343,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/GroupReportModel'
-                title: Response Get Report Groups
+                $ref: '#/components/schemas/GroupReportPage'
         '401':
           description: Wrong key
         '403':
@@ -6399,6 +6383,21 @@ components:
       - channel_id
       - channel_sympathy
       title: GroupReportModel
+    GroupReportPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/GroupReportModel'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: GroupReportPage
     HTTPValidationError:
       properties:
         detail:
@@ -8283,7 +8282,6 @@ components:
           default: desc
         page_size:
           type: integer
-          maximum: 200.0
           minimum: 1.0
           title: Page Size
           description: The page size of the listing
@@ -9373,6 +9371,21 @@ components:
       - last_viewed
       - downloaded_at
       title: VideoReportModel
+    VideoReportPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/VideoReportModel'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: VideoReportPage
     VideoSort:
       type: string
       enum:

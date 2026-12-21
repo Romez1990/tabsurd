@@ -3100,6 +3100,13 @@ export interface components {
              */
             channel_sympathy: number | null;
         };
+        /** GroupReportPage */
+        GroupReportPage: {
+            /** Items */
+            items: components["schemas"]["GroupReportModel"][];
+            /** Total */
+            total: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -5042,6 +5049,13 @@ export interface components {
              * @description When the file was downloaded; None — not downloaded by the service
              */
             downloaded_at: string | null;
+        };
+        /** VideoReportPage */
+        VideoReportPage: {
+            /** Items */
+            items: components["schemas"]["VideoReportModel"][];
+            /** Total */
+            total: number;
         };
         /**
          * VideoSort
@@ -11239,7 +11253,7 @@ export interface operations {
                 profile?: components["schemas"]["Profile"] | null;
                 sort?: components["schemas"]["VideoSort"];
                 descending?: boolean;
-                limit?: number;
+                page_size?: number;
                 offset?: number;
                 /** @description Sessions started at or after this moment */
                 since?: string | null;
@@ -11264,7 +11278,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VideoReportModel"][];
+                    "application/json": components["schemas"]["VideoReportPage"];
                 };
             };
             /** @description Wrong key */
@@ -11299,7 +11313,7 @@ export interface operations {
                 group: components["schemas"]["GroupKind"];
                 sort?: components["schemas"]["VideoSort"];
                 descending?: boolean;
-                limit?: number;
+                page_size?: number;
                 offset?: number;
                 /** @description Sessions started at or after this moment */
                 since?: string | null;
@@ -11324,7 +11338,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupReportModel"][];
+                    "application/json": components["schemas"]["GroupReportPage"];
                 };
             };
             /** @description Wrong key */
@@ -11873,7 +11887,7 @@ export interface operations {
             query: {
                 /** @description The tab of the viewing pages (watch_stats.md, 5.5) */
                 report: components["schemas"]["VideoInsight"];
-                limit?: number;
+                page_size?: number;
                 offset?: number;
                 /** @description Sessions started at or after this moment */
                 since?: string | null;
@@ -11898,7 +11912,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VideoReportModel"][];
+                    "application/json": components["schemas"]["VideoReportPage"];
                 };
             };
             /** @description Wrong key */
@@ -11933,7 +11947,7 @@ export interface operations {
                 report: components["schemas"]["GroupInsight"];
                 /** @description What to group by */
                 group: components["schemas"]["GroupKind"];
-                limit?: number;
+                page_size?: number;
                 offset?: number;
                 /** @description Sessions started at or after this moment */
                 since?: string | null;
@@ -11958,7 +11972,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupReportModel"][];
+                    "application/json": components["schemas"]["GroupReportPage"];
                 };
             };
             /** @description Wrong key */
