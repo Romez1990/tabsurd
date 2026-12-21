@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comparator, type Found, queuePage } from './collect';
+import { comparator, type Found, mixedPages, queuePage } from './collect';
 
 const QUEUE = {
   page: '',
@@ -70,4 +70,47 @@ describe('queuePage', () => {
     expect(queuePage(' Training ', 'interest')).toBe('Поиск: «Training», по интересу');
     expect(queuePage('', 'date')).toBe('Поиск: всё, по дате');
   });
+});
+
+it('loads only the necessary archive portions and reuses them when going back', async () => {
+  const requests: number[] = [];
+  const archive = [video(1, null, 9), video(2, null, 7), video(3, null, 5), video(4, null, 3)];
+  const load = mixedPages([tab(5, 10, 0), tab(6, 8, 0)], comparator('date', 'desc'), async ({ offset, page_size }) => {
+    requests.push(offset);
+    expect(page_size).toBe(2);
+    return { items: archive.slice(offset, offset + page_size), total: archive.length };
+  });
+  const page = async (offset: number) => {
+    const result = await load({ offset, page_size: 2 }, new AbortController().signal);
+    expect(result.total).toBe(6);
+    return result.items.map((item) => item.title);
+  };
+  expect(await page(0)).toEqual(['5', '1']);
+  expect(await page(2)).toEqual(['6', '2']);
+  expect(requests).toEqual([0]);
+  expect(await page(4)).toEqual(['3', '4']);
+  expect(await page(0)).toEqual(['5', '1']);
+  expect(requests).toEqual([0, 2]);
+});
+
+it('merges beyond the old archive cap and restarts at a new page size', async () => {
+  const local = [tab(0, 1002, 0), tab(1, 0, 0)];
+  const archive = Array.from({ length: 1001 }, (_, i) => video(i + 2, null, 1002 - i));
+  const requests: number[][] = [];
+  const load = mixedPages(local, comparator('date', 'desc'), async ({ offset, page_size }) => {
+    requests.push([offset, page_size]);
+    return { items: archive.slice(offset, offset + page_size), total: archive.length };
+  });
+  const { signal } = new AbortController();
+  const last = await load({ offset: 1000, page_size: 500 }, signal);
+  expect(last.total).toBe(1003);
+  expect(last.items.map((row) => row.key)).toEqual(['archive:1001', 'archive:1002', 'closed:1']);
+  const first = await load({ offset: 0, page_size: 2 }, signal);
+  expect(first.items.map((row) => row.key)).toEqual(['closed:0', 'archive:2']);
+  expect(requests).toEqual([
+    [0, 500],
+    [500, 500],
+    [1000, 500],
+    [0, 2],
+  ]);
 });

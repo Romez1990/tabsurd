@@ -79,25 +79,22 @@ export const NUMBER_SORTS: readonly Sort[] = ['views', 'likes', 'popularity'];
 /** The tree of "show everything" (docs/extension/pages/search.md, section 2): an AND without items. */
 export const EVERYTHING: Condition = { op: 'and', items: [] };
 
-/** How many archive videos one search takes: a service page holds up to 200. */
-const ARCHIVE_LIMIT = 1000;
-const ARCHIVE_PAGE = 200;
-
-export interface SearchOutcome {
-  results: Found[];
-  /** Archive videos in total; at most ARCHIVE_LIMIT are shown. */
-  archiveTotal: number;
-  archiveError?: string | undefined;
+export interface ResultPage {
+  items: Found[];
+  total: number;
 }
 
-/** Search over the selected sources as one combined list. */
+export type SearchLoader = (request: { offset: number; page_size: number }, signal: AbortSignal) => Promise<ResultPage>;
+
+/** Collect browser rows once. Each search owns its archive prefix. */
 export async function search(
   query: Condition,
   sources: readonly Source[],
   sort: Sort,
   direction: Direction,
-  text = '',
-): Promise<SearchOutcome> {
+  text: string,
+  onArchiveError: (message: string) => void,
+): Promise<SearchLoader> {
   const collectors: Partial<Record<Source, (q: Condition) => Promise<Found[]>>> = {
     open: openTabs,
     saved: savedTabs,
@@ -105,20 +102,22 @@ export async function search(
     snapshot: snapshotTabs,
   };
   const local = await Promise.all(sources.filter((s) => collectors[s]).map((s) => collectors[s]!(query)));
-  let archiveTotal = 0;
-  let archiveError: string | undefined;
-  const results = local.flat();
-  if (sources.includes('archive')) {
+  const compare = comparator(sort, direction);
+  const rows = local.flat().sort(compare);
+  if (!sources.includes('archive'))
+    return async ({ offset, page_size }) => ({ items: rows.slice(offset, offset + page_size), total: rows.length });
+  const read: SearchLoader = (request, signal) =>
+    archive(query, sort, direction, queuePage(text, sort), request, signal);
+  if (!rows.length) return read;
+  return mixedPages(rows, compare, async (request, signal) => {
     try {
-      const archived = await archive(query, sort, direction, queuePage(text, sort));
-      results.push(...archived.found);
-      archiveTotal = archived.total;
+      return await read(request, signal);
     } catch (error) {
-      archiveError = errorText(error);
+      signal.throwIfAborted();
+      onArchiveError(errorText(error));
+      return { items: [], total: request.offset };
     }
-  }
-  results.sort(comparator(sort, direction));
-  return { results, archiveTotal, archiveError };
+  });
 }
 
 /** The number a sort looks at; null for a row that has none (a tab, a video without numbers). */
@@ -226,7 +225,9 @@ async function archive(
   sort: Sort,
   direction: Direction,
   page: string,
-): Promise<{ found: Found[]; total: number }> {
+  { offset, page_size }: { offset: number; page_size: number },
+  signal: AbortSignal,
+): Promise<ResultPage> {
   const { localServicePort, localServiceKey } = await getSettings();
   const client = localServiceClient(localServicePort, localServiceKey);
   const origin = serviceOrigin(localServicePort);
@@ -236,42 +237,40 @@ async function archive(
     query: query as LocalServiceSchemas['SearchRequest']['query'],
     sort,
     direction,
-    page_size: ARCHIVE_PAGE,
+    page_size,
   };
   const found: Found[] = [];
-  let total = 0;
-  for (let number = 0; number * ARCHIVE_PAGE < ARCHIVE_LIMIT; number++) {
-    const { data, error } = await client.POST('/api/files/search', {
-      body: { query: request.query, sort, direction, page: number, page_size: ARCHIVE_PAGE },
+
+  const { data, error } = await client.POST('/api/files/search', {
+    signal,
+    body: { query: request.query, sort, direction, page: Math.floor(offset / page_size), page_size },
+  });
+  if (!data) throw new Error(`Архив не ответил: ${JSON.stringify(error)}`);
+
+  for (const video of data.videos) {
+    const name = fileName(video.path);
+    found.push({
+      source: 'archive',
+      key: `archive:${video.id}`,
+      // The name without the moment labels (tidy-reel/docs/hot_moments.md, section 1).
+      title: video.title,
+      path: video.path,
+      date: Math.floor(video.modified_at_ns / 1e6),
+      rank: relevance(query, { name }),
+      fileId: video.id,
+      shortcuts: video.shortcuts,
+      viewCount: video.view_count ?? null,
+      likeCount: video.like_count ?? null,
+      popularity: video.popularity ?? null,
+      interest: video.interest ?? null,
+      videoId: video.video_id ?? null,
+      lengthSeconds: video.length_seconds ?? null,
+      queue: { page, request, offset: offset + found.length },
+      thumbnailUrl: `${origin}${video.thumbnail_url}`,
+      pageUrl: video.page_url ?? null,
     });
-    if (!data) throw new Error(`Архив не ответил: ${JSON.stringify(error)}`);
-    total = data.total;
-    for (const video of data.videos) {
-      const name = fileName(video.path);
-      found.push({
-        source: 'archive',
-        key: `archive:${video.id}`,
-        // The name without the moment labels (tidy-reel/docs/hot_moments.md, section 1).
-        title: video.title,
-        path: video.path,
-        date: Math.floor(video.modified_at_ns / 1e6),
-        rank: relevance(query, { name }),
-        fileId: video.id,
-        shortcuts: video.shortcuts,
-        viewCount: video.view_count ?? null,
-        likeCount: video.like_count ?? null,
-        popularity: video.popularity ?? null,
-        interest: video.interest ?? null,
-        videoId: video.video_id ?? null,
-        lengthSeconds: video.length_seconds ?? null,
-        queue: { page, request, offset: found.length },
-        thumbnailUrl: `${origin}${video.thumbnail_url}`,
-        pageUrl: video.page_url ?? null,
-      });
-    }
-    if (found.length >= total) break;
   }
-  return { found, total };
+  return { items: found, total: data.total };
 }
 
 const SORT_NAMES: Record<Sort, string> = {
@@ -294,4 +293,48 @@ export function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }
 
-export const ARCHIVE_SHOWN_LIMIT = ARCHIVE_LIMIT;
+/**
+ * Merge sorted streams only up to the requested boundary. A browser row
+ * wins ties. Keep the unconsumed portion for the next page.
+ */
+export function mixedPages(local: Found[], compare: (a: Found, b: Found) => number, read: SearchLoader): SearchLoader {
+  let total: number | undefined;
+  let consumed = 0;
+  let localIndex = 0;
+  let buffer: Found[] = [];
+  let cursor = 0;
+  let size = 0;
+  const merged: Found[] = [];
+  return async ({ offset, page_size }, signal) => {
+    if (size !== page_size) {
+      size = page_size;
+      total = undefined;
+      consumed = 0;
+      localIndex = 0;
+      cursor = 0;
+      buffer = [];
+      merged.length = 0;
+    }
+    const end = offset + page_size;
+    while (merged.length < end) {
+      if (cursor === buffer.length && (total === undefined || consumed < total)) {
+        const next = await read({ offset: consumed, page_size }, signal);
+        signal.throwIfAborted();
+        buffer = next.items;
+        cursor = 0;
+        total = buffer.length ? next.total : consumed;
+      }
+      const tab = local[localIndex];
+      const video = buffer[cursor];
+      if (tab && (!video || compare(tab, video) <= 0)) {
+        merged.push(tab);
+        localIndex++;
+      } else if (video) {
+        merged.push(video);
+        cursor++;
+        consumed++;
+      } else break;
+    }
+    return { items: merged.slice(offset, end), total: local.length + (total ?? 0) };
+  };
+}

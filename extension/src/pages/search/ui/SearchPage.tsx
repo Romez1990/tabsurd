@@ -34,18 +34,18 @@ import {
   selectionHotkeys,
   useBrowserTabTitle,
   usePageHotkeys,
-  usePaging,
   useRowSelection,
+  useServerPaging,
   useUndo,
   withPageSize,
 } from '@/shared/ui';
 import { openFound } from '../model/actions';
 import {
-  ARCHIVE_SHOWN_LIMIT,
   type Direction,
   EVERYTHING,
   type Found,
   NUMBER_SORTS,
+  type SearchLoader,
   SOURCE_TITLES,
   type Sort,
   type Source,
@@ -66,7 +66,7 @@ export function SearchPage() {
   const [direction, setDirection] = useState<Direction>('desc');
   const [ran, setRan] = useState<SearchState | null>(null);
   useBrowserTabTitle({ query: titleQuery });
-  const [results, setResults] = useState<Found[]>([]);
+  const [loader, setLoader] = useState<SearchLoader | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
@@ -93,7 +93,7 @@ export function SearchPage() {
       setTitleQuery(null);
       setBusy(false);
       setRan(null);
-      setResults([]);
+      setLoader(null);
       setDisabled([]);
       return;
     }
@@ -108,15 +108,17 @@ export function SearchPage() {
     const active = state.sources.filter((s) => s !== 'archive' || (connectedRef.current && onlineRef.current));
     setDisabled(mentionedSources(condition).filter((s) => !active.includes(s)));
     setTitleQuery(state.query);
+    setLoader(null);
     setBusy(true);
     try {
-      const outcome = await search(condition, active, state.sort, state.direction, state.query);
+      const outcome = await search(condition, active, state.sort, state.direction, state.query, (message) => {
+        if (turn === generation.current) setNote(`Архив: ${message}`);
+      });
       if (turn !== generation.current) return;
-      setResults(outcome.results);
+      setLoader(() => outcome);
       setRan(state);
-      if (outcome.archiveError) setNote(`Архив: ${outcome.archiveError}`);
-      else if (outcome.archiveTotal > ARCHIVE_SHOWN_LIMIT)
-        setNote(`В архиве найдено ${outcome.archiveTotal}, показаны ${ARCHIVE_SHOWN_LIMIT} лучших: уточните запрос`);
+    } catch (e) {
+      if (turn === generation.current) setError(errorText(e));
     } finally {
       if (turn === generation.current) setBusy(false);
     }
@@ -174,7 +176,17 @@ export function SearchPage() {
     if (ran?.query != null && input === ran.query) void run(ran.query, options);
   }
 
-  const { visible, footer, view, cardSize, turnPage } = usePaging(results, {
+  const {
+    visible,
+    footer,
+    view,
+    cardSize,
+    turnPage,
+    total,
+    loading,
+    error: pageError,
+  } = useServerPaging(loader, {
+    resetKey: String(generation.current),
     enabled: stateOfAddress().query !== null,
     views: true,
     page: ran?.page ?? 1,
@@ -339,16 +351,17 @@ export function SearchPage() {
           {disabled.map((s) => `«${SOURCE_TITLES[s]}»`).join(', ')} выключены в фильтрах
         </Typography>
       )}
-      {busy && <LinearProgress />}
+      {(busy || loading) && <LinearProgress />}
+      {pageError && <Alert severity="error">{pageError}</Alert>}
       {error && <Alert severity="error">{error}</Alert>}
       {note && (
         <Alert severity="info" onClose={() => setNote('')}>
           {note}
         </Alert>
       )}
-      {ran && !busy && (
+      {ran && !busy && !loading && !pageError && (
         <Typography variant="body2" color="text.secondary">
-          Найдено: {results.length}
+          Найдено: {total}
         </Typography>
       )}
       {view === 'grid' ? (
