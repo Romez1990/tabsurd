@@ -24,7 +24,7 @@ import { useServerStatus } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { ServiceDown, useBrowserTabTitle, withPageSize } from '@/shared/ui';
 import { filterOf, readVideosState, TAB_TITLES, TABS, type VideosState, writeVideosState } from '../model/view-state';
-import { GroupList, LIST_LIMIT, useReport, VideoList } from './lists';
+import { GroupList, VideoList } from './lists';
 import { AboutMePanel, DigestPanel } from './stats';
 
 /**
@@ -186,7 +186,7 @@ function Undownloaded({ filter, onMessage }: Props) {
         <ToggleButton value="opened_not_watched">Часто открывал, но не посмотрел</ToggleButton>
       </ToggleButtonGroup>
       <VideoList
-        load={() => reportVideos(report, { ...filter, limit: LIST_LIMIT, offset: 0 })}
+        load={(page) => reportVideos(report, { ...filter, ...page })}
         loadKey={`${report}:${JSON.stringify(filter)}`}
         withDownload={report === 'watched_not_downloaded'}
         empty="Таких видео нет"
@@ -241,7 +241,7 @@ function Top({
       </Block>
       <Block title="Растёт интерес">
         <VideoList
-          load={() => reportVideos('rising', { ...plain, limit: LIST_LIMIT, offset: 0 })}
+          load={(page) => reportVideos('rising', { ...plain, ...page })}
           loadKey={`rising:${JSON.stringify(plain)}`}
           empty="Пока ничего не растёт"
           onMessage={onMessage}
@@ -250,7 +250,7 @@ function Top({
       </Block>
       <Block title="Забытые любимые">
         <VideoList
-          load={() => reportVideos('forgotten', { ...plain, limit: LIST_LIMIT, offset: 0 })}
+          load={(page) => reportVideos('forgotten', { ...plain, ...page })}
           loadKey={`forgotten:${JSON.stringify(plain)}`}
           empty="Забытых любимых нет"
           onMessage={onMessage}
@@ -262,25 +262,20 @@ function Top({
 }
 
 function InsightGroups({ report, filter, onMessage }: Props & { report: 'rising' | 'forgotten' }) {
-  const groups = useReport(
-    async () => [
-      ...(await reportGroups(report, 'model', { ...filter, limit: 20, offset: 0 })),
-      ...(await reportGroups(report, 'channel', { ...filter, limit: 20, offset: 0 })),
-    ],
-    `${report}:${JSON.stringify(filter)}`,
-  );
-  if (groups.data?.length === 0) return null;
   return (
     <Stack spacing={1} sx={{ mt: 1 }}>
-      <Typography variant="subtitle2">Модели и каналы</Typography>
-      <GroupList
-        groups={groups.data}
-        error={groups.error}
-        filter={filter}
-        empty=""
-        onMessage={onMessage}
-        onChanged={groups.reload}
-      />
+      {(['model', 'channel'] as const).map((kind) => (
+        <Stack key={kind}>
+          <Typography variant="subtitle2">{GROUP_TITLES[kind]}</Typography>
+          <GroupList
+            load={(page) => reportGroups(report, kind, { ...filter, ...page })}
+            loadKey={JSON.stringify([report, kind, filter])}
+            filter={filter}
+            empty="Нет"
+            onMessage={onMessage}
+          />
+        </Stack>
+      ))}
     </Stack>
   );
 }
@@ -358,7 +353,7 @@ function WatchVideos({
   const repeatable = downloaded === undefined && !profile && !site;
   return (
     <VideoList
-      load={() => listVideos({ ...query, limit: LIST_LIMIT, offset: 0 })}
+      load={(page) => listVideos({ ...query, ...page })}
       loadKey={JSON.stringify(query)}
       {...(repeatable
         ? {
@@ -404,18 +399,13 @@ const GROUP_TITLES: Record<GroupKind, string> = {
 };
 
 function GroupRanking({ kind, filter, onMessage }: Props & { kind: GroupKind }) {
-  const groups = useReport(
-    () => listGroups(kind, { ...filter, limit: 50, offset: 0 }),
-    `${kind}:${JSON.stringify(filter)}`,
-  );
   return (
     <GroupList
-      groups={groups.data}
-      error={groups.error}
+      load={(page) => listGroups(kind, { ...filter, ...page })}
+      loadKey={JSON.stringify([kind, filter])}
       filter={filter}
       empty="Нет"
       onMessage={onMessage}
-      onChanged={groups.reload}
     />
   );
 }

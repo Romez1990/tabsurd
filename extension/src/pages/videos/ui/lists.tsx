@@ -17,11 +17,8 @@ import {
   type WatchFilter,
 } from '@/entities/watch';
 import { errorText, formatCount } from '@/shared/lib';
-import { usePaging } from '@/shared/ui';
+import { type PageLoader, useServerPaging } from '@/shared/ui';
 import { VideoRow } from './VideoRow';
-
-/** How many a list takes from the service at once (`_MAX_PAGE` of the service); the pages are made here. */
-export const LIST_LIMIT = 500;
 
 /** A report loaded from the service again whenever `key` changes; `reload` after a change made here. */
 export function useReport<T>(
@@ -54,7 +51,7 @@ export function VideoList({
   empty,
   onMessage,
 }: {
-  load: () => Promise<VideoReport[]>;
+  load: PageLoader<VideoReport>;
   loadKey: string;
   /** The play queue of a list the service can repeat (vlc_tracking.md, section 3); none for the reports. */
   queueOf?: (offset: number) => QueueStart;
@@ -62,18 +59,16 @@ export function VideoList({
   empty: string;
   onMessage: (text: string) => void;
 }) {
-  const { data, error, reload } = useReport(load, loadKey);
-  const videos = data ?? [];
-  const { visible, footer } = usePaging(videos, { resetKey: loadKey });
+  const { visible, footer, error, reload, offset, loading } = useServerPaging(load, { resetKey: loadKey, views: true });
   if (error) return <Alert severity="error">{error}</Alert>;
-  if (data && videos.length === 0) return <Typography color="text.secondary">{empty}</Typography>;
+  if (!loading && visible.length === 0) return <Typography color="text.secondary">{empty}</Typography>;
   return (
     <Stack spacing={1}>
-      {visible.map((video) => (
+      {visible.map((video, index) => (
         <VideoRow
           key={video.id}
           video={video}
-          queue={queueOf?.(videos.indexOf(video))}
+          queue={queueOf?.(offset + index)}
           withDownload={withDownload}
           onMessage={onMessage}
           onChanged={reload}
@@ -89,26 +84,25 @@ export function VideoList({
  * sympathy here, as on the banner of the site; `onChanged` reloads the list after it.
  */
 export function GroupList({
-  groups,
-  error,
+  load,
+  loadKey,
   filter,
   empty,
   onMessage,
-  onChanged,
 }: {
-  groups: GroupReport[] | undefined;
-  error: string;
+  load: PageLoader<GroupReport>;
+  loadKey: string;
   filter: WatchFilter;
   empty: string;
   onMessage: (text: string) => void;
-  onChanged: () => void;
 }) {
+  const { visible: groups, error, footer, reload: onChanged, loading } = useServerPaging(load, { resetKey: loadKey });
   const [open, setOpen] = useState<string | null>(null);
   if (error) return <Alert severity="error">{error}</Alert>;
-  if (groups && groups.length === 0) return <Typography color="text.secondary">{empty}</Typography>;
+  if (!loading && groups.length === 0) return <Typography color="text.secondary">{empty}</Typography>;
   return (
     <Stack spacing={1}>
-      {(groups ?? []).map((group) => {
+      {groups.map((group) => {
         const key = `${group.kind}:${group.key}`;
         return (
           <Paper key={key} variant="outlined" sx={{ px: 1.5, py: 1 }}>
@@ -141,13 +135,12 @@ export function GroupList({
             <Collapse in={open === key} unmountOnExit>
               <Box sx={{ pt: 1 }}>
                 <VideoList
-                  load={() =>
+                  load={(page) =>
                     listVideos({
                       ...filter,
                       groupKind: group.kind as GroupKind,
                       groupKey: group.key,
-                      limit: LIST_LIMIT,
-                      offset: 0,
+                      ...page,
                     })
                   }
                   loadKey={`${key}:${JSON.stringify(filter)}`}
@@ -159,6 +152,7 @@ export function GroupList({
           </Paper>
         );
       })}
+      {footer}
     </Stack>
   );
 }

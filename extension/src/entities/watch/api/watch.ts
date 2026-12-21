@@ -33,7 +33,7 @@ export interface WatchFilter {
 
 /** A page of a list. */
 export interface ListPage {
-  limit: number;
+  page_size: number;
   offset: number;
 }
 
@@ -102,7 +102,7 @@ export interface VideoListQuery extends WatchFilter, ListPage {
   groupKey?: string;
 }
 
-export async function listVideos(query: VideoListQuery): Promise<VideoReport[]> {
+export async function listVideos(query: VideoListQuery): Promise<S['VideoReportPage']> {
   const { groupKind, groupKey, ...rest } = query;
   return unwrap(
     await (await client()).GET('/api/watch/videos', {
@@ -114,11 +114,11 @@ export async function listVideos(query: VideoListQuery): Promise<VideoReport[]> 
 export async function listGroups(
   group: GroupKind,
   query: WatchFilter & ListPage & { sort?: VideoSort },
-): Promise<GroupReport[]> {
+): Promise<S['GroupReportPage']> {
   return unwrap(await (await client()).GET('/api/watch/groups', { params: { query: { group, ...query } } }));
 }
 
-export async function reportVideos(report: VideoInsight, query: WatchFilter & ListPage): Promise<VideoReport[]> {
+export async function reportVideos(report: VideoInsight, query: WatchFilter & ListPage): Promise<S['VideoReportPage']> {
   return unwrap(await (await client()).GET('/api/watch/reports/videos', { params: { query: { report, ...query } } }));
 }
 
@@ -126,7 +126,7 @@ export async function reportGroups(
   report: GroupInsight,
   group: GroupKind,
   query: WatchFilter & ListPage,
-): Promise<GroupReport[]> {
+): Promise<S['GroupReportPage']> {
   return unwrap(
     await (await client()).GET('/api/watch/reports/groups', { params: { query: { report, group, ...query } } }),
   );
