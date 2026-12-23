@@ -2798,7 +2798,7 @@ export interface components {
             folder: string;
             /**
              * Inside Model
-             * @description False — a folder without a model: a model path is refused (downloader.md, 4)
+             * @description False allows a local folder outside libraries but rejects model paths (downloader.md, 4)
              * @default true
              */
             inside_model: boolean;

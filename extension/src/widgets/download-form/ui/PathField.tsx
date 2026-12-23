@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type FolderHint, type FolderKind, folderHints, pickFolder } from '@/entities/download';
 import { errorText } from '@/shared/lib';
-import { fixTypedPath, hasNewPart, newNameProblem, PathKnowledge } from '../model/model-path';
+import { fixTypedPath, hasNewPart, isDrivePath, newNameProblem, PathKnowledge } from '../model/model-path';
 
 /** The pause after typing before the suggestions are asked for (docs/extension/pages/downloads.md, section 0). */
 const HINT_PAUSE = 150;
@@ -68,8 +68,9 @@ export function PathField({
   const highlighted = useRef<PathOption | null>(null);
   const full = prefix ? `${prefix}/${value}` : value;
   // Read on every render: the hints state changes after the knowledge learns an answer.
-  const problem = newNameProblem(full, knowledge, insideModel);
-  const willCreate = !problem && hasNewPart(full, knowledge);
+  const drivePath = isDrivePath(full);
+  const problem = drivePath ? null : newNameProblem(full, knowledge, insideModel);
+  const willCreate = !drivePath && !problem && hasNewPart(full, knowledge);
   const options: PathOption[] =
     value.trim() === '' && recent.length
       ? recent.map((path) => ({ name: path, path, kind: 'recent', exists: true, count: null }))
@@ -78,6 +79,12 @@ export function PathField({
   useEffect(() => onProblem?.(problem), [problem, onProblem]);
 
   useEffect(() => {
+    if (drivePath) {
+      setLoading(false);
+      setHints([]);
+      setError('');
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     setHints([]);
@@ -109,7 +116,7 @@ export function PathField({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [full, insideModel, knowledge]);
+  }, [full, insideModel, knowledge, drivePath]);
 
   async function pick() {
     try {

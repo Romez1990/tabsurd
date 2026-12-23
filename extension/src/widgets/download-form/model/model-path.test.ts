@@ -38,6 +38,15 @@ describe('libraryPath and absolutePath', () => {
     expect(absolutePath('r lang/ASMR/', ROOTS)).toBe('E:\\Videos\\R lang\\ASMR');
     expect(absolutePath('Unknown/x', ROOTS)).toBeNull();
   });
+
+  it('keeps external folder names when typing and reusing a recent destination', () => {
+    const folder = 'D:\\мои видео\\лето  (1)';
+    const shown = libraryPath(folder, ROOTS);
+    expect(fixTypedPath(shown, new PathKnowledge())).toBe(shown);
+    expect(absolutePath(shown, ROOTS)).toBe(folder);
+    expect(absolutePath(folder, [])).toBe(folder);
+    expect(absolutePath('D:relative', ROOTS)).toBeNull();
+  });
 });
 
 describe('insidePath and folderInside', () => {

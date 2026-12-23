@@ -19,8 +19,14 @@ export function libraryPath(folder: string, roots: readonly LibraryRoot[]): stri
   return rest ? `${root.name}/${rest}` : root.name;
 }
 
-/** The full folder of a path written from the name of a library; null if the library is not known. */
+/** A local drive path can be entered without a library name. */
+export function isDrivePath(path: string): boolean {
+  return /^[a-z]:[\\/]/i.test(path);
+}
+
+/** Resolve a drive path or a path starting with a known library name. */
 export function absolutePath(shown: string, roots: readonly LibraryRoot[]): string | null {
+  if (isDrivePath(shown)) return shown.replaceAll('/', '\\');
   const [name, ...rest] = shown.split(/[\\/]/).map((part) => part.trim());
   const root = roots.find((item) => item.name.toLowerCase() === name?.toLowerCase());
   if (!root) return null;
@@ -111,6 +117,7 @@ function parentsKey(parents: readonly string[]): string {
  * being typed stays.
  */
 export function fixTypedPath(typed: string, knowledge: PathKnowledge): string {
+  if (isDrivePath(typed)) return displayPath(typed);
   const parts = typed.split('/');
   const fixed: string[] = [];
   for (const [index, raw] of parts.entries()) {

@@ -38,8 +38,7 @@ export interface FolderPick {
 
 /**
  * Where one video goes (docs/extension/pages/downloads.md, section 0): a model found, created or picked by name with the
- * path inside it, or a folder without a model written from the name of its library. Both paths are typed with
- * suggestions or chosen in the dialog of Windows.
+ * path inside it, or a folder without a model in a library or on a local drive.
  */
 export function FolderChoice({
   folders: { roots, history },
@@ -172,7 +171,7 @@ export function FolderChoice({
       {choice === LOOSE && (
         <PathField
           label="Папка"
-          placeholder="R lang T/Dance/_Tag"
+          placeholder="R lang T/Dance/_Tag или D:/Видео"
           value={looseShown}
           onChange={setLoose}
           insideModel={false}
@@ -184,7 +183,7 @@ export function FolderChoice({
       )}
       {choice === LOOSE && unknownLibrary && (
         <Typography variant="body2" color="error">
-          Неизвестная библиотека: путь начинается с имени библиотеки
+          Укажите имя библиотеки или полный путь с буквой диска
         </Typography>
       )}
       {pickError && (
