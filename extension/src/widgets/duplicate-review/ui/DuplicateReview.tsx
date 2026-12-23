@@ -29,14 +29,22 @@ import {
   openReviewFile,
   picture,
   quality,
-  type RelatedChoice,
   searchFiles,
   sizeOf,
   stem,
 } from '../api/files';
+import {
+  automaticCensored,
+  type CensoredVersion,
+  censoredPath,
+  groupCensored,
+  isKept,
+  suffixError,
+} from '../model/censored';
 import { durationColor } from '../model/duration';
 import { mergeSympathy } from '../model/sympathy';
 import { initialSource, versionBadge } from '../model/version';
+import { CensoredRow } from './CensoredRow';
 import { Pending, Recovery } from './Recovery';
 
 const labels = {
@@ -90,13 +98,21 @@ export function DuplicateReview({
   refresh: () => void;
 }) {
   const [ids, select] = useState(group.files.map((f) => f.id));
-  const [related, setRelated] = useState<RelatedChoice[]>();
+  const [available, setAvailable] = useState<CensoredVersion[]>();
+  const [edited, setEdited] = useState<CensoredVersion[]>();
   useEffect(() => {
     let active = true;
-    setRelated(undefined);
+    setAvailable(undefined);
+    setEdited(undefined);
     loadRelated({ sources: {}, action: 'preview', ids, token: group.token, job_id: job ?? null })
       .then((data) => {
-        if (active) setRelated(data);
+        if (active)
+          setAvailable(
+            groupCensored(
+              group.files.filter((file) => ids.includes(file.id)),
+              data,
+            ),
+          );
       })
       .catch((e) => {
         if (active) setError(errorText(e));
@@ -104,7 +120,7 @@ export function DuplicateReview({
     return () => {
       active = false;
     };
-  }, [ids, group.token, job]);
+  }, [ids, group.token, group.files, job]);
   const [sources, setSources] = useState(() => previous(group));
   const [manual, override] = useState<Partial<Record<Field, string>>>({});
   const [focus, highlight] = useState(group.best ?? group.files[0]?.id);
@@ -119,6 +135,8 @@ export function DuplicateReview({
     group.files[0]!;
   const version = file('version');
   const hasVersion = chosen.some((f) => f.id === sources.version);
+  const censored = edited ?? automaticCensored(available ?? [], sources.version);
+  const related = censored.map((item) => item.choice);
   const included = chosen.filter(
     (f) => f.content === version.content || chosen.filter((x) => x.content === f.content).length === f.instances,
   );
@@ -135,8 +153,15 @@ export function DuplicateReview({
     chosen.some((f, i) => chosen.slice(i + 1).some((g) => f.content === g.content)) ||
     group.links.some((l) => l.kind === 'exact' && ids.includes(l.first) && ids.includes(l.second));
   const external = ids.some((id) => id < 0);
+  const kept = censored.filter(isKept);
+  const invalidSuffix = kept.length > 1 && kept.some(({ choice }) => suffixError(censored, choice, target));
   const invalid =
-    !hasVersion || !name.trim() || !folder.trim() || !Number.isFinite(Number(modified)) || sympathyField.invalid;
+    invalidSuffix ||
+    !hasVersion ||
+    !name.trim() ||
+    !folder.trim() ||
+    !Number.isFinite(Number(modified)) ||
+    sympathyField.invalid;
   function change(k: Field, s?: string) {
     override((prev) => ({ ...prev, [k]: s }));
   }
@@ -152,31 +177,25 @@ export function DuplicateReview({
         ids,
         sources: used,
         job_id: job ?? null,
-        ...(action === 'merge'
-          ? { version: version.id, name, folder, modified, sympathy, related: related ?? [] }
-          : {}),
+        ...(action === 'merge' ? { version: version.id, name, folder, modified, sympathy, related } : {}),
       };
       if (action === 'merge') {
         if (invalid) return;
         const destination = await decide({ ...request, action: 'preview' });
-        for (const item of related ?? []) {
-          const kept = related?.find((x) => x.source === item.version);
+        for (const item of related) {
+          const kept = related.find((x) => x.source === item.version);
           if (!kept) return;
-          const dest =
-            destination.slice(0, destination.lastIndexOf('.')) +
-            '_censored' +
-            kept.suffix +
-            kept.source.slice(kept.source.lastIndexOf('.'));
+          const dest = censoredPath(destination, kept);
           if (item.source !== kept.source) {
             if (
               !window.confirm(
-                `Объединить связанную версию и переместить её в корзину?\n${item.source}\nОстанется ${dest}`,
+                `Объединить цензурированную версию и переместить её в корзину?\n${item.source}\nОстанется содержимое ${kept.source}\nИтоговый путь: ${dest}`,
               )
             )
               return;
           } else if (
             item.source !== dest &&
-            !window.confirm(`Переместить связанную версию?\n${item.source}\n→ ${dest}`)
+            !window.confirm(`Переместить цензурированную версию?\n${item.source}\n→ ${dest}`)
           )
             return;
         }
@@ -398,71 +417,17 @@ export function DuplicateReview({
                     </tr>
                   );
                 })}
+                <CensoredRow
+                  files={group.files}
+                  token={group.token}
+                  versions={censored}
+                  target={target}
+                  manual={!!edited}
+                  change={setEdited}
+                />
               </tbody>
             </table>
           </div>
-          {!!related?.length && (
-            <Stack spacing={1}>
-              <Typography variant="subtitle1">Связанные версии</Typography>
-              {related.map((item) => (
-                <Stack key={item.source} spacing={1}>
-                  <Typography sx={{ overflowWrap: 'anywhere' }}>{item.source}</Typography>
-                  <Stack direction="row">
-                    <Button
-                      onClick={() =>
-                        void openReviewFile({ token: group.token, action: 'play', related: item }).catch((e) =>
-                          setError(errorText(e)),
-                        )
-                      }
-                    >
-                      Play
-                    </Button>
-                    <Button
-                      onClick={() =>
-                        void openReviewFile({ token: group.token, action: 'show', related: item }).catch((e) =>
-                          setError(errorText(e)),
-                        )
-                      }
-                    >
-                      Показать в папке
-                    </Button>
-                  </Stack>
-                  <label>
-                    Содержимое после объединения{' '}
-                    <select
-                      value={item.version}
-                      onChange={(event) => {
-                        const version = event.target.value;
-                        setRelated(
-                          related.map((x) =>
-                            x.source === item.source || x.version === item.source ? { ...x, version } : x,
-                          ),
-                        );
-                      }}
-                    >
-                      {related
-                        .filter((x) => x.version === x.source || x.source === item.source)
-                        .map((x) => (
-                          <option key={x.source} value={x.source}>
-                            {x.source === item.source ? 'Сохранить отдельно' : x.source}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  {item.version === item.source && (
-                    <TextField
-                      size="small"
-                      label={`${name}_censored · суффикс`}
-                      value={item.suffix}
-                      onChange={(event) =>
-                        setRelated(related.map((x) => (x === item ? { ...x, suffix: event.target.value } : x)))
-                      }
-                    />
-                  )}
-                </Stack>
-              ))}
-            </Stack>
-          )}
           {!hasVersion ? (
             <Alert severity="info">Выберите версию видео для объединения.</Alert>
           ) : (
@@ -495,7 +460,7 @@ export function DuplicateReview({
         )}
         <Button
           variant="contained"
-          disabled={busy || !related || ids.length < 2 || invalid}
+          disabled={busy || !available || ids.length < 2 || invalid}
           onClick={() => void submit('merge')}
         >
           Объединить
