@@ -30,6 +30,7 @@ import {
   searchFiles,
   stem,
 } from '../api/files';
+import { mergeSympathy } from '../model/sympathy';
 import { Pending, Recovery } from './Recovery';
 
 const labels = {
@@ -123,19 +124,15 @@ export function DuplicateReview({
   const folder = manual.folder ?? folderOf(file('folder').path);
   const modified =
     manual.modified === undefined ? file('modified').modified : String(new Date(manual.modified).getTime() * 1000000);
-  const sympathy = manual.sympathy === undefined ? rating : Number(manual.sympathy);
+  const sympathyField = mergeSympathy(chosen, rating, manual.sympathy);
+  const sympathy = sympathyField.value;
   const target = `${folder.replace(/[\\/]$/, '')}\\${name}${version.path.slice(version.path.lastIndexOf('.'))}`;
   const exact =
     chosen.some((f, i) => chosen.slice(i + 1).some((g) => f.content === g.content)) ||
     group.links.some((l) => l.kind === 'exact' && ids.includes(l.first) && ids.includes(l.second));
   const external = ids.some((id) => id < 0);
   const invalid =
-    !hasVersion ||
-    !name.trim() ||
-    !folder.trim() ||
-    !Number.isFinite(Number(modified)) ||
-    manual.sympathy === '' ||
-    (sympathy !== null && (sympathy < 0 || sympathy > 10));
+    !hasVersion || !name.trim() || !folder.trim() || !Number.isFinite(Number(modified)) || sympathyField.invalid;
   function change(k: Field, s?: string) {
     override((prev) => ({ ...prev, [k]: s }));
   }
@@ -300,6 +297,7 @@ export function DuplicateReview({
               </thead>
               <tbody>
                 {fields.map((k) => {
+                  if (k === 'sympathy' && !sympathyField.visible) return null;
                   const initial =
                     k === 'modified'
                       ? localDate(file(k).modified)
@@ -449,7 +447,8 @@ export function DuplicateReview({
             <Alert severity="info">Выберите версию видео для объединения.</Alert>
           ) : (
             <Alert severity="info" sx={{ overflowWrap: 'anywhere' }}>
-              {target} · {asDate(modified)} · Симпатия {sympathy ?? '—'}
+              {target} · {asDate(modified)}
+              {sympathyField.visible && ` · Симпатия ${sympathy ?? '—'}`}
               <br />
               Версия из {version.path}.{' '}
               {included.length < chosen.length
