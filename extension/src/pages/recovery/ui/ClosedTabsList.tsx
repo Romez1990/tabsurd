@@ -7,8 +7,8 @@ import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
 import Tooltip from '@mui/material/Tooltip';
 import { type ClosedTab, deleteClosedTab } from '@/entities/closed-tab';
-import { browser } from '@/shared/browser';
 import { formatDateTime } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 import type { RunAction } from './RecoveryPage';
 
 /** Tabs closed one by one; kept for 30 days. */
@@ -27,7 +27,7 @@ export function ClosedTabsList({ tabs, run }: { tabs: ClosedTab[]; run: RunActio
                   edge="end"
                   onClick={() =>
                     run(async () => {
-                      await browser.tabs.create({ url: t.url, active: false });
+                      await openNextTab({ url: t.url, active: false });
                       if (t.id !== undefined) await deleteClosedTab(t.id);
                     }, 'Вкладка открыта.')
                   }

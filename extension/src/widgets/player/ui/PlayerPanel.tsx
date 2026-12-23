@@ -40,8 +40,8 @@ import {
   type WatchMap,
 } from '@/entities/watch';
 import { restoreTrashedMoment } from '@/shared/api';
-import { browser } from '@/shared/browser';
 import { displayPath, errorText, formatCount } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 import { Thumbnail } from '@/shared/ui';
 import { type Load, loaded, type SectionState, sectionState } from '../model/load';
 import { invalidText } from '../model/moments';
@@ -223,7 +223,7 @@ export function PlayerPanel({
                 <Typography
                   variant="body2"
                   sx={{ flex: 1, cursor: 'pointer' }}
-                  onClick={() => void browser.tabs.create({ url: reupload.url })}
+                  onClick={() => void openNextTab({ url: reupload.url })}
                 >
                   {[
                     reupload.site,

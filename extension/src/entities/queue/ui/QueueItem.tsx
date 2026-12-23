@@ -15,9 +15,9 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ItemAction } from '@/shared/api';
-import { browser } from '@/shared/browser';
 import type { ListView } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 import { LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
 import { progressText } from '../model/format';
@@ -371,7 +371,7 @@ function QueueItemMenu({
         <MenuItem
           onClick={() => {
             onClose();
-            void browser.tabs.create({ url: item.pageUrl as string });
+            void openNextTab({ url: item.pageUrl as string });
           }}
         >
           Открыть страницу видео

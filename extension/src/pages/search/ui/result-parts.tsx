@@ -7,8 +7,8 @@ import IconButton from '@mui/material/IconButton';
 import Link from '@mui/material/Link';
 import Tooltip from '@mui/material/Tooltip';
 import { useState } from 'react';
-import { browser } from '@/shared/browser';
 import { displayPath } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 
 /** What a row and a card of a video of the archive have in common (docs/extension/pages/search.md, section 3). */
 
@@ -96,11 +96,11 @@ export function VideoPageButton({ url, overlay = false }: { url: string; overlay
         }
         onClick={(e) => {
           e.stopPropagation();
-          void browser.tabs.create({ url, active: true });
+          void openNextTab({ url, active: true });
         }}
         onAuxClick={(e) => {
           e.stopPropagation();
-          if (e.button === 1) void browser.tabs.create({ url, active: false });
+          if (e.button === 1) void openNextTab({ url, active: false });
         }}
       >
         <OpenInNewIcon fontSize="small" />

@@ -1,7 +1,7 @@
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { browser } from '@/shared/browser';
+import { openNextTab } from '@/shared/tab-opening';
 import { COMMAND_DOWNLOAD_FORM, COMMAND_SAVE_CLOSE } from '../model/commands';
 import { useCommandKeys } from '../model/use-command-keys';
 
@@ -17,7 +17,7 @@ export function ShortcutsLink() {
         Форма «Скачать» для текущей страницы: {keys[COMMAND_DOWNLOAD_FORM] ?? 'не назначено'}
       </Typography>
       {/* Only `tabs.create` can open this browser page. */}
-      <Button onClick={() => void browser.tabs.create({ url: 'chrome://extensions/shortcuts' })}>
+      <Button onClick={() => void openNextTab({ url: 'chrome://extensions/shortcuts' })}>
         Изменить горячие клавиши
       </Button>
     </Stack>

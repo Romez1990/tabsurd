@@ -2,6 +2,7 @@ import { monthStart, weekStart } from '@/entities/watch';
 import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import { HOUR } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 
 /**
  * The notification of a ready digest (docs/extension/pages/videos.md, section 1): a week is ready on Wednesday at 6:00,
@@ -57,6 +58,6 @@ export function onDigestNotificationClick(id: string): boolean {
   if (!id.startsWith(DIGEST_NOTIFICATION_PREFIX)) return false;
   const period = id.slice(DIGEST_NOTIFICATION_PREFIX.length);
   void browser.notifications.clear(id);
-  void browser.tabs.create({ url: `${browser.runtime.getURL('/app.html')}#videos?tab=digest&period=${period}` });
+  void openNextTab({ url: `${browser.runtime.getURL('/app.html')}#videos?tab=digest&period=${period}` });
   return true;
 }

@@ -15,15 +15,14 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import { useAttention } from '@/entities/queue';
-
 import { type PendingForm, takePendingForm } from '@/features/download-banner';
 import { COMMAND_DOWNLOAD_FORM, useCommandKeys } from '@/features/global-hotkeys';
 import { PopupSaveForm } from '@/features/save-close';
-
 import { useServerStatus } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 import { DownloadForm } from '@/widgets/download-form';
 import { PopupTabAnalysis } from './PopupTabAnalysis';
 
@@ -176,5 +175,5 @@ function Popup({ initial }: { initial: PendingForm | null }) {
 }
 
 function openSection(section: string) {
-  void browser.tabs.create({ url: `${browser.runtime.getURL('/app.html')}#${section}` });
+  void openNextTab({ url: `${browser.runtime.getURL('/app.html')}#${section}` });
 }

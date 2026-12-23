@@ -2,6 +2,7 @@ import { deleteSaved, liveTabs, type SavedItem } from '@/entities/saved';
 import { archiveCurrentSnapshot, type SnapshotTab, type SnapshotWindow } from '@/entities/snapshot';
 import { getWindowUids, newWindowUid, setWindowUid } from '@/entities/window';
 import { type Browser, browser } from '@/shared/browser';
+import { nextTabPosition } from '@/shared/tab-opening';
 
 /** "Open" a saved item: tabs open in the current window in the background, without a group; the record stays in "Saved". */
 export async function openSaved(item: SavedItem): Promise<void> {
@@ -11,7 +12,11 @@ export async function openSaved(item: SavedItem): Promise<void> {
     await browser.windows.create({ url: liveTabs(item).map((t) => t.url) });
     return;
   }
-  for (const t of liveTabs(item)) await browser.tabs.create({ windowId: target.id, url: t.url, active: false });
+  let { index } = await nextTabPosition(target.id);
+  for (const t of liveTabs(item)) {
+    const created = await browser.tabs.create({ windowId: target.id, index, url: t.url, active: false });
+    index = created.index + 1;
+  }
 }
 
 /** "Restore" a saved item (from the auto-close notification): the window or group opens as it was, the record leaves "Saved". */
@@ -55,8 +60,8 @@ async function openWindow(window: SnapshotWindow): Promise<void> {
 }
 
 /** A tab without loading the page: created in the background and discarded as soon as Chrome knows its address. */
-async function createDiscardedTab(windowId: number, tab: SnapshotTab): Promise<number> {
-  const created = await browser.tabs.create({ windowId, url: tab.url, pinned: tab.pinned, active: false });
+async function createDiscardedTab(windowId: number, tab: SnapshotTab, index?: number): Promise<number> {
+  const created = await browser.tabs.create({ windowId, index, url: tab.url, pinned: tab.pinned, active: false });
   const id = created.id;
   if (id === undefined) throw new Error('Chrome не вернул вкладку');
   // The user may close or open the tab before it is discarded: then it simply stays loaded.
@@ -123,7 +128,11 @@ export async function restoreTabs(window: SnapshotWindow, tabs: readonly Snapsho
     await openWindow({ ...window, tabs: [...tabs] });
     return;
   }
-  const created = await Promise.all(tabs.map((t) => createDiscardedTab(windowId, t)));
+  const { index } = await nextTabPosition(windowId);
+  const created: number[] = [];
+  for (const [offset, tab] of tabs.entries()) {
+    created.push(await createDiscardedTab(windowId, tab, index === undefined ? undefined : index + offset));
+  }
   await applyGroups(window, tabs, created, windowId);
 }
 

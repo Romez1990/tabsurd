@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getSaved, isLiveTab, listSaved, savedItemPageUrl, trashSavedTabAt } from '@/entities/saved';
 import { browser } from '@/shared/browser';
 import { errorText, type Hotkey, hotkeyTitle } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 import {
   Favicon,
   LIST_ITEM_ATTRIBUTE,
@@ -209,7 +210,7 @@ async function goTo(copy: Copy, background: boolean): Promise<void> {
     await browser.tabs.update(copy.tabId, { active: true });
     await browser.windows.update(copy.windowId, { focused: true });
   } else {
-    await browser.tabs.create({ url: savedItemPageUrl(copy.savedId, copy.url), active: !background });
+    await openNextTab({ url: savedItemPageUrl(copy.savedId, copy.url), active: !background });
   }
 }
 

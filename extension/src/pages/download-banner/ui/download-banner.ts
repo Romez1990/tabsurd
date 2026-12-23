@@ -16,6 +16,7 @@ import {
 import { type AttentionSnapshot, watchAttention } from '@/shared/queue-attention-state';
 import { SERVER_CASE_TEXT, type ServerCase, watchServerCases } from '@/shared/server-state';
 import { type DownloadFrameMessage, OPEN_FORM_MESSAGE } from '@/shared/site-banner-messages';
+import { openNextTab } from '@/shared/tab-opening';
 import { formatInterest, openedText, profileText, vlcText } from '@/shared/watch-format';
 import { renderChannelButtons } from './channel-buttons';
 
@@ -179,7 +180,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       const link = videoJobLink(status);
       const text = link
         ? button(caption, () => {
-            void browser.tabs.create({ url: browser.runtime.getURL('/app.html') + link }).catch(showError);
+            void openNextTab({ url: browser.runtime.getURL('/app.html') + link }).catch(showError);
           })
         : document.createElement('span');
       text.textContent = caption;
@@ -210,7 +211,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       row.append(
         item.text,
         button('Открыть очередь', () => {
-          void browser.tabs.create({ url: `${browser.runtime.getURL('/app.html')}#${section}` }).catch(showError);
+          void openNextTab({ url: `${browser.runtime.getURL('/app.html')}#${section}` }).catch(showError);
         }),
       );
       return row;

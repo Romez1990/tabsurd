@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isLiveTab, listSaved, savedItemPageUrl, savedTitle, watchSaved } from '@/entities/saved';
 import { browser } from '@/shared/browser';
+import { openNextTab } from '@/shared/tab-opening';
 
 export type PageMatch = { key: string; label: string; inside?: boolean; open: () => Promise<unknown> };
 
@@ -45,7 +46,7 @@ export async function loadPageMatches() {
           {
             key: `saved-${item.id}-${index}`,
             label: `Сохранена · ${savedTitle(item)} · вкладка ${index + 1}`,
-            open: () => browser.tabs.create({ url: savedItemPageUrl(item.id, tab.url, index) }),
+            open: () => openNextTab({ url: savedItemPageUrl(item.id, tab.url, index) }),
           },
         ];
       }),

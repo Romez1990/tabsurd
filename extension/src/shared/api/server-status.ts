@@ -9,6 +9,7 @@ import {
   watchServerCases,
   watchServerStatus,
 } from '@/shared/server-state';
+import { openNextTab } from '@/shared/tab-opening';
 
 export { SERVER_CASE_TEXT, type ServerCase, type ServerKind, type ServerStatus } from '@/shared/server-state';
 
@@ -163,7 +164,7 @@ export function onServerNotificationButton(id: string): boolean {
 export function onServerNotificationClick(id: string): boolean {
   if (!id.startsWith(LOST_NOTIFICATION_PREFIX)) return false;
   void browser.notifications.clear(id);
-  void browser.tabs.create({ url: `${browser.runtime.getURL('/app.html')}#settings` });
+  void openNextTab({ url: `${browser.runtime.getURL('/app.html')}#settings` });
   return true;
 }
 

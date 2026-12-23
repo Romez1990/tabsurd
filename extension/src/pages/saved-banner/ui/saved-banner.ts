@@ -1,8 +1,8 @@
-import { browser } from 'wxt/browser';
 import type { SavedMatch } from '@/entities/saved';
 import { groupColor } from '@/shared/group-colors';
 import { savedItemPageUrl } from '@/shared/saved-item-link';
 import type { BannerFrameMessage } from '@/shared/site-banner-messages';
+import { openNextTab } from '@/shared/tab-opening';
 
 const dateTime = new Intl.DateTimeFormat('ru', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -33,7 +33,7 @@ export function mountSavedBannerPage(root: HTMLElement): void {
     link.className = 'saved-link';
     link.textContent = match.title || 'Без названия';
     link.onclick = () => {
-      void browser.tabs.create({ url: savedItemPageUrl(match.id, params.get('url') ?? '') }).catch(console.error);
+      void openNextTab({ url: savedItemPageUrl(match.id, params.get('url') ?? '') }).catch(console.error);
     };
 
     const details = document.createElement('span');

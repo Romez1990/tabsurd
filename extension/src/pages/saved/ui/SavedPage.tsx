@@ -57,6 +57,7 @@ import {
   SEARCH_FIELD_ATTRIBUTE,
 } from '@/shared/lib';
 import { DragHandle, SortableItem, SortableList } from '@/shared/sortable';
+import { openNextTab } from '@/shared/tab-opening';
 import {
   Favicon,
   groupColor,
@@ -484,6 +485,16 @@ function SavedAccordion({
                         component="a"
                         href={t.url}
                         target="_blank"
+                        onClick={(event) => {
+                          if (event.shiftKey || event.altKey) return;
+                          event.preventDefault();
+                          void openNextTab({ url: t.url, active: !event.ctrlKey && !event.metaKey });
+                        }}
+                        onAuxClick={(event) => {
+                          if (event.button !== 1) return;
+                          event.preventDefault();
+                          void openNextTab({ url: t.url, active: false });
+                        }}
                         rel="noreferrer"
                         dense
                         selected={highlighted}

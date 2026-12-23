@@ -4,6 +4,7 @@ import { localServiceClient, ServerUnreachableError } from '@/shared/api';
 import { browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import { errorText } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 import type { Found } from './collect';
 
 /** Shows the archive video in Explorer; `shortcut`: the path of one of its shortcuts to select instead. */
@@ -40,11 +41,11 @@ export async function goTo(found: Found, background: boolean): Promise<void> {
       await browser.windows.update(found.windowId, { focused: true });
       return;
     case 'saved':
-      await browser.tabs.create({ url: savedItemPageUrl(found.savedId, found.url), active: !background });
+      await openNextTab({ url: savedItemPageUrl(found.savedId, found.url), active: !background });
       return;
     case 'closed':
     case 'snapshot':
-      await browser.tabs.create({ url: found.url, active: !background });
+      await openNextTab({ url: found.url, active: !background });
       return;
     case 'archive':
       return;

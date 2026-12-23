@@ -2,6 +2,7 @@ import { findSavedByUrl, type SavedMatch, savedItemPageUrl } from '@/entities/sa
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import { MATCHES_GLOBAL } from '@/shared/site-banner-messages';
+import { openNextTab } from '@/shared/tab-opening';
 
 export type { BannerFrameMessage } from '@/shared/site-banner-messages';
 
@@ -17,7 +18,7 @@ const BANNER_SCRIPT = '/content-scripts/saved-banner-loader.js';
 
 /** Opens "Saved" with the record expanded and tab `tabUrl` highlighted, from the banner and from the popup. */
 export async function openSavedItem(id: string, tabUrl: string): Promise<void> {
-  await browser.tabs.create({ url: savedItemPageUrl(id, tabUrl) });
+  await openNextTab({ url: savedItemPageUrl(id, tabUrl) });
 }
 
 /** Shows saved matches after download eligibility has been ruled out (site_page.md, section 1). */

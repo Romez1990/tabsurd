@@ -20,9 +20,9 @@ import {
 import { requestDownloadForm } from '@/features/download-banner';
 import { openPageAt } from '@/features/watch-tracking';
 import { serviceOrigin } from '@/shared/api';
-import { browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
 import { displayPath, errorText, formatCount } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 import { Thumbnail } from '@/shared/ui';
 
 /**
@@ -52,7 +52,7 @@ export function VideoRow({
   const report = (e: unknown) => onMessage(errorText(e));
   const open = (background: boolean) => {
     if (fileId !== null) void playFile(fileId, null, queue).catch(report);
-    else if (video.url) void browser.tabs.create({ url: video.url, active: !background });
+    else if (video.url) void openNextTab({ url: video.url, active: !background });
   };
   const pick = (seconds: number) => {
     if (fileId !== null) void playFile(fileId, seconds, queue).catch(report);
@@ -117,7 +117,7 @@ export function VideoRow({
               aria-label="Открыть страницу видео"
               onClick={(e) => {
                 e.stopPropagation();
-                void browser.tabs.create({ url: video.url as string });
+                void openNextTab({ url: video.url as string });
               }}
             >
               <OpenInNewIcon fontSize="small" />

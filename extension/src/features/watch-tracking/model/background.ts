@@ -2,6 +2,7 @@ import { type Observation, queueObservation, sendQueuedObservations } from '@/en
 import { ServerUnreachableError } from '@/shared/api';
 import { browser, hasSiteAccess } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
+import { openNextTab } from '@/shared/tab-opening';
 import { OBSERVATION_MESSAGE, SEEK_DONE_MESSAGE, SEEK_TAKE_MESSAGE, SEEK_WAIT_MS } from '@/shared/watch-messages';
 import { BROWSER_PLAYING_KEY, type BrowserPlaying, selectBrowserPlayback } from './browser-playing';
 
@@ -121,7 +122,7 @@ async function sendNow(): Promise<void> {
  * docs/extension/technologies.md, section 2.7). Works from any extension page: it needs `storage.session`.
  */
 export async function openPageAt(url: string, seconds: number, active = true): Promise<void> {
-  const tab = await browser.tabs.create({ url, active });
+  const tab = await openNextTab({ url, active });
   if (tab.id === undefined) return;
   await browser.storage.session.set({ [seekKey(tab.id)]: { seconds, at: Date.now() } });
 }

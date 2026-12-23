@@ -46,6 +46,7 @@ import {
 import { type Browser, browser } from '@/shared/browser';
 import { PAGE_CHANGED_MESSAGE } from '@/shared/site-banner-messages';
 import { LOCAL_SETTINGS_KEY } from '@/shared/site-settings';
+import { openNextTab } from '@/shared/tab-opening';
 import { onPlayerSnapshot, startSharedPlayer } from './background-player';
 import { ensureWeeklyBackup, listenForBackupEvents, WEEKLY_BACKUP_ALARM } from './weekly-backup';
 
@@ -189,7 +190,7 @@ async function showWindowBanner(windowId: number): Promise<void> {
 /** After installation the "First run" page opens (docs/extension/pages/onboarding.md). */
 async function onExtensionInstalled(details: Browser.runtime.InstalledDetails): Promise<void> {
   if (details.reason !== 'install') return;
-  await browser.tabs.create({ url: browser.runtime.getURL('/onboarding.html') });
+  await openNextTab({ url: browser.runtime.getURL('/onboarding.html') });
 }
 
 /** Auto-close (docs/extension/specification.md, section 3.2), together with snapshot history, every 10 minutes. */
@@ -216,5 +217,5 @@ async function returnAutoClosed(notificationId: string): Promise<void> {
 }
 
 async function openAppSection(section: string): Promise<void> {
-  await browser.tabs.create({ url: `${browser.runtime.getURL('/app.html')}#${section}` });
+  await openNextTab({ url: `${browser.runtime.getURL('/app.html')}#${section}` });
 }
