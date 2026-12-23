@@ -6661,7 +6661,9 @@ export interface operations {
     };
     play_video: {
         parameters: {
-            query?: never;
+            query?: {
+                prefer_censored?: boolean;
+            };
             header?: never;
             path: {
                 file_id: number;
@@ -8099,7 +8101,9 @@ export interface operations {
     };
     play_message_video: {
         parameters: {
-            query?: never;
+            query?: {
+                prefer_censored?: boolean;
+            };
             header?: never;
             path: {
                 message_id: number;
@@ -10196,6 +10200,7 @@ export interface operations {
         parameters: {
             query?: {
                 which?: "original" | "compressed";
+                prefer_censored?: boolean;
             };
             header?: never;
             path: {

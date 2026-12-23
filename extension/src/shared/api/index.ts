@@ -5,6 +5,7 @@ export {
   serviceOrigin,
 } from './local-service/client';
 export { connectedClient, serviceErrorText } from './local-service/connected';
+export { playbackQuery } from './local-service/playback';
 export {
   chooseCompressedCopy,
   continueTransfer,

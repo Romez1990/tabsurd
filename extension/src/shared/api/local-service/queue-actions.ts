@@ -1,4 +1,5 @@
 import { connectedClient, serviceErrorText } from './connected';
+import { playbackQuery } from './playback';
 import type { components } from './schema';
 
 /**
@@ -23,7 +24,7 @@ export type ItemFile = 'original' | 'compressed';
 export async function playQueueItem(queue: QueueName, id: number, which: ItemFile): Promise<void> {
   done(
     await (await client()).POST('/api/{queue}/jobs/{job_id}/play', {
-      params: { path: { queue, job_id: id }, query: { which } },
+      params: { path: { queue, job_id: id }, query: { which, ...(await playbackQuery()) } },
     }),
   );
 }

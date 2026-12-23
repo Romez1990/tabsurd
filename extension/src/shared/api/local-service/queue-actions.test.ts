@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { updateSettings } from '@/shared/config';
 import { localServiceClient } from './client';
 import {
   doneKeptOriginal,
@@ -93,6 +94,21 @@ describe('actions on both queues', () => {
     expect(sent).toEqual([
       `POST /api/${queue}/jobs/2/play?which=compressed`,
       `POST /api/${queue}/jobs/2/play?which=original`,
+    ]);
+  });
+
+  it('uses the current censored preference only for playback', async () => {
+    const sent = recordRequests();
+    await updateSettings({ preferCensored: true });
+    try {
+      await playQueueItem('downloads', 2, 'compressed');
+      await queueItemAction('downloads', 2, 'show');
+    } finally {
+      await updateSettings({ preferCensored: false });
+    }
+    expect(sent).toEqual([
+      'POST /api/downloads/jobs/2/play?which=compressed&prefer_censored=true',
+      'POST /api/downloads/jobs/2/show?which=compressed',
     ]);
   });
 

@@ -253,6 +253,13 @@ paths:
         schema:
           type: integer
           title: File Id
+      - name: prefer_censored
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Prefer Censored
       requestBody:
         content:
           application/json:
@@ -1204,6 +1211,13 @@ paths:
         schema:
           type: integer
           title: Message Id
+      - name: prefer_censored
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Prefer Censored
       requestBody:
         content:
           application/json:
@@ -2766,6 +2780,13 @@ paths:
           type: string
           default: original
           title: Which
+      - name: prefer_censored
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Prefer Censored
       responses:
         '204':
           description: Successful Response

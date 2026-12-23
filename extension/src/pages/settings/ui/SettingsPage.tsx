@@ -73,7 +73,7 @@ export function SettingsPage() {
 
       <Section
         title="Профиль"
-        hint="Название профиля Chrome на этом компьютере хранится только здесь, «Скрывать превью» — на всех компьютерах."
+        hint="Название профиля Chrome на этом компьютере хранится только здесь, настройки превью и воспроизведения — на всех компьютерах."
       >
         <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
           <TextField
@@ -98,6 +98,17 @@ export function SettingsPage() {
               />
             }
             label="Скрывать превью"
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={settings.preferCensored}
+                onChange={(e) =>
+                  void guard.track('preferCensored', () => updateSettings({ preferCensored: e.target.checked }))
+                }
+              />
+            }
+            label="Сначала цензурированная версия"
           />
         </Stack>
       </Section>

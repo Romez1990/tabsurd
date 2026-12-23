@@ -23,6 +23,7 @@ export interface SyncSettings {
   listScroll: boolean;
   /** «Скрывать превью»: a gray placeholder instead of every preview of a video (docs/extension/pages/videos.md, section 1). */
   hideThumbnails: boolean;
+  preferCensored: boolean;
 }
 
 export type ListView = 'rows' | 'grid';
@@ -53,6 +54,7 @@ const SYNC_DEFAULTS: SyncSettings = {
   cardSize: CARD_SIZE_DEFAULT,
   listScroll: false,
   hideThumbnails: false,
+  preferCensored: false,
 };
 const LOCAL_DEFAULTS: LocalSettings = {
   profileName: '',
@@ -78,6 +80,7 @@ export async function updateSettings(change: Partial<Settings>): Promise<void> {
     cardSize: next.cardSize,
     listScroll: next.listScroll,
     hideThumbnails: next.hideThumbnails,
+    preferCensored: next.preferCensored,
   };
   const local: LocalSettings = {
     profileName: next.profileName,

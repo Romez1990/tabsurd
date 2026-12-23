@@ -7,6 +7,7 @@ import {
   type LocalServiceSchemas,
   moveQueueGroup,
   moveQueueItem,
+  playbackQuery,
   playQueueItem,
   type QueueAfter,
   queueGroupAction,
@@ -254,7 +255,12 @@ export async function messageAction(
   const c = await client();
   const path = { params: { path: { message_id: id } } };
   if (action === 'show') return done(await c.POST('/api/downloads/messages/{message_id}/show', path));
-  done(await c.POST('/api/downloads/messages/{message_id}/play', { ...path, body: { start_seconds: startSeconds } }));
+  done(
+    await c.POST('/api/downloads/messages/{message_id}/play', {
+      params: { ...path.params, query: await playbackQuery() },
+      body: { start_seconds: startSeconds },
+    }),
+  );
 }
 
 /** "Compress" or "Leave as is" when the comment and the base of the archive file disagree (tidy-reel/docs/downloader.md, section 10). */
