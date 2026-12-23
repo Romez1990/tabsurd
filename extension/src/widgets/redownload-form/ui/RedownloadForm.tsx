@@ -7,7 +7,6 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
-
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
@@ -28,6 +27,7 @@ import { FolderTree, queueFileReason, type ReasonOf, useFolderTree } from '@/fea
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
+import { openNextTab } from '@/shared/tab-opening';
 import { CheckRow, Thumbnail, useCheckList } from '@/shared/ui';
 import {
   applyMatch,
@@ -327,7 +327,18 @@ function FileRow({
                   onChange={(e) => onUrl(e.target.value)}
                 >
                   {row.candidates.map((candidate) => (
-                    <MenuItem key={candidate.url} value={candidate.url}>
+                    <MenuItem
+                      component="a"
+                      key={candidate.url}
+                      {...{ href: candidate.url, value: candidate.url }}
+                      onClick={(event) => event.preventDefault()}
+                      onAuxClick={(event) => {
+                        if (event.button !== 1) return;
+                        event.preventDefault();
+                        void openNextTab({ url: candidate.url, active: false });
+                      }}
+                      sx={{ color: 'inherit', textDecoration: 'none' }}
+                    >
                       {[candidate.title, candidate.channel, candidate.published_at].filter(Boolean).join(' · ')}
                     </MenuItem>
                   ))}
