@@ -3,6 +3,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -56,7 +57,10 @@ export function FramePicker({
   } | null>(null);
   const [applyTo, setApplyTo] = useState<ReadonlySet<number> | null>(null);
   const [index, setIndex] = useState(0);
-  const [picture, setPicture] = useState<string | null>(null);
+  const [picture, setPicture] = useState<{ index: number; url: string } | null>(null);
+  const [frameError, setFrameError] = useState('');
+  const ready = picture?.index === index;
+
   const [error, setError] = useState('');
   useEffect(() => {
     void frameInfo(fileId)
@@ -71,21 +75,38 @@ export function FramePicker({
       .catch((e: unknown) => setError(errorText(e)));
   }, [fileId]);
   useEffect(() => {
-    if (!info) return;
-    let url: string | null = null;
+    if (!info || ready) return;
     let current = true;
+    setFrameError('');
     void frameUrl(fileId, index)
-      .then((made) => {
-        url = made;
-        if (current) setPicture(made);
-        else URL.revokeObjectURL(made);
+      .then(async (url) => {
+        let adopted = false;
+        try {
+          if (!current) return;
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          if (current) {
+            setPicture({ index, url });
+            adopted = true;
+          }
+        } finally {
+          if (!adopted) URL.revokeObjectURL(url);
+        }
       })
-      .catch((e: unknown) => setError(errorText(e)));
+      .catch((e: unknown) => {
+        if (current) setFrameError(errorText(e));
+      });
     return () => {
       current = false;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [fileId, index, info]);
+  }, [fileId, index, info, ready]);
+  useEffect(
+    () => () => {
+      if (picture) URL.revokeObjectURL(picture.url);
+    },
+    [picture],
+  );
   const run = (action: () => Promise<void>) =>
     void action()
       .then(() => {
@@ -95,7 +116,7 @@ export function FramePicker({
       .catch((e: unknown) => setError(errorText(e)));
   const last = Math.max(0, (info?.count ?? 1) - 1);
   const save = () => {
-    if (!info) return;
+    if (!info || !ready) return;
     if (applyTo === null && info.versions.length > 0) {
       setApplyTo(new Set(info.versions.map((version) => version.id)));
       return;
@@ -107,15 +128,23 @@ export function FramePicker({
       <DialogTitle>Выбрать превью</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error">{error}</Alert>}
+        {!ready && frameError && <Alert severity="error">{frameError}</Alert>}
         {applyTo && info ? (
           <VersionTicks versions={info.versions} applyTo={applyTo} onChange={setApplyTo} />
         ) : (
-          <FrameView picture={picture} index={index} last={last} fps={info?.fps ?? 0} setIndex={setIndex} />
+          <FrameView
+            loading={!ready && !frameError && (!!info || !error)}
+            picture={picture?.url ?? null}
+            index={index}
+            last={last}
+            fps={info?.fps ?? 0}
+            setIndex={setIndex}
+          />
         )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Отмена</Button>
-        <Button variant="contained" disabled={!info} onClick={save}>
+        <Button variant="contained" disabled={!ready} onClick={save}>
           Сохранить
         </Button>
       </DialogActions>
@@ -124,12 +153,14 @@ export function FramePicker({
 }
 
 function FrameView({
+  loading,
   picture,
   index,
   last,
   fps,
   setIndex,
 }: {
+  loading: boolean;
   picture: string | null;
   index: number;
   last: number;
@@ -145,12 +176,13 @@ function FrameView({
     return (
       <TextField
         size="small"
-        fullWidth
+        sx={{ width: isFrame ? 120 : 150, maxWidth: '100%' }}
         label={isFrame ? 'Кадр' : 'Время'}
         disabled={!fps}
         value={value}
         error={invalid}
-        helperText={isFrame ? `От 0 до ${last}` : `ММ:СС или ЧЧ:ММ:СС, до ${formatPosition(previewSeconds(last, fps))}`}
+        placeholder={isFrame ? undefined : 'ЧЧ:ММ:СС'}
+        helperText={isFrame ? `От 0 до ${last}` : `До ${formatPosition(previewSeconds(last, fps))}`}
         onFocus={(event) => event.target.select()}
         onChange={(event) => {
           const value = event.target.value;
@@ -172,12 +204,29 @@ function FrameView({
     <>
       <Box
         sx={{
+          position: 'relative',
           bgcolor: 'common.black',
           aspectRatio: '16 / 9',
           display: 'flex',
           justifyContent: 'center',
         }}
       >
+        {loading && (
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              display: 'grid',
+              placeItems: 'center',
+              bgcolor: 'rgba(0,0,0,0.45)',
+              opacity: 0,
+              '@keyframes revealFrameLoader': { to: { opacity: 1 } },
+              animation: 'revealFrameLoader 0s 200ms forwards',
+            }}
+          >
+            <CircularProgress aria-label="Загрузка кадра" sx={{ color: 'common.white' }} />
+          </Box>
+        )}
         {picture && <img src={picture} alt="" style={{ maxWidth: '100%', maxHeight: '100%' }} />}
       </Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1 }}>
@@ -189,7 +238,7 @@ function FrameView({
           <ChevronRightIcon />
         </IconButton>
       </Stack>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 1 }}>
+      <Stack direction="row" useFlexGap spacing={2} sx={{ mt: 1, flexWrap: 'wrap' }}>
         {positionField('frame')}
         {positionField('time')}
       </Stack>
