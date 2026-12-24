@@ -241,7 +241,7 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
           <Button
             onClick={() =>
               void run(async () => {
-                const picked = await pickFolder(label);
+                const picked = await pickFolder(label, patch.folder?.trim() || current || undefined);
                 if (picked) update(picked);
               })
             }
@@ -340,7 +340,11 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                 <>
                   {single && <Typography variant="body2">{first.path}</Typography>}
                   {single && field('name', 'Имя файла', first.path.split(/[\\/]/).at(-1) ?? '')}
-                  {field('folder', 'Папка назначения', '')}
+                  {field(
+                    'folder',
+                    'Папка назначения',
+                    single ? first.path.replace(/[^\\/]+$/, '').replace(/(?<!:)[\\/]$/, '') : '',
+                  )}
                   {single && first.url && field('url', 'Адрес видео', first.url)}
                   {single && field('source', 'Исходный файл', '')}
                   {(Object.keys(labels) as Flag[]).map((key) => {
