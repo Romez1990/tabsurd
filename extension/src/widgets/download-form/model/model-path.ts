@@ -1,7 +1,7 @@
 import type { FolderHint, FolderListing, LibraryRoot } from '@/entities/download';
 import { displayPath } from '@/shared/lib';
 
-/** The folder of a video inside a model when nothing else is written (docs/extension/pages/downloads.md, section 0). */
+/** The folder of a video inside a model when there is no previous selection (docs/extension/pages/downloads.md, section 0). */
 export const DEFAULT_INSIDE = 'New';
 
 /** The most hints the service gives; a full answer may have left the wanted name out. */
@@ -33,20 +33,20 @@ export function absolutePath(shown: string, roots: readonly LibraryRoot[]): stri
   return [root.path, ...rest.filter(Boolean)].join('\\');
 }
 
-/** The path of a folder inside the model with `/`, "" if it is the model itself or lies outside it. */
-export function insidePath(model: string, folder: string): string {
+/** The path of a folder inside the model with `/`, "" if it is the model itself and null outside it. */
+export function insidePath(model: string, folder: string): string | null {
   const shown = displayPath(folder);
   const base = displayPath(model);
-  return isInside(shown, base) ? shown.slice(base.length).replace(/^\//, '') : '';
+  return isInside(shown, base) ? shown.slice(base.length).replace(/^\//, '') : null;
 }
 
-/** The folder of the model where a path written inside it points; an empty path is `New`. */
+/** The folder of the model where a path written inside it points; an empty path selects the root. */
 export function folderInside(model: string, inside: string): string {
   const parts = inside
     .split('/')
     .map((part) => part.trim())
     .filter(Boolean);
-  return [model, ...(parts.length ? parts : [DEFAULT_INSIDE])].join('\\');
+  return [model, ...parts].join('\\');
 }
 
 /**

@@ -142,8 +142,10 @@ export function PathField({
           getOptionLabel={(option) => (typeof option === 'string' ? option : option.path)}
           inputValue={value}
           onInputChange={(_, typed, reason) =>
-            reason === 'input' &&
-            onChange(shownPath(fixTypedPath(prefix ? `${prefix}/${typed}` : typed, knowledge), prefix))
+            reason === 'clear'
+              ? onChange('')
+              : reason === 'input' &&
+                onChange(shownPath(fixTypedPath(prefix ? `${prefix}/${typed}` : typed, knowledge), prefix))
           }
           onChange={(_, picked) => typeof picked !== 'string' && picked && onChange(picked.path)}
           onHighlightChange={(_, option) => {

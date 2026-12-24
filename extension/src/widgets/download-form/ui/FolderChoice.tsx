@@ -5,7 +5,7 @@ import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useCallback, useLayoutEffect, useState } from 'react';
-import { listFolders, type ModelMatch } from '@/entities/download';
+import { listFolders } from '@/entities/download';
 import { errorText } from '@/shared/lib';
 import { canSaveLink, linkTarget } from '../model/link-target';
 import {
@@ -43,6 +43,7 @@ export interface FolderPick {
 export function FolderChoice({
   folders: { roots, history },
   previous,
+  previousModel,
   found,
   channelUrl,
   channelName,
@@ -50,6 +51,7 @@ export function FolderChoice({
   onChange,
 }: {
   folders: NonNullable<PreparedForm['folders']>;
+  previousModel: string | null;
   previous?: string | undefined;
   found: { models: string[]; found_by: string | null };
   channelUrl: string;
@@ -61,24 +63,27 @@ export function FolderChoice({
   const recent = history.recent;
   const [choice, setChoice] = useState(
     previous
-      ? (found.models.find((m) => insidePath(m, previous) || m === previous) ?? LOOSE)
+      ? previousModel
+        ? found.models.includes(previousModel)
+          ? previousModel
+          : ADD
+        : LOOSE
       : (found.models[0] ?? LOOSE),
   );
   const [created, setCreated] = useState<string | null>(null);
-  const [added, setAdded] = useState<ModelMatch | null>(null);
+  const [added, setAdded] = useState(previousModel);
   /** The path inside each model as the user left it, by the model folder. */
   const [insides, setInsides] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
-  const [loose, setLoose] = useState<string | null>(previous ? libraryPath(previous, roots) : null);
+  const [loose, setLoose] = useState<string | null>(previous && !previousModel ? libraryPath(previous, roots) : null);
   const [saveLink, setSaveLink] = useState(true);
   const [pickError, setPickError] = useState('');
 
-  const model =
-    choice === CREATE ? created : choice === ADD ? (added?.folder ?? null) : choice === LOOSE ? null : choice;
+  const model = choice === CREATE ? created : choice === ADD ? added : choice === LOOSE ? null : choice;
   const picked = choice === ADD;
   const linkTo = linkable ? linkTarget({ model, picked, foundBy: found.found_by, saveLink }) : null;
-  const last = model && (previous && insidePath(model, previous) ? previous : history.last(model));
-  const inside = model ? (insides[model] ?? ((last && insidePath(model, last)) || DEFAULT_INSIDE)) : undefined;
+  const last = model && (previous && model === previousModel ? previous : history.last(model));
+  const inside = model ? (insides[model] ?? (last ? insidePath(model, last) : null) ?? DEFAULT_INSIDE) : undefined;
   const looseShown = loose ?? (recent[0] ? libraryPath(recent[0], roots) : '');
   const looseFull = absolutePath(looseShown, roots);
   const unknownLibrary = looseShown.trim() !== '' && roots.length > 0 && looseFull === null;
@@ -113,13 +118,12 @@ export function FolderChoice({
       setLoose(libraryPath(chosen, roots));
       return;
     }
-    const value = insidePath(chosenModel, chosen) || DEFAULT_INSIDE;
+    const value = insidePath(chosenModel, chosen) ?? '';
     setInsides((all) => ({ ...all, [chosenModel]: value }));
     if (chosenModel.toLowerCase() === model?.toLowerCase()) return;
     const known = found.models.find((item) => item.toLowerCase() === chosenModel.toLowerCase());
     if (known) return setChoice(known);
-    const parent = libraryPath(chosenModel.slice(0, chosenModel.lastIndexOf('\\')), roots);
-    setAdded({ folder: chosenModel, name: chosenModel.slice(chosenModel.lastIndexOf('\\') + 1), category: parent });
+    setAdded(chosenModel);
     setChoice(ADD);
   }
 
@@ -146,7 +150,7 @@ export function FolderChoice({
       {choice === CREATE && !created && (
         <CreateModel channelUrl={channelUrl} channelName={channelName} onCreated={setCreated} />
       )}
-      {choice === ADD && <ModelSearchField onPick={setAdded} />}
+      {choice === ADD && <ModelSearchField onPick={(match) => setAdded(match.folder)} />}
       {model && (
         <Stack spacing={0.5}>
           <Typography variant="body2" color="text.secondary">
@@ -156,7 +160,7 @@ export function FolderChoice({
             <PathField
               key={model}
               label="Папка в модели"
-              placeholder={DEFAULT_INSIDE}
+              placeholder="Корень модели"
               value={inside}
               onChange={setInside}
               insideModel

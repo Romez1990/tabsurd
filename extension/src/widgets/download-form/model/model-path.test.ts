@@ -53,12 +53,12 @@ describe('insidePath and folderInside', () => {
   it('cuts the model off a folder', () => {
     expect(insidePath(MODEL, `${MODEL}\\Naked\\Hot`)).toBe('Naked/Hot');
     expect(insidePath(MODEL, MODEL)).toBe('');
-    expect(insidePath(MODEL, 'E:\\Videos\\R lang T\\Dance\\Bob\\New')).toBe('');
+    expect(insidePath(MODEL, 'E:\\Videos\\R lang T\\Dance\\Bob\\New')).toBeNull();
   });
 
-  it('puts a written path under the model, an empty one is New', () => {
+  it('puts a written path under the model, an empty one keeps the root', () => {
     expect(folderInside(MODEL, 'Naked/ Hot ')).toBe(`${MODEL}\\Naked\\Hot`);
-    expect(folderInside(MODEL, '')).toBe(`${MODEL}\\New`);
+    expect(folderInside(MODEL, '')).toBe(MODEL);
   });
 });
 

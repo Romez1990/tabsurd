@@ -347,6 +347,7 @@ function NewDownload({
           <FolderChoice
             folders={prepared.folders}
             previous={prepared.defaults?.folder}
+            previousModel={prepared.previousModel}
             key={url}
             found={video}
             channelUrl={video.video.channel_url ?? url}

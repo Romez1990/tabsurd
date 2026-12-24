@@ -4,6 +4,8 @@ import {
   checkVideo,
   folderHistory,
   libraryRoots,
+  listFolders,
+  popupDefaults,
   readPageCheck,
   requestPageCheck,
 } from '@/entities/download';
@@ -15,6 +17,7 @@ vi.mock('@/entities/download', () => ({
   checkChannel: vi.fn(),
   checkVideo: vi.fn(),
   folderHistory: vi.fn(),
+  listFolders: vi.fn(),
   libraryRoots: vi.fn(),
   readPageCheck: vi.fn(),
   requestPageCheck: vi.fn(),
@@ -25,6 +28,19 @@ const url = 'https://example.com/video';
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(loadPresets).mockResolvedValue([]);
+});
+
+it('recovers the queued model even when the page check missed it', async () => {
+  const model = 'D:\\Library\\Alice';
+  vi.mocked(checkVideo).mockResolvedValue({ models: [] as string[], video: { url } } as Awaited<
+    ReturnType<typeof checkVideo>
+  >);
+  vi.mocked(libraryRoots).mockResolvedValue([{ name: 'Library', path: 'D:\\Library' }]);
+  vi.mocked(listFolders).mockResolvedValue({ parent: null, folders: [{ name: 'Alice', path: model, kind: 'model' }] });
+  vi.mocked(popupDefaults).mockResolvedValue({ folder: `${model}\\Dance` } as Awaited<
+    ReturnType<typeof popupDefaults>
+  >);
+  expect(await prepareForm(url, 'video', undefined)).toMatchObject({ previousModel: model });
 });
 
 it.each(['presets', 'roots'])('starts independent work together and waits when %s arrive last', async (last) => {

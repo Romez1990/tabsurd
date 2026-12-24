@@ -4,12 +4,15 @@ import {
   checkVideo,
   folderHistory,
   libraryRoots,
+  listFolders,
   type PageKind,
   popupDefaults,
   readPageCheck,
   requestPageCheck,
 } from '@/entities/download';
 import { loadPresets } from '@/features/recompress-presets';
+
+import { insidePath, modelOfFolder } from './model-path';
 
 export type PreparedForm = Awaited<ReturnType<typeof prepareForm>>;
 
@@ -20,7 +23,12 @@ export async function prepareForm(url: string, kind: PageKind, tabId: number | u
     kind === 'video' ? loadFolders() : null,
   ]);
   const defaults = 'video' in check ? await popupDefaults(check) : null;
-  return { check, presets, folders, defaults };
+  const previousModel =
+    defaults && folders
+      ? (check.models.find((model) => insidePath(model, defaults.folder) !== null) ??
+        (await modelOfFolder(defaults.folder, folders.roots, listFolders)))
+      : null;
+  return { check, presets, folders, defaults, previousModel };
 }
 
 async function loadFolders() {
