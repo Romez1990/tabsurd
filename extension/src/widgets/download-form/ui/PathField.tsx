@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { type FolderHint, type FolderKind, folderHints, pickFolder } from '@/entities/download';
 import { errorText } from '@/shared/lib';
 import { fixTypedPath, hasNewPart, isDrivePath, newNameProblem, PathKnowledge } from '../model/model-path';
+import { pathCompletion } from '../model/path-completion';
 
 /** The pause after typing before the suggestions are asked for (docs/extension/pages/downloads.md, section 0). */
 const HINT_PAUSE = 150;
@@ -68,7 +69,7 @@ export function PathField({
   const [error, setError] = useState('');
   const firstPath = useRef(true);
   const dirty = useRef(false);
-  const highlighted = useRef<PathOption | null>(null);
+  const [open, setOpen] = useState(false);
   const full = prefix ? `${prefix}/${value}` : value;
   // Read on every render: the hints state changes after the knowledge learns an answer.
   const drivePath = isDrivePath(full);
@@ -136,6 +137,9 @@ export function PathField({
         <Autocomplete
           loading={loading}
           loadingText={<CircularProgress size={16} aria-label="Загрузка подсказок" />}
+          open={open}
+          onOpen={() => setOpen(true)}
+          onClose={() => setOpen(false)}
           freeSolo
           autoHighlight
           size="small"
@@ -163,26 +167,35 @@ export function PathField({
             if (dirty.current) onConfirm?.(value);
             dirty.current = false;
           }}
-          onHighlightChange={(_, option) => {
-            highlighted.current = option;
-          }}
-          onClose={() => {
-            highlighted.current = null;
-          }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && onConfirm && dirty.current && !event.nativeEvent.isComposing) {
+            if (!(event.target instanceof HTMLInputElement)) return;
+            if (event.nativeEvent.isComposing || event.which === 229) {
+              event.defaultMuiPrevented = true;
               event.stopPropagation();
-              if (!highlighted.current) {
-                dirty.current = false;
-                onConfirm(value);
-              }
+              return;
             }
-            // Tab completes the active suggestion and goes on to the next folder at once.
-            if (event.key !== 'Tab' || event.shiftKey || !highlighted.current) return;
-            event.preventDefault();
-            dirty.current = false;
-            onChange(`${highlighted.current.path}/`);
-            onConfirm?.(highlighted.current.path);
+            if (event.key !== 'Enter' && event.key !== 'Tab') return;
+            // MUI skips onHighlightChange for automatic highlights and freeSolo prefers typed text on Enter.
+            const id = event.target.getAttribute('aria-activedescendant');
+            const index = id ? event.target.ownerDocument.getElementById(id)?.dataset.optionIndex : undefined;
+            const completion = open && pathCompletion(event, options, index);
+            if (completion || (open && loading && event.key === 'Enter')) {
+              event.defaultMuiPrevented = true;
+              event.preventDefault();
+              event.stopPropagation();
+              if (!completion) return;
+              dirty.current = false;
+              onChange(completion.value);
+              onConfirm?.(completion.path);
+              if (completion.close) setOpen(false);
+              return;
+            }
+            if (event.key === 'Tab') return;
+            if (onConfirm && dirty.current) {
+              event.stopPropagation();
+              dirty.current = false;
+              onConfirm(value);
+            }
           }}
           renderOption={(props, option) => (
             <li {...props} key={option.path}>
