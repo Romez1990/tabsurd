@@ -64,6 +64,15 @@
 ##### Подпись коммита
 
 Используй только известные сведения о модели. В конце сообщения каждого обычного коммита оставь одну пустую строку и добавь подпись `Co-Authored-By: {agent} {model} {version} <{email}>`. Подставь имя агента, название и версию текущей модели и адрес для соавторства. Если среда добавляет подпись автоматически, не дублируй её.
+Примеры подписей для разных агентов и моделей:
+```text
+Co-Authored-By: Codex Astra 6.3 <noreply@openai.com>
+Co-Authored-By: Codex Sol 6.2 <noreply@openai.com>
+Co-Authored-By: Codex Luna 6 <noreply@openai.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
+Co-Authored-By: ZCode GLM 5.4 <noreply@z.ai>
+```
 
 ## Расширение Chrome на WXT
 
