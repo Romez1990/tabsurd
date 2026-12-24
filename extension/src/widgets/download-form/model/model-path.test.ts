@@ -133,6 +133,13 @@ describe('modelOfFolder', () => {
   };
   const list = async (path: string) => listings[path] ?? { parent: null, folders: [] };
 
+  it('prefers a known model even when the folder listing misses it', async () => {
+    const known = MODEL.toLowerCase();
+    expect(await modelOfFolder(MODEL, ROOTS, list, [known])).toBe(known);
+    expect(await modelOfFolder(`${MODEL}\\Dance`, ROOTS, list, [known])).toBe(known);
+    expect(await modelOfFolder(`${MODEL}2`, ROOTS, list, [known])).toBeNull();
+  });
+
   it('finds the model a folder lies in by the kinds the service lists', async () => {
     expect(await modelOfFolder(`${MODEL}\\Naked`, ROOTS, list)).toBe(MODEL);
     expect(await modelOfFolder(`${DANCE}\\_Tag`, ROOTS, list)).toBeNull();

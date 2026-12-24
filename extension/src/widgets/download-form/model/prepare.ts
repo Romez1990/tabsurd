@@ -12,7 +12,7 @@ import {
 } from '@/entities/download';
 import { loadPresets } from '@/features/recompress-presets';
 
-import { insidePath, modelOfFolder } from './model-path';
+import { modelOfFolder } from './model-path';
 
 export type PreparedForm = Awaited<ReturnType<typeof prepareForm>>;
 
@@ -24,10 +24,7 @@ export async function prepareForm(url: string, kind: PageKind, tabId: number | u
   ]);
   const defaults = 'video' in check ? await popupDefaults(check) : null;
   const previousModel =
-    defaults && folders
-      ? (check.models.find((model) => insidePath(model, defaults.folder) !== null) ??
-        (await modelOfFolder(defaults.folder, folders.roots, listFolders)))
-      : null;
+    defaults && folders ? await modelOfFolder(defaults.folder, folders.roots, listFolders, check.models) : null;
   return { check, presets, folders, defaults, previousModel };
 }
 

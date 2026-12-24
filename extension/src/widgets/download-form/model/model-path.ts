@@ -57,7 +57,10 @@ export async function modelOfFolder(
   folder: string,
   roots: readonly LibraryRoot[],
   list: (path: string) => Promise<FolderListing>,
+  models: readonly string[] = [],
 ): Promise<string | null> {
+  const known = models.find((model) => insidePath(model, folder) !== null);
+  if (known) return known;
   const root = roots.find((item) => isInside(displayPath(folder), displayPath(item.path)));
   if (!root) return null;
   const parts = displayPath(folder).slice(displayPath(root.path).length).split('/').filter(Boolean);

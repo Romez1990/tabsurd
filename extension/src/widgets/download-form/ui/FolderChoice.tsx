@@ -4,7 +4,7 @@ import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { listFolders } from '@/entities/download';
 import { errorText } from '@/shared/lib';
 import { canSaveLink, linkTarget } from '../model/link-target';
@@ -60,6 +60,8 @@ export function FolderChoice({
   linkable: boolean;
   onChange: (pick: FolderPick) => void;
 }) {
+  const request = useRef(0);
+  const [resolving, setResolving] = useState(false);
   const recent = history.recent;
   const [choice, setChoice] = useState(
     previous
@@ -87,13 +89,16 @@ export function FolderChoice({
   const looseShown = loose ?? (recent[0] ? libraryPath(recent[0], roots) : '');
   const looseFull = absolutePath(looseShown, roots);
   const unknownLibrary = looseShown.trim() !== '' && roots.length > 0 && looseFull === null;
-  const folder = model
-    ? inside === undefined || problem
+  const folder =
+    resolving || pickError
       ? null
-      : folderInside(model, inside)
-    : choice === LOOSE && !problem
-      ? looseFull
-      : null;
+      : model
+        ? inside === undefined || problem
+          ? null
+          : folderInside(model, inside)
+        : choice === LOOSE && !problem
+          ? looseFull
+          : null;
   const insideModel = choice !== LOOSE;
 
   useLayoutEffect(
@@ -103,26 +108,44 @@ export function FolderChoice({
 
   const setInside = useCallback((value: string) => model && setInsides((all) => ({ ...all, [model]: value })), [model]);
 
-  /** A folder chosen in the dialog for the model field: inside the same model, in another one, or without a model. */
-  async function pickedForModel(chosen: string) {
+  function cancelLookup() {
+    request.current++;
+    setResolving(false);
     setPickError('');
+  }
+
+  function confirmLoose(value: string) {
+    const path = absolutePath(value, roots);
+    if (path) void pickedForModel(path, true);
+  }
+
+  /** Resolve both path fields against the same model list, ignoring stale responses. */
+  async function pickedForModel(chosen: string, fromInput = false) {
+    const current = ++request.current;
+    setPickError('');
+    setResolving(true);
     let chosenModel: string | null;
     try {
-      chosenModel = await modelOfFolder(chosen, roots, listFolders);
+      chosenModel = await modelOfFolder(chosen, roots, listFolders, found.models);
     } catch (e) {
-      setPickError(errorText(e));
+      if (current === request.current) setPickError(errorText(e));
       return;
+    } finally {
+      if (current === request.current) setResolving(false);
     }
+    if (current !== request.current) return;
     if (!chosenModel) {
+      if (fromInput) return;
       setChoice(LOOSE);
       setLoose(libraryPath(chosen, roots));
       return;
     }
+    if (choice === LOOSE) setLoose(null);
+    setProblem(null);
     const value = insidePath(chosenModel, chosen) ?? '';
     setInsides((all) => ({ ...all, [chosenModel]: value }));
     if (chosenModel.toLowerCase() === model?.toLowerCase()) return;
-    const known = found.models.find((item) => item.toLowerCase() === chosenModel.toLowerCase());
-    if (known) return setChoice(known);
+    if (found.models.includes(chosenModel)) return setChoice(chosenModel);
     setAdded(chosenModel);
     setChoice(ADD);
   }
@@ -136,6 +159,7 @@ export function FolderChoice({
       <RadioGroup
         value={choice}
         onChange={(_, value) => {
+          cancelLookup();
           setChoice(value);
           setProblem(null);
         }}
@@ -162,7 +186,10 @@ export function FolderChoice({
               label="Папка в модели"
               placeholder="Корень модели"
               value={inside}
-              onChange={setInside}
+              onChange={(value) => {
+                cancelLookup();
+                setInside(value);
+              }}
               insideModel
               prefix={libraryPath(model, roots)}
               pickInitial={folder ?? model}
@@ -177,11 +204,15 @@ export function FolderChoice({
           label="Папка"
           placeholder="R lang T/Dance/_Tag или D:/Видео"
           value={looseShown}
-          onChange={setLoose}
+          onChange={(value) => {
+            cancelLookup();
+            setLoose(value);
+          }}
+          onConfirm={confirmLoose}
           insideModel={false}
           recent={recent.map((item) => libraryPath(item, roots))}
           pickInitial={looseFull ?? undefined}
-          onPicked={(chosen) => setLoose(libraryPath(chosen, roots))}
+          onPicked={(chosen) => void pickedForModel(chosen)}
           onProblem={setProblem}
         />
       )}

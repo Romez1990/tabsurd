@@ -46,6 +46,7 @@ export function PathField({
   recent = [],
   pickInitial,
   onPicked,
+  onConfirm,
   onProblem,
 }: {
   label: string;
@@ -57,6 +58,7 @@ export function PathField({
   recent?: readonly string[];
   /** The full folder the dialog of Windows opens at. */
   pickInitial?: string | undefined;
+  onConfirm?: (value: string) => void;
   onPicked: (folder: string) => void;
   onProblem?: (problem: string | null) => void;
 }) {
@@ -65,6 +67,7 @@ export function PathField({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const firstPath = useRef(true);
+  const dirty = useRef(false);
   const highlighted = useRef<PathOption | null>(null);
   const full = prefix ? `${prefix}/${value}` : value;
   // Read on every render: the hints state changes after the knowledge learns an answer.
@@ -141,13 +144,25 @@ export function PathField({
           filterOptions={(all) => all}
           getOptionLabel={(option) => (typeof option === 'string' ? option : option.path)}
           inputValue={value}
-          onInputChange={(_, typed, reason) =>
-            reason === 'clear'
-              ? onChange('')
-              : reason === 'input' &&
-                onChange(shownPath(fixTypedPath(prefix ? `${prefix}/${typed}` : typed, knowledge), prefix))
-          }
-          onChange={(_, picked) => typeof picked !== 'string' && picked && onChange(picked.path)}
+          onInputChange={(_, typed, reason) => {
+            if (reason !== 'input' && reason !== 'clear') return;
+            dirty.current = reason === 'input';
+            onChange(
+              reason === 'clear'
+                ? ''
+                : shownPath(fixTypedPath(prefix ? `${prefix}/${typed}` : typed, knowledge), prefix),
+            );
+          }}
+          onChange={(_, picked) => {
+            if (!picked || typeof picked === 'string') return;
+            dirty.current = false;
+            onChange(picked.path);
+            onConfirm?.(picked.path);
+          }}
+          onBlur={() => {
+            if (dirty.current) onConfirm?.(value);
+            dirty.current = false;
+          }}
           onHighlightChange={(_, option) => {
             highlighted.current = option;
           }}
@@ -155,10 +170,19 @@ export function PathField({
             highlighted.current = null;
           }}
           onKeyDown={(event) => {
+            if (event.key === 'Enter' && onConfirm && dirty.current && !event.nativeEvent.isComposing) {
+              event.stopPropagation();
+              if (!highlighted.current) {
+                dirty.current = false;
+                onConfirm(value);
+              }
+            }
             // Tab completes the active suggestion and goes on to the next folder at once.
             if (event.key !== 'Tab' || event.shiftKey || !highlighted.current) return;
             event.preventDefault();
+            dirty.current = false;
             onChange(`${highlighted.current.path}/`);
+            onConfirm?.(highlighted.current.path);
           }}
           renderOption={(props, option) => (
             <li {...props} key={option.path}>
