@@ -10,6 +10,7 @@ import { QUEUE_FILTERS } from '../model/address';
 import { empty, type Selection, select } from '../model/selection';
 
 import { startDrag } from './queue-drag';
+import { preventRangeTextSelection, selectionRow } from './queue-selection';
 
 type Kind = 'jobs' | 'groups';
 type Request = LocalServiceSchemas['Arrangement'];
@@ -216,15 +217,10 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
     >
       <Stack
         spacing={1}
+        onMouseDownCapture={preventRangeTextSelection}
         onClickCapture={(e) => {
-          if (
-            !(e.ctrlKey || e.shiftKey) ||
-            !(e.target instanceof Element) ||
-            !e.currentTarget.contains(e.target) ||
-            e.target.closest('button,input,a,[data-q-grip]')
-          )
-            return;
-          const row = e.target.closest<HTMLElement>('[data-q-job],[data-q-group]');
+          if (!(e.ctrlKey || e.shiftKey)) return;
+          const row = selectionRow(e);
           if (!row) return;
           e.stopPropagation();
           e.preventDefault();
