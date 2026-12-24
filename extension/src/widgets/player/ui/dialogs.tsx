@@ -32,6 +32,7 @@ import {
 import { formatBytes } from '@/shared/db';
 import { displayPath, errorText } from '@/shared/lib';
 import { CheckRow, useCheckList } from '@/shared/ui';
+import { previewIndex, previewSeconds } from '../model/preview-index';
 
 /**
  * «Выбрать превью» (docs/extension/pages/player.md, section 3.5): a frame large, the previous and the next frame, a
@@ -135,6 +136,38 @@ function FrameView({
   fps: number;
   setIndex: (index: number) => void;
 }) {
+  const [draft, setDraft] = useState<{ field: 'frame' | 'time'; value: string } | null>(null);
+  const positionField = (field: 'frame' | 'time') => {
+    const isFrame = field === 'frame';
+    const value =
+      draft?.field === field ? draft.value : isFrame ? String(index) : formatPosition(previewSeconds(index, fps));
+    const invalid = draft?.field === field && previewIndex(field, value, fps, last) === null;
+    return (
+      <TextField
+        size="small"
+        fullWidth
+        label={isFrame ? 'Кадр' : 'Время'}
+        disabled={!fps}
+        value={value}
+        error={invalid}
+        helperText={isFrame ? `От 0 до ${last}` : `ММ:СС или ЧЧ:ММ:СС, до ${formatPosition(previewSeconds(last, fps))}`}
+        onFocus={(event) => event.target.select()}
+        onChange={(event) => {
+          const value = event.target.value;
+          setDraft({ field, value });
+          const next = previewIndex(field, value, fps, last);
+          if (next !== null) setIndex(next);
+        }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.stopPropagation();
+            setDraft(null);
+          }
+        }}
+      />
+    );
+  };
   return (
     <>
       <Box
@@ -156,9 +189,10 @@ function FrameView({
           <ChevronRightIcon />
         </IconButton>
       </Stack>
-      <Typography variant="body2" color="text.secondary">
-        Кадр {index} · {formatPosition(fps ? index / fps : 0)}
-      </Typography>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 1 }}>
+        {positionField('frame')}
+        {positionField('time')}
+      </Stack>
     </>
   );
 }
