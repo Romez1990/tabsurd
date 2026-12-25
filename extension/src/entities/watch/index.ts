@@ -71,7 +71,6 @@ export {
 export { type MapBar, mapBars } from './model/map-bars';
 export { monthStart, periodTitle, shiftPeriod, weekStart } from './model/periods';
 export {
-  PLAYER_LIVE_KEY,
   PLAYER_PORT,
   PLAYER_STATE_KEY,
   type PlayerPosition,

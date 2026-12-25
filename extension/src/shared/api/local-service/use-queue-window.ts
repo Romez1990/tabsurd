@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useVisibleState } from '@/shared/ui';
 import { useServerStatus } from '../server-status';
 import { applyWindowMessage, type QueueWindow } from './queue-window';
-import { connectToService, type ServiceConnection, type ServiceMessage, type ServiceTopics } from './realtime';
+import {
+  connectToService,
+  followPageVisibility,
+  type ServiceConnection,
+  type ServiceMessage,
+  type ServiceTopics,
+} from './realtime';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -24,8 +30,8 @@ export interface WindowParams {
 /**
  * A page's own connection with one queue topic (docs/extension/queues.md, section 6): a snapshot of the window, then
  * diffs. Every subscription has its own number, messages of the old ones are dropped; a diff out of order means a new
- * subscription. Messages come only while the tab is visible: a hidden tab unsubscribes, a selected one subscribes
- * again and gets a fresh snapshot at once. While Tidy Reel does not answer, the page opens no connection of its own:
+ * subscription. Visibility only controls periodic updates.
+ * While Tidy Reel does not answer, the page opens no connection of its own:
  * it waits for `online` and keeps the last snapshot dimmed (docs/extension/technologies.md, section 2.6.1).
  * While `hold` is on (an item is dragged), the messages are applied but the screen keeps the old window, so the rows
  * under the pointer do not move; the screen catches up when it is off.
@@ -61,7 +67,7 @@ export function useQueueWindow<N extends QueueName>(
     const topics: ServiceTopics = {
       [name]: { filter: [...filters], offset, page_size, subscription_id: subscription.current },
     };
-    connection.current?.subscribe(document.visibilityState === 'visible' ? topics : {});
+    connection.current?.subscribe(topics);
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `subscribe` reads only refs and `name`.
@@ -85,9 +91,9 @@ export function useQueueWindow<N extends QueueName>(
       onOnline: setOnline,
     });
     connection.current = current;
-    document.addEventListener('visibilitychange', subscribe);
+    const stop = followPageVisibility(current);
     return () => {
-      document.removeEventListener('visibilitychange', subscribe);
+      stop();
       connection.current = null;
       current.close();
     };

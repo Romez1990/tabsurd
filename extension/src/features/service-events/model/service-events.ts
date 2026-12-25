@@ -60,6 +60,7 @@ export function startServiceEvents(
     // The background script does not back off: while it is awake, the service is rechecked every 5 seconds.
     () => FIRST_RETRY_MS,
   );
+  connection.setPeriodic(false);
   setLocalRecheck(() => connection?.reopen());
   connection.subscribe({ ...topics });
 }
@@ -74,6 +75,10 @@ export function subscribeToPageStatuses(urls: string[], subscriptionId: number):
 export function subscribeToPlayer(topic: PlayerTopic): void {
   topics.now_playing = topic;
   connection?.subscribe({ ...topics });
+}
+
+export function setPlayerPeriodic(enabled: boolean): void {
+  connection?.setPeriodic(enabled);
 }
 
 /** Forward a browser position on the background connection (player.md, section 3.1). */

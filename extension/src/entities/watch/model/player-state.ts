@@ -3,7 +3,6 @@ import type { WatchMap } from '../api/watch';
 
 /** Session state and the page port for the background player (player.md, sections 1–3). */
 export const PLAYER_STATE_KEY = 'sharedPlayer';
-export const PLAYER_LIVE_KEY = 'sharedPlayerLive';
 export const PLAYER_PORT = 'shared-player';
 
 type Read<T> = 'loading' | 'failed' | { data: T };
@@ -20,6 +19,7 @@ export interface PlayerVideo {
 }
 
 export interface PlayerPosition {
+  state: NowPlaying['state'];
   key: string;
   position: number;
   length: number;
@@ -30,7 +30,7 @@ export interface PlayerPosition {
   map: WatchMap | null;
 }
 
-export type Playing = PlayerVideo & Omit<PlayerPosition, 'map'>;
+export type Playing = PlayerVideo & Omit<PlayerPosition, 'map' | 'state'>;
 
 export interface SharedPlayer {
   video: PlayerVideo;

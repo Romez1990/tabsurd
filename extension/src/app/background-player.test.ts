@@ -6,11 +6,11 @@ const mock = vi.hoisted(() => ({
   changed: vi.fn(),
   stored: {} as Record<string, unknown>,
   subscribe: vi.fn(),
+  periodic: vi.fn(),
   videoCard: vi.fn(async (id: number) => ({ title: `Card ${id}` })),
 }));
 
 vi.mock('@/entities/watch', () => ({
-  PLAYER_LIVE_KEY: 'live',
   PLAYER_PORT: 'shared-player',
   PLAYER_STATE_KEY: 'player',
   remainsClosed: () => false,
@@ -19,6 +19,7 @@ vi.mock('@/entities/watch', () => ({
 vi.mock('@/features/service-events', () => ({
   sendBrowserPlayback: vi.fn(),
   subscribeToPlayer: mock.subscribe,
+  setPlayerPeriodic: mock.periodic,
 }));
 vi.mock('@/features/watch-tracking', () => ({
   BROWSER_PLAYING_KEY: 'browserPlaying',
@@ -41,14 +42,20 @@ vi.mock('@/shared/browser', () => ({
 
 function page() {
   const receive = vi.fn();
+  const postMessage = vi.fn();
   const disconnect = vi.fn();
   mock.connect.mock.calls[0]?.[0]({
     name: 'shared-player',
+    postMessage,
     sender: { url: 'chrome-extension://test/main.html' },
     onMessage: { addListener: receive },
     onDisconnect: { addListener: disconnect },
   });
-  return { send: (value: unknown) => receive.mock.calls[0]?.[0](value), close: () => disconnect.mock.calls[0]?.[0]() };
+  return {
+    postMessage,
+    send: (value: unknown) => receive.mock.calls[0]?.[0](value),
+    close: () => disconnect.mock.calls[0]?.[0](),
+  };
 }
 
 function snapshot(subscription_id: number, key: string, id: number): NowPlayingMessage {
@@ -76,9 +83,58 @@ describe('background player', () => {
 
     const first = page();
     const second = page();
+    const third = page();
+    const send = (position: number, periodic: boolean, state = 'playing') => {
+      const current = snapshot(1, 'a', 1);
+      onPlayerSnapshot({
+        ...current,
+        periodic,
+        now_playing: {
+          video: current.now_playing!.video,
+          position,
+          state,
+          length: 60,
+          queue: null,
+          has_next: false,
+          has_previous: false,
+          loop: false,
+        },
+      });
+    };
     first.send('visible');
+    second.send('hidden');
+    third.send('visible');
+    send(1, true);
+    await vi.waitFor(() => expect(third.postMessage).toHaveBeenCalledTimes(1));
+    expect(first.postMessage).toHaveBeenCalledTimes(1);
+    expect(second.postMessage).not.toHaveBeenCalled();
     second.send('visible');
     first.send('hidden');
+    await vi.waitFor(() => expect(second.postMessage).toHaveBeenCalledWith(expect.objectContaining({ position: 1 })));
+    send(2, true);
+    await vi.waitFor(() => expect(second.postMessage).toHaveBeenCalledTimes(2));
+    expect(first.postMessage).toHaveBeenCalledTimes(1);
+    second.send('hidden');
+    third.send('hidden');
+    await vi.waitFor(() => expect(mock.periodic.mock.calls).toEqual([[true], [false]]));
+    send(3, true);
+    send(4, false, 'paused');
+    send(20, false, 'paused');
+    send(20, false);
+    await vi.waitFor(() => expect(first.postMessage).toHaveBeenCalledTimes(4));
+    for (const tab of [first, second, third]) {
+      expect(tab.postMessage.mock.calls.slice(-3).map(([v]) => [v.position, v.state])).toEqual([
+        [4, 'paused'],
+        [20, 'paused'],
+        [20, 'playing'],
+      ]);
+    }
+    third.send('visible');
+    await vi.waitFor(() => expect(mock.periodic.mock.calls).toEqual([[true], [false], [true]]));
+    expect(third.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ position: 20 }));
+    third.close();
+    await vi.waitFor(() => expect(mock.periodic).toHaveBeenLastCalledWith(false));
+    expect(mock.stored).not.toHaveProperty('live');
     second.close();
     expect(mock.videoCard).toHaveBeenCalledTimes(1);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { connectToService, FIRST_RETRY_MS, LAST_RETRY_MS, nextRetryDelay } from './realtime';
+import { connectToService, FIRST_RETRY_MS, followPageVisibility, LAST_RETRY_MS, nextRetryDelay } from './realtime';
 
 describe('nextRetryDelay', () => {
   it('starts at 5 seconds and doubles up to a minute', () => {
@@ -20,6 +20,8 @@ describe('connectToService', () => {
     class TestSocket {
       static readonly OPEN = 1;
       readonly readyState = TestSocket.OPEN;
+      send = vi.fn();
+      onopen?: () => void;
       onmessage?: (event: { data: string }) => void;
       onclose?: () => void;
 
@@ -34,18 +36,37 @@ describe('connectToService', () => {
     const onMessage = vi.fn();
     const onOnline = vi.fn();
     const connection = connectToService({ onMessage, onOnline });
+    const page = Object.assign(new EventTarget(), { visibilityState: 'hidden' });
+    vi.stubGlobal('document', page);
+    const stop = followPageVisibility(connection);
     try {
       await vi.waitFor(() => expect(sockets).toHaveLength(1));
+      connection.subscribe({ trash: true });
+      sockets[0]?.onopen?.();
+      expect(sockets[0]?.send).toHaveBeenLastCalledWith(
+        JSON.stringify({ subscribe: { trash: true }, periodic: false }),
+      );
+      page.visibilityState = 'visible';
+      page.dispatchEvent(new Event('visibilitychange'));
+      expect(sockets[0]?.send).toHaveBeenLastCalledWith(JSON.stringify({ periodic: true }));
+      page.visibilityState = 'hidden';
+      page.dispatchEvent(new Event('visibilitychange'));
+      expect(sockets[0]?.send).toHaveBeenLastCalledWith(JSON.stringify({ periodic: false }));
       const message = { data: '{"type":"ping"}' };
       sockets[0]?.onmessage?.(message);
       sockets[0]?.onmessage?.(message);
       sockets[0]?.onclose?.();
       connection.reopen();
       await vi.waitFor(() => expect(sockets).toHaveLength(2));
+      sockets[1]?.onopen?.();
+      expect(sockets[1]?.send).toHaveBeenLastCalledWith(
+        JSON.stringify({ subscribe: { trash: true }, periodic: false }),
+      );
       sockets[1]?.onmessage?.(message);
       expect(onOnline.mock.calls).toEqual([[true], [false], [true]]);
       expect(onMessage).toHaveBeenCalledTimes(3);
     } finally {
+      stop();
       connection.close();
       vi.unstubAllGlobals();
     }

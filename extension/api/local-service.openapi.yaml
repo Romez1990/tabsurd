@@ -10459,6 +10459,15 @@ components:
       - since
       title: PauseModel
       type: object
+    PeriodicMessage:
+      properties:
+        periodic:
+          title: Periodic
+          type: boolean
+      required:
+      - periodic
+      title: PeriodicMessage
+      type: object
     PieceModel:
       description: The `data` of `part_of` and `shared_piece` (docs/codes.md, section 6).
       properties:
@@ -10971,6 +10980,12 @@ components:
       properties:
         subscribe:
           $ref: '#/components/schemas/Topics'
+        periodic:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          title: Periodic
       required:
       - subscribe
       title: SubscribeMessage

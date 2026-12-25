@@ -5719,6 +5719,11 @@ export interface components {
             /** Since */
             since: string;
         };
+        /** PeriodicMessage */
+        PeriodicMessage: {
+            /** Periodic */
+            periodic: boolean;
+        };
         /**
          * PieceModel
          * @description The `data` of `part_of` and `shared_piece` (docs/codes.md, section 6).
@@ -6061,6 +6066,11 @@ export interface components {
         /** SubscribeMessage */
         SubscribeMessage: {
             subscribe: components["schemas"]["Topics"];
+            /**
+             * Periodic
+             * @default null
+             */
+            periodic: boolean | null;
         };
         /** SubscriptionDownloaded */
         SubscriptionDownloaded: {

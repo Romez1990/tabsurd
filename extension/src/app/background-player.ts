@@ -1,6 +1,5 @@
 import {
   knownWatch,
-  PLAYER_LIVE_KEY,
   PLAYER_PORT,
   PLAYER_STATE_KEY,
   type PlayerPosition,
@@ -9,7 +8,7 @@ import {
   type SharedPlayer,
   videoCard,
 } from '@/entities/watch';
-import { sendBrowserPlayback, subscribeToPlayer } from '@/features/service-events';
+import { sendBrowserPlayback, setPlayerPeriodic, subscribeToPlayer } from '@/features/service-events';
 import {
   BROWSER_PLAYING_KEY,
   type BrowserPlaying,
@@ -20,6 +19,8 @@ import type { NowPlayingMessage } from '@/shared/api';
 import { type Browser, browser } from '@/shared/browser';
 
 const VLC_KEY = 'playerVlcKey';
+const pages = new Set<Browser.runtime.Port>();
+let latest: PlayerPosition | null = null;
 const views = new Set<Browser.runtime.Port>();
 let shared: SharedPlayer | null = null;
 let browserVideo: BrowserPlaying | null = null;
@@ -55,8 +56,9 @@ export function startSharedPlayer(): void {
       const starts =
         value.startedAt !== browserVideo?.startedAt || value.observation.url !== browserVideo?.observation.url;
       browserVideo = value;
+      const previousSubscription = subscriptionId;
       if (value.observation.state === 'playing' && starts) selectBrowser(value);
-      forwardBrowser(reason);
+      if (subscriptionId === previousSubscription && (reason !== 'progress' || views.size)) forwardBrowser(reason);
     });
   });
   browser.runtime.onConnect.addListener((port) => {
@@ -64,9 +66,10 @@ export function startSharedPlayer(): void {
     port.onMessage.addListener((message) =>
       serial(() => {
         const current = shared;
-        if (message === 'visible') views.add(port);
-        else if (message === 'hidden') views.delete(port);
-        else if (current && message?.close === current.video.key) {
+        if (message === 'visible' || message === 'hidden') {
+          pages.add(port);
+          setVisible(port, message === 'visible');
+        } else if (current && message?.close === current.video.key) {
           shared = { ...current, closed: true };
           save();
         } else if (current && typeof message?.refresh === 'number' && current.video.videoId === message.refresh) {
@@ -76,13 +79,12 @@ export function startSharedPlayer(): void {
           }
           loadCard(current.video.key, message.refresh);
         }
-        subscribe();
       }),
     );
     port.onDisconnect.addListener(() =>
       serial(() => {
-        views.delete(port);
-        subscribe();
+        pages.delete(port);
+        setVisible(port, false);
       }),
     );
   });
@@ -116,8 +118,9 @@ export function onPlayerSnapshot(message: NowPlayingMessage): void {
     if (selected.source === 'browser') {
       const reading = message.browser;
       if (reading && reading.video_id === selected.videoId) {
-        storePosition({
+        deliver(message.periodic, {
           key: selected.key,
+          state: reading.state,
           position: reading.position,
           length: reading.length ?? 0,
           queue: null,
@@ -128,8 +131,9 @@ export function onPlayerSnapshot(message: NowPlayingMessage): void {
         });
       } else forwardBrowser();
     } else if (vlc && 'position' in vlc && vlc.video && selected.key === `vlc:${vlc.video.key}`) {
-      storePosition({
+      deliver(message.periodic, {
         key: selected.key,
+        state: vlc.state,
         position: vlc.position,
         length: vlc.length,
         queue: vlc.queue,
@@ -166,7 +170,7 @@ function select(video: PlayerVideo): void {
   }
   cardRequest++;
   shared = { video, card: 'loading', closed: remainsClosed(shared, video) };
-  void browser.storage.session.remove(PLAYER_LIVE_KEY).catch(console.error);
+  deliver(false, null);
   save();
   subscribe();
   if (video.videoId !== null) loadCard(video.key, video.videoId);
@@ -214,10 +218,12 @@ function loadCard(key: string, videoId: number): void {
 }
 
 function subscribe(): void {
-  const next = shared?.video.source ?? 'vlc';
-  if (topicKey === next) return;
+  const source = shared?.video.source ?? 'vlc';
+  // Different browser videos can both have a null video_id before the first observations are saved.
+  const next = source === 'browser' ? shared?.video.key : source;
+  if (!next || topicKey === next) return;
   topicKey = next;
-  subscribeToPlayer({ source: next, subscription_id: ++subscriptionId });
+  subscribeToPlayer({ source, subscription_id: ++subscriptionId });
   forwardBrowser();
 }
 
@@ -238,6 +244,32 @@ function save(): void {
   void browser.storage.session.set({ [PLAYER_STATE_KEY]: shared }).catch(console.error);
 }
 
-function storePosition(position: PlayerPosition): void {
-  void browser.storage.session.set({ [PLAYER_LIVE_KEY]: position }).catch(console.error);
+function setVisible(port: Browser.runtime.Port, visible: boolean): void {
+  if (visible === views.has(port)) return;
+  if (visible) {
+    views.add(port);
+    if (views.size === 1) {
+      forwardBrowser('progress');
+      setPlayerPeriodic(true);
+    }
+    if (latest) postPosition(port, latest);
+  } else {
+    views.delete(port);
+    if (!views.size) setPlayerPeriodic(false);
+  }
+}
+
+function deliver(periodic: boolean, position: PlayerPosition | null): void {
+  latest = position;
+  for (const port of periodic ? views : pages) postPosition(port, position);
+}
+
+function postPosition(port: Browser.runtime.Port, position: PlayerPosition | null): void {
+  try {
+    port.postMessage(position);
+  } catch {
+    // Chrome can close a page before its disconnect callback runs.
+    pages.delete(port);
+    setVisible(port, false);
+  }
 }

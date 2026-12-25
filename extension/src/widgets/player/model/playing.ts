@@ -1,11 +1,5 @@
 import { useEffect, useRef } from 'react';
-import {
-  PLAYER_LIVE_KEY,
-  PLAYER_PORT,
-  PLAYER_STATE_KEY,
-  type PlayerPosition,
-  type SharedPlayer,
-} from '@/entities/watch';
+import { PLAYER_PORT, PLAYER_STATE_KEY, type PlayerPosition, type SharedPlayer } from '@/entities/watch';
 import { type Browser, browser } from '@/shared/browser';
 import { useVisibleState } from '@/shared/ui';
 
@@ -16,26 +10,17 @@ export function usePlaying() {
   const port = useRef<Browser.runtime.Port | null>(null);
   useEffect(() => {
     let active = true;
-    const seen = new Set<string>();
-    const read = (key: string, value: unknown) => {
-      if (key === PLAYER_STATE_KEY) setShared((value as SharedPlayer | undefined) ?? null);
-      if (key === PLAYER_LIVE_KEY) setPosition((value as PlayerPosition | undefined) ?? null);
-    };
+    let seen = false;
     const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-      if (area !== 'session') return;
-      for (const key of [PLAYER_STATE_KEY, PLAYER_LIVE_KEY]) {
-        if (key in changes) {
-          seen.add(key);
-          read(key, changes[key]?.newValue);
-        }
-      }
+      if (area !== 'session' || !(PLAYER_STATE_KEY in changes)) return;
+      seen = true;
+      setShared((changes[PLAYER_STATE_KEY]?.newValue as SharedPlayer | undefined) ?? null);
     };
     browser.storage.onChanged.addListener(listener);
     void browser.storage.session
-      .get([PLAYER_STATE_KEY, PLAYER_LIVE_KEY])
+      .get(PLAYER_STATE_KEY)
       .then((values) => {
-        if (!active) return;
-        for (const key of [PLAYER_STATE_KEY, PLAYER_LIVE_KEY]) if (!seen.has(key)) read(key, values[key]);
+        if (active && !seen) setShared((values[PLAYER_STATE_KEY] as SharedPlayer | undefined) ?? null);
       })
       .catch(console.error);
 
@@ -44,6 +29,9 @@ export function usePlaying() {
       if (!active) return;
       const current = browser.runtime.connect({ name: PLAYER_PORT });
       port.current = current;
+      current.onMessage.addListener((position: PlayerPosition | null) => {
+        if (active && port.current === current) setPosition(position);
+      });
       current.onDisconnect.addListener(() => {
         if (port.current !== current) return;
         port.current = null;

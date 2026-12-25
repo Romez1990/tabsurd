@@ -49,6 +49,7 @@ export interface RealtimeHandlers {
 export interface ServiceConnection {
   /** Replace the topics; `{}` — the service only pings. */
   subscribe(topics: ServiceTopics): void;
+  setPeriodic(enabled: boolean): void;
   sendBrowserPlayback(playback: BrowserPlayback): void;
   close(): void;
   /** Connect at once, not waiting out the current pause: a page opened and asked for a check (section 2.6.1). */
@@ -61,6 +62,7 @@ export function connectToService(
   retryDelay: (last: number | null) => number = nextRetryDelay,
 ): ServiceConnection {
   let topics: ServiceTopics = {};
+  let periodic = true;
   let socket: WebSocket | null = null;
   let retry: number | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -88,7 +90,7 @@ export function connectToService(
       opened = true;
       retry = null;
       next.send(JSON.stringify({ auth: localServiceKey }));
-      next.send(JSON.stringify({ subscribe: topics }));
+      next.send(JSON.stringify({ subscribe: topics, periodic }));
     };
     next.onmessage = (event) => {
       if (!gotMessage) {
@@ -117,6 +119,11 @@ export function connectToService(
       topics = next;
       send({ subscribe: topics });
     },
+    setPeriodic(enabled) {
+      if (enabled === periodic) return;
+      periodic = enabled;
+      send({ periodic });
+    },
     sendBrowserPlayback(playback) {
       send({ browser_playback: playback });
     },
@@ -141,4 +148,12 @@ export function connectToService(
 /** The pause before the next try: twice the last one, from 5 seconds up to a minute. */
 export function nextRetryDelay(last: number | null): number {
   return last === null ? FIRST_RETRY_MS : Math.min(LAST_RETRY_MS, last * 2);
+}
+
+/** Only page-owned connections follow the document (queues.md, section 6). */
+export function followPageVisibility(connection: ServiceConnection): () => void {
+  const sync = () => connection.setPeriodic(document.visibilityState === 'visible');
+  document.addEventListener('visibilitychange', sync);
+  sync();
+  return () => document.removeEventListener('visibilitychange', sync);
 }
