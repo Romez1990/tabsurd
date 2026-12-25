@@ -129,11 +129,23 @@ describe('background player', () => {
         [20, 'playing'],
       ]);
     }
+    third.postMessage.mockClear();
+    second.postMessage.mockClear();
     third.send('visible');
     await vi.waitFor(() => expect(mock.periodic.mock.calls).toEqual([[true], [false], [true]]));
-    expect(third.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ position: 20 }));
+    expect(third.postMessage).not.toHaveBeenCalled();
+    second.send('visible');
+    send(45, true);
+    await vi.waitFor(() => expect(second.postMessage).toHaveBeenCalledTimes(1));
+    expect(third.postMessage).toHaveBeenCalledTimes(1);
+    expect(third.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ position: 45 }));
+    second.send('hidden');
+    send(46, false, 'paused');
     third.close();
     await vi.waitFor(() => expect(mock.periodic).toHaveBeenLastCalledWith(false));
+    first.send('visible');
+    await vi.waitFor(() => expect(first.postMessage).toHaveBeenCalledTimes(6));
+    expect(first.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ position: 46, state: 'paused' }));
     expect(mock.stored).not.toHaveProperty('live');
     second.close();
     expect(mock.videoCard).toHaveBeenCalledTimes(1);

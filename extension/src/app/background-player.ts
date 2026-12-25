@@ -249,6 +249,7 @@ function setVisible(port: Browser.runtime.Port, visible: boolean): void {
   if (visible) {
     views.add(port);
     if (views.size === 1) {
+      if (latest?.state === 'playing') latest = null;
       forwardBrowser('progress');
       setPlayerPeriodic(true);
     }
