@@ -3,6 +3,8 @@ import type { NowPlayingMessage } from '@/shared/api';
 
 const mock = vi.hoisted(() => ({
   connect: vi.fn(),
+  playback: vi.fn(),
+  forward: vi.fn(),
   changed: vi.fn(),
   stored: {} as Record<string, unknown>,
   subscribe: vi.fn(),
@@ -15,15 +17,16 @@ vi.mock('@/entities/watch', () => ({
   PLAYER_STATE_KEY: 'player',
   remainsClosed: () => false,
   videoCard: mock.videoCard,
+  knownWatch: async () => ({ video_id: null }),
 }));
 vi.mock('@/features/service-events', () => ({
-  sendBrowserPlayback: vi.fn(),
+  sendBrowserPlayback: mock.forward,
   subscribeToPlayer: mock.subscribe,
   setPlayerPeriodic: mock.periodic,
 }));
 vi.mock('@/features/watch-tracking', () => ({
   BROWSER_PLAYING_KEY: 'browserPlaying',
-  onBrowserPlayback: vi.fn(),
+  onBrowserPlayback: mock.playback,
   onBrowserObservationsRecorded: vi.fn(),
 }));
 vi.mock('@/shared/browser', () => ({
@@ -153,9 +156,43 @@ describe('background player', () => {
     first.send({ close: 'vlc:a' });
     onPlayerSnapshot(snapshot(1, 'a', 1));
     await vi.waitFor(() => expect(mock.stored.player).toMatchObject({ closed: true }));
+    expect(mock.periodic).toHaveBeenLastCalledWith(false);
+    first.postMessage.mockClear();
+    send(47, true);
+    send(48, false, 'paused');
+    await vi.waitFor(() => expect(first.postMessage).toHaveBeenCalledWith(expect.objectContaining({ position: 48 })));
+    expect(first.postMessage).toHaveBeenCalledTimes(1);
     onPlayerSnapshot(snapshot(1, 'b', 2));
     await vi.waitFor(() => expect(mock.stored.player).toMatchObject({ closed: false, video: { key: 'vlc:b' } }));
     expect(mock.subscribe).toHaveBeenCalledTimes(1);
     expect(mock.videoCard.mock.calls).toEqual([[1], [2]]);
+    expect(mock.periodic).toHaveBeenLastCalledWith(true);
+  });
+
+  it('restores active playback on worker restart and switches sources while hidden', async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    const url = 'https://example.org/video';
+    const observation = { url, state: 'playing', position: 10 };
+    mock.stored = {
+      player: { video: { source: 'browser', key: `browser:${url}`, url, videoId: 1 }, closed: false, card: 'failed' },
+      browserPlaying: { observation, tabId: 1 },
+    };
+    const { startSharedPlayer, onPlayerSnapshot } = await import('./background-player');
+    startSharedPlayer();
+    const tab = page();
+    tab.send('hidden');
+    await vi.waitFor(() => expect(mock.forward).toHaveBeenCalledWith(expect.objectContaining({ position: 10 })));
+    onPlayerSnapshot(snapshot(1, 'a', 1));
+    await vi.waitFor(() => expect(mock.subscribe).toHaveBeenLastCalledWith({ source: 'vlc', subscription_id: 2 }));
+    const play = mock.playback.mock.calls[0]?.[0];
+    play({ observation, tabId: 1, startedAt: 'new' }, 'update');
+    play({ observation: { ...observation, position: 30 }, tabId: 1, startedAt: 'new' }, 'progress');
+    await vi.waitFor(() => expect(mock.subscribe).toHaveBeenLastCalledWith({ source: 'browser', subscription_id: 3 }));
+    expect(mock.periodic).not.toHaveBeenCalled();
+    expect(mock.forward).toHaveBeenCalledTimes(2);
+    tab.send('visible');
+    await vi.waitFor(() => expect(mock.periodic).toHaveBeenCalledWith(true));
+    expect(mock.forward).toHaveBeenLastCalledWith(expect.objectContaining({ position: 30, reason: 'progress' }));
   });
 });

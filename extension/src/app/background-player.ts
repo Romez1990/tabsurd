@@ -20,6 +20,7 @@ import { type Browser, browser } from '@/shared/browser';
 
 const VLC_KEY = 'playerVlcKey';
 const pages = new Set<Browser.runtime.Port>();
+let periodicEnabled = false;
 let latest: PlayerPosition | null = null;
 const views = new Set<Browser.runtime.Port>();
 let shared: SharedPlayer | null = null;
@@ -58,7 +59,7 @@ export function startSharedPlayer(): void {
       browserVideo = value;
       const previousSubscription = subscriptionId;
       if (value.observation.state === 'playing' && starts) selectBrowser(value);
-      if (subscriptionId === previousSubscription && (reason !== 'progress' || views.size)) forwardBrowser(reason);
+      if (subscriptionId === previousSubscription && (reason !== 'progress' || periodicEnabled)) forwardBrowser(reason);
     });
   });
   browser.runtime.onConnect.addListener((port) => {
@@ -71,6 +72,7 @@ export function startSharedPlayer(): void {
           setVisible(port, message === 'visible');
         } else if (current && message?.close === current.video.key) {
           shared = { ...current, closed: true };
+          syncPeriodic();
           save();
         } else if (current && typeof message?.refresh === 'number' && current.video.videoId === message.refresh) {
           if (message.previewChanged) {
@@ -173,6 +175,7 @@ function select(video: PlayerVideo): void {
   deliver(false, null);
   save();
   subscribe();
+  syncPeriodic();
   if (video.videoId !== null) loadCard(video.key, video.videoId);
   else resolveBrowserId();
 }
@@ -246,21 +249,25 @@ function save(): void {
 
 function setVisible(port: Browser.runtime.Port, visible: boolean): void {
   if (visible === views.has(port)) return;
-  if (visible) {
-    views.add(port);
-    if (views.size === 1) {
-      if (latest?.state === 'playing') latest = null;
-      forwardBrowser('progress');
-      setPlayerPeriodic(true);
-    }
-    if (latest) postPosition(port, latest);
-  } else {
-    views.delete(port);
-    if (!views.size) setPlayerPeriodic(false);
+  if (visible) views.add(port);
+  else views.delete(port);
+  syncPeriodic();
+  if (visible && periodicEnabled && latest) postPosition(port, latest);
+}
+
+function syncPeriodic(): void {
+  const enabled = views.size > 0 && !shared?.closed;
+  if (periodicEnabled === enabled) return;
+  periodicEnabled = enabled;
+  if (enabled) {
+    if (latest?.state === 'playing') latest = null;
+    forwardBrowser('progress');
   }
+  setPlayerPeriodic(enabled);
 }
 
 function deliver(periodic: boolean, position: PlayerPosition | null): void {
+  if (periodic && !periodicEnabled) return;
   latest = position;
   for (const port of periodic ? views : pages) postPosition(port, position);
 }
