@@ -28,7 +28,7 @@ export function Player() {
 
 function ConnectedPlayer({ port }: { port: number }) {
   const [panel, setPanel] = usePlayerPanel();
-  const { shared, position, send } = usePlaying(panel.isExpanded);
+  const { shared, position, send } = usePlaying();
   const video = shared?.video;
   const isTabOpen = useTabOpen(video?.tabId ?? null, video?.url ?? null);
   const [error, setError] = useState('');

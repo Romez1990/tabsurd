@@ -10350,12 +10350,6 @@ components:
       type: object
     NowPlayingTopic:
       properties:
-        mode:
-          enum:
-          - video
-          - live
-          title: Mode
-          type: string
         source:
           default: vlc
           enum:
@@ -10367,8 +10361,6 @@ components:
           default: 0
           title: Subscription Id
           type: integer
-      required:
-      - mode
       title: NowPlayingTopic
       type: object
     NowPlayingVideo:

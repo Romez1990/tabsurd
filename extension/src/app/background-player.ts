@@ -112,7 +112,7 @@ export function onPlayerSnapshot(message: NowPlayingMessage): void {
       }
     }
     const selected = shared?.video;
-    if (!selected || !live() || message.subscription_id !== subscriptionId) return;
+    if (!selected || message.subscription_id !== subscriptionId) return;
     if (selected.source === 'browser') {
       const reading = message.browser;
       if (reading && reading.video_id === selected.videoId) {
@@ -213,22 +213,17 @@ function loadCard(key: string, videoId: number): void {
     );
 }
 
-function live(): boolean {
-  return views.size > 0 && Boolean(shared && !shared.closed);
-}
-
 function subscribe(): void {
-  const mode = live() ? 'live' : 'video';
-  const next = mode === 'live' ? `${mode}:${shared?.video.key}` : mode;
+  const next = shared?.video.source ?? 'vlc';
   if (topicKey === next) return;
   topicKey = next;
-  subscribeToPlayer({ mode, source: shared?.video.source ?? 'vlc', subscription_id: ++subscriptionId });
+  subscribeToPlayer({ source: next, subscription_id: ++subscriptionId });
   forwardBrowser();
 }
 
 function forwardBrowser(reason: 'seek' | 'progress' | 'update' = 'update'): void {
   const observation = browserVideo?.observation;
-  if (!live() || shared?.video.source !== 'browser' || observation?.url !== shared.video.url || !observation) return;
+  if (shared?.video.source !== 'browser' || observation?.url !== shared.video.url || !observation) return;
   sendBrowserPlayback({
     reason,
     subscription_id: subscriptionId,

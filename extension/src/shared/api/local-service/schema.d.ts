@@ -5650,11 +5650,6 @@ export interface components {
         /** NowPlayingTopic */
         NowPlayingTopic: {
             /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "video" | "live";
-            /**
              * Source
              * @default vlc
              * @enum {string}

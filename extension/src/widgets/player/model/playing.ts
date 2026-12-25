@@ -10,16 +10,10 @@ import { type Browser, browser } from '@/shared/browser';
 import { useVisibleState } from '@/shared/ui';
 
 /** Read a single background snapshot and signal whether this page needs live updates (player.md, sections 1–3). */
-export function usePlaying(expanded: boolean) {
+export function usePlaying() {
   const [shared, setShared] = useVisibleState<SharedPlayer | null>(null);
   const [position, setPosition] = useVisibleState<PlayerPosition | null>(null);
   const port = useRef<Browser.runtime.Port | null>(null);
-  const expandedRef = useRef(expanded);
-  useEffect(() => {
-    expandedRef.current = expanded;
-    port.current?.postMessage(expanded && document.visibilityState === 'visible' ? 'visible' : 'hidden');
-  }, [expanded]);
-
   useEffect(() => {
     let active = true;
     const seen = new Set<string>();
@@ -45,8 +39,7 @@ export function usePlaying(expanded: boolean) {
       })
       .catch(console.error);
 
-    const sync = () =>
-      port.current?.postMessage(expandedRef.current && document.visibilityState === 'visible' ? 'visible' : 'hidden');
+    const sync = () => port.current?.postMessage(document.visibilityState === 'visible' ? 'visible' : 'hidden');
     const connect = () => {
       if (!active) return;
       const current = browser.runtime.connect({ name: PLAYER_PORT });

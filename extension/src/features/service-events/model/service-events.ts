@@ -70,7 +70,7 @@ export function subscribeToPageStatuses(urls: string[], subscriptionId: number):
   connection?.subscribe({ ...topics });
 }
 
-/** Change the player's mode on the background connection (player.md, section 3.1). */
+/** Change the player's source on the background connection (player.md, section 3.1). */
 export function subscribeToPlayer(topic: PlayerTopic): void {
   topics.now_playing = topic;
   connection?.subscribe({ ...topics });

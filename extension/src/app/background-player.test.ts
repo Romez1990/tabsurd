@@ -62,12 +62,11 @@ function snapshot(subscription_id: number, key: string, id: number): NowPlayingM
 }
 
 describe('background player', () => {
-  it('shares one card and toggles one live subscription for two visible panels', async () => {
+  it('shares one card and keeps one full subscription across panel visibility changes', async () => {
     const { startSharedPlayer, onPlayerSnapshot } = await import('./background-player');
     startSharedPlayer();
     await vi.waitFor(() =>
       expect(mock.subscribe).toHaveBeenLastCalledWith({
-        mode: 'video',
         source: 'vlc',
         subscription_id: 1,
       }),
@@ -79,31 +78,16 @@ describe('background player', () => {
     const second = page();
     first.send('visible');
     second.send('visible');
-    await vi.waitFor(() =>
-      expect(mock.subscribe).toHaveBeenLastCalledWith({
-        mode: 'live',
-        source: 'vlc',
-        subscription_id: 2,
-      }),
-    );
-
     first.send('hidden');
-    await vi.waitFor(() => expect(mock.subscribe).toHaveBeenCalledTimes(2));
     second.close();
-    await vi.waitFor(() =>
-      expect(mock.subscribe).toHaveBeenLastCalledWith({
-        mode: 'video',
-        source: 'vlc',
-        subscription_id: 3,
-      }),
-    );
     expect(mock.videoCard).toHaveBeenCalledTimes(1);
 
     first.send({ close: 'vlc:a' });
-    onPlayerSnapshot(snapshot(3, 'a', 1));
+    onPlayerSnapshot(snapshot(1, 'a', 1));
     await vi.waitFor(() => expect(mock.stored.player).toMatchObject({ closed: true }));
-    onPlayerSnapshot(snapshot(3, 'b', 2));
+    onPlayerSnapshot(snapshot(1, 'b', 2));
     await vi.waitFor(() => expect(mock.stored.player).toMatchObject({ closed: false, video: { key: 'vlc:b' } }));
+    expect(mock.subscribe).toHaveBeenCalledTimes(1);
     expect(mock.videoCard.mock.calls).toEqual([[1], [2]]);
   });
 });
