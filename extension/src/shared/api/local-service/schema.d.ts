@@ -5227,6 +5227,12 @@ export interface components {
         };
         /** BrowserPlayback */
         BrowserPlayback: {
+            /**
+             * Reason
+             * @default progress
+             * @enum {string}
+             */
+            reason: "progress" | "seek" | "update";
             /** Subscription Id */
             subscription_id: number;
             /** Video Id */
@@ -5584,6 +5590,11 @@ export interface components {
         };
         /** NowPlayingMessage */
         NowPlayingMessage: {
+            /**
+             * Periodic
+             * @default false
+             */
+            periodic: boolean;
             /** Now Playing */
             now_playing: components["schemas"]["NowPlayingHeader"] | components["schemas"]["NowPlayingSnapshot"] | null;
             /** Subscription Id */

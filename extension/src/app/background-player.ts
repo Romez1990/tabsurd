@@ -10,7 +10,12 @@ import {
   videoCard,
 } from '@/entities/watch';
 import { sendBrowserPlayback, subscribeToPlayer } from '@/features/service-events';
-import { BROWSER_PLAYING_KEY, type BrowserPlaying, onBrowserObservationsRecorded } from '@/features/watch-tracking';
+import {
+  BROWSER_PLAYING_KEY,
+  type BrowserPlaying,
+  onBrowserObservationsRecorded,
+  onBrowserPlayback,
+} from '@/features/watch-tracking';
 import type { NowPlayingMessage } from '@/shared/api';
 import { type Browser, browser } from '@/shared/browser';
 
@@ -45,15 +50,13 @@ export function startSharedPlayer(): void {
   });
 
   onBrowserObservationsRecorded(() => serial(resolveBrowserId));
-  browser.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'session' || !changes[BROWSER_PLAYING_KEY]?.newValue) return;
-    const value = changes[BROWSER_PLAYING_KEY].newValue as BrowserPlaying;
+  onBrowserPlayback((value, reason) => {
     serial(() => {
       const starts =
         value.startedAt !== browserVideo?.startedAt || value.observation.url !== browserVideo?.observation.url;
       browserVideo = value;
       if (value.observation.state === 'playing' && starts) selectBrowser(value);
-      forwardBrowser();
+      forwardBrowser(reason);
     });
   });
   browser.runtime.onConnect.addListener((port) => {
@@ -223,10 +226,11 @@ function subscribe(): void {
   forwardBrowser();
 }
 
-function forwardBrowser(): void {
+function forwardBrowser(reason: 'seek' | 'progress' | 'update' = 'update'): void {
   const observation = browserVideo?.observation;
   if (!live() || shared?.video.source !== 'browser' || observation?.url !== shared.video.url || !observation) return;
   sendBrowserPlayback({
+    reason,
     subscription_id: subscriptionId,
     video_id: shared.video.videoId,
     position: observation.position,

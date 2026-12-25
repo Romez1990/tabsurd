@@ -9680,6 +9680,14 @@ components:
       type: object
     BrowserPlayback:
       properties:
+        reason:
+          default: progress
+          enum:
+          - progress
+          - seek
+          - update
+          title: Reason
+          type: string
         subscription_id:
           title: Subscription Id
           type: integer
@@ -10248,6 +10256,10 @@ components:
       type: object
     NowPlayingMessage:
       properties:
+        periodic:
+          default: false
+          title: Periodic
+          type: boolean
         now_playing:
           anyOf:
           - $ref: '#/components/schemas/NowPlayingHeader'

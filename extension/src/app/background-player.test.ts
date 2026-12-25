@@ -22,6 +22,7 @@ vi.mock('@/features/service-events', () => ({
 }));
 vi.mock('@/features/watch-tracking', () => ({
   BROWSER_PLAYING_KEY: 'browserPlaying',
+  onBrowserPlayback: vi.fn(),
   onBrowserObservationsRecorded: vi.fn(),
 }));
 vi.mock('@/shared/browser', () => ({
@@ -53,6 +54,7 @@ function page() {
 function snapshot(subscription_id: number, key: string, id: number): NowPlayingMessage {
   return {
     subscription_id,
+    periodic: false,
     browser: null,
     map: null,
     now_playing: { video: { key, id, content_id: id, file_id: id, title: 'Clip', preview: '/preview' } },

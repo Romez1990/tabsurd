@@ -1,5 +1,6 @@
 export {
   onBrowserObservationsRecorded,
+  onBrowserPlayback,
   onWatchMessage,
   openPageAt,
   scheduleSend,

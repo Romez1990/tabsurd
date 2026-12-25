@@ -40,7 +40,7 @@ export class PlayerTracker {
   private readonly players = new Map<MediaLike, PlayerState>();
 
   constructor(
-    private readonly send: (observation: Observation) => void,
+    private readonly send: (observation: Observation, reason: 'progress' | 'seek' | 'update') => void,
     private readonly page: () => PageInfo,
     private readonly now: () => number = Date.now,
     private readonly newId: () => string = () => crypto.randomUUID(),
@@ -55,7 +55,7 @@ export class PlayerTracker {
     } else if (!TOLD.has(type)) {
       return;
     }
-    this.observe(media, player, state);
+    this.observe(media, player, state, type === 'timeupdate' ? 'progress' : type === 'seeked' ? 'seek' : 'update');
   }
 
   /** The page is leaving: every player still going is stopped. */
@@ -75,22 +75,30 @@ export class PlayerTracker {
     return player;
   }
 
-  private observe(media: MediaLike, player: PlayerState, state: Observation['state']): void {
+  private observe(
+    media: MediaLike,
+    player: PlayerState,
+    state: Observation['state'],
+    reason: 'progress' | 'seek' | 'update' = 'update',
+  ): void {
     const page = this.page();
     const at = this.now();
-    this.send({
-      player_id: player.id,
-      seq: player.seq,
-      at: new Date(at).toISOString(),
-      state,
-      position: Math.max(0, media.currentTime || 0),
-      length: Number.isFinite(media.duration) && media.duration > 0 ? media.duration : null,
-      url: page.url,
-      title: page.title,
-      channel_url: page.channelUrl,
-      channel_title: page.channelTitle,
-      thumbnail_url: page.thumbnailUrl,
-    });
+    this.send(
+      {
+        player_id: player.id,
+        seq: player.seq,
+        at: new Date(at).toISOString(),
+        state,
+        position: Math.max(0, media.currentTime || 0),
+        length: Number.isFinite(media.duration) && media.duration > 0 ? media.duration : null,
+        url: page.url,
+        title: page.title,
+        channel_url: page.channelUrl,
+        channel_title: page.channelTitle,
+        thumbnail_url: page.thumbnailUrl,
+      },
+      reason,
+    );
     player.seq += 1;
     player.lastAt = at;
     player.state = state;

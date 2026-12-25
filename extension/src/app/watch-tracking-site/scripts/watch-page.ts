@@ -41,9 +41,9 @@ export function startWatchTracking(): void {
   });
 }
 
-function sendObservation(observation: Observation): void {
+function sendObservation(observation: Observation, reason: string): void {
   // The extension was updated or reloaded: this old script has no one to talk to.
-  void browser.runtime.sendMessage({ type: OBSERVATION_MESSAGE, observation }).catch(() => undefined);
+  void browser.runtime.sendMessage({ type: OBSERVATION_MESSAGE, observation, reason }).catch(() => undefined);
 }
 
 /**

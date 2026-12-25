@@ -46,10 +46,12 @@ export function onWatchMessage(
   sender: { tab?: { id?: number | undefined } | undefined },
   sendResponse: (answer: { seconds: number } | null) => void,
 ): boolean {
-  const request = message as { type?: string; observation?: Observation } | undefined;
+  const request = message as { type?: string; observation?: Observation; reason?: unknown } | undefined;
   const tabId = sender.tab?.id;
   if (request?.type === OBSERVATION_MESSAGE && request.observation) {
-    void collect(request.observation, tabId ?? null).catch((e: unknown) => console.error('watch observation lost', e));
+    void collect(request.observation, tabId ?? null, request.reason).catch((e: unknown) =>
+      console.error('watch observation lost', e),
+    );
     return false;
   }
   if (request?.type === SEEK_TAKE_MESSAGE) {
@@ -60,19 +62,38 @@ export function onWatchMessage(
   return false;
 }
 
-async function collect(observation: Observation, tabId: number | null): Promise<void> {
+type PlaybackListener = (value: BrowserPlaying, reason: 'seek' | 'progress' | 'update') => void;
+let onPlayback: PlaybackListener | undefined;
+
+/** Send player observations directly inside the background worker. */
+export function onBrowserPlayback(listener: PlaybackListener): void {
+  onPlayback = listener;
+}
+
+async function collect(observation: Observation, tabId: number | null, cause: unknown): Promise<void> {
   // The profile was disconnected while the page was open: the observation has no one to go to.
   if (!(await getSettings()).localServiceKey) return;
   await queueObservation(observation);
   // The player of the extension pages shows the last video played in a tab and goes to that tab
   // (docs/extension/pages/player.md, sections 1 and 2).
   scheduleSend();
-  const values = await browser.storage.session.get(BROWSER_PLAYING_KEY);
-  const previous = currentBrowser ?? (values[BROWSER_PLAYING_KEY] as BrowserPlaying | undefined);
+  const previous =
+    currentBrowser ??
+    ((await browser.storage.session.get(BROWSER_PLAYING_KEY))[BROWSER_PLAYING_KEY] as BrowserPlaying | undefined);
   const selected = selectBrowserPlayback(previous, observation, tabId, observedStates);
   if (!selected) return;
   currentBrowser = selected;
-  await browser.storage.session.set({ [BROWSER_PLAYING_KEY]: currentBrowser });
+  const reason =
+    cause === 'seek'
+      ? 'seek'
+      : cause === 'progress' &&
+          previous?.startedAt === selected.startedAt &&
+          previous?.observation.state === observation.state &&
+          previous.observation.length === observation.length
+        ? 'progress'
+        : 'update';
+  onPlayback?.(selected, reason);
+  if (reason !== 'progress') await browser.storage.session.set({ [BROWSER_PLAYING_KEY]: currentBrowser });
 }
 
 let onRecorded: (() => void) | undefined;

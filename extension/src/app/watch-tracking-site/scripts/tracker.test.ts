@@ -12,19 +12,33 @@ const PAGE = {
 
 function setup() {
   const sent: Observation[] = [];
+  const reasons: string[] = [];
   let now = 1_000_000;
   let ids = 0;
   const tracker = new PlayerTracker(
-    (observation) => sent.push(observation),
+    (observation, reason) => {
+      reasons.push(reason);
+      sent.push(observation);
+    },
     () => PAGE,
     () => now,
     () => `p${++ids}`,
   );
   const media: MediaLike = { currentTime: 0, duration: 300, paused: true, ended: false, currentSrc: 'blob:a' };
-  return { tracker, media, sent, tick: (ms: number) => (now += ms) };
+  return { tracker, media, sent, reasons, tick: (ms: number) => (now += ms) };
 }
 
 describe('PlayerTracker', () => {
+  it('distinguishes a seek while playing from the heartbeat', () => {
+    const { tracker, media, reasons, tick } = setup();
+    media.paused = false;
+    tracker.onEvent(media, 'play');
+    tick(HEARTBEAT_MS);
+    tracker.onEvent(media, 'timeupdate');
+    tracker.onEvent(media, 'seeked');
+    expect(reasons).toEqual(['update', 'progress', 'seek']);
+  });
+
   it('tells play and pause at once with the page and numbers the observations of a player', () => {
     const { tracker, media, sent } = setup();
     media.paused = false;
