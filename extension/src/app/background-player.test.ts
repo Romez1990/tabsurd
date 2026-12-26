@@ -215,6 +215,106 @@ describe('background player', () => {
     expect(mock.forward).toHaveBeenLastCalledWith(expect.objectContaining({ video_id: 42 }));
   });
 
+  it.each([null, 42])('keeps the lookup across tabs and stop with first result %s', async (firstId) => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    mock.stored = {};
+    let finish!: (id: number | null) => void;
+    mock.lookup
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValue(42);
+    const { startSharedPlayer } = await import('./background-player');
+    startSharedPlayer();
+    const play = mock.playback.mock.lastCall?.[0];
+    const url = 'https://example.org/video';
+    const start = (tabId: number, state = 'playing') =>
+      play(
+        {
+          observation: { url, state, player_id: String(tabId), seq: state === 'playing' ? 0 : 1, position: tabId },
+          tabId,
+          startedAt: String(tabId),
+        },
+        'update',
+      );
+    start(1);
+    await vi.waitFor(() => expect(mock.lookup).toHaveBeenCalledTimes(1));
+    mock.recorded.mock.lastCall?.[0]();
+    mock.recorded.mock.lastCall?.[0]();
+    start(2);
+    start(2, 'stopped');
+    await vi.waitFor(() =>
+      expect(mock.forward).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'stopped' })),
+    );
+    expect(mock.lookup).toHaveBeenCalledTimes(1);
+    finish(firstId);
+    await vi.waitFor(() =>
+      expect(mock.stored.player).toMatchObject({
+        video: { tabId: 2, videoId: 42 },
+        card: { data: { title: 'Card 42' } },
+      }),
+    );
+    expect(mock.forward).toHaveBeenLastCalledWith(expect.objectContaining({ video_id: 42, state: 'stopped' }));
+    expect(mock.videoCard).toHaveBeenCalledTimes(1);
+    expect(mock.lookup).toHaveBeenCalledTimes(firstId === null ? 2 : 1);
+    mock.lookup.mockReset();
+  });
+
+  it('looks up the same URL again on a new player after an empty answer', async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    mock.stored = {};
+    mock.lookup.mockResolvedValueOnce(null).mockResolvedValueOnce(42);
+    const { startSharedPlayer } = await import('./background-player');
+    startSharedPlayer();
+    const play = mock.playback.mock.lastCall?.[0];
+    const start = (player_id: string) => {
+      const observation = { url: 'https://example.org/video', state: 'playing', player_id, seq: 0, position: 0 };
+      play({ observation, tabId: 1, startedAt: 'same timestamp' }, 'update');
+    };
+    start('first');
+    await vi.waitFor(() => expect(mock.lookup).toHaveBeenCalledTimes(1));
+    start('second');
+    await vi.waitFor(() => expect(mock.videoCard).toHaveBeenCalledWith(42));
+    expect(mock.lookup).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a stale result after switching away and back to the same URL', async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    mock.stored = {};
+    let finish!: (id: number) => void;
+    mock.lookup
+      .mockImplementationOnce(
+        () =>
+          new Promise<number>((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(42);
+    const { startSharedPlayer } = await import('./background-player');
+    startSharedPlayer();
+    const play = mock.playback.mock.lastCall?.[0];
+    const start = (url: string, startedAt: string) =>
+      play({ observation: { url, state: 'playing', position: 1 }, tabId: 1, startedAt }, 'update');
+    start('https://example.org/a', '1');
+    mock.recorded.mock.lastCall?.[0]();
+    start('https://example.org/b', '2');
+    start('https://example.org/a', '3');
+    await vi.waitFor(() => expect(mock.videoCard).toHaveBeenCalledWith(42));
+    finish(99);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mock.lookup.mock.calls[0]?.[1].aborted).toBe(true);
+    expect(mock.lookup).toHaveBeenCalledTimes(3);
+    expect(mock.videoCard.mock.calls).toEqual([[42]]);
+    expect(mock.stored.player).toMatchObject({ video: { videoId: 42 } });
+  });
+
   it('restores active playback on worker restart and switches sources while hidden', async () => {
     vi.resetModules();
     vi.clearAllMocks();

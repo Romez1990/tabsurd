@@ -30,9 +30,7 @@ let subscriptionId = 0;
 let topicKey = '';
 let pending: Promise<void> = Promise.resolve();
 let cardRequest = 0;
-let lookup: AbortController | undefined;
-let lookingUp: PlayerVideo | null = null;
-let retryAfterSave = false;
+let lookup: { controller: AbortController; retryAfterSave: boolean } | undefined;
 
 function serial(action: () => void | Promise<void>): void {
   pending = pending.then(action).catch((error: unknown) => console.error('Shared player', error));
@@ -55,14 +53,17 @@ export function startSharedPlayer(): void {
 
   onBrowserObservationsRecorded(() =>
     serial(() => {
-      if (lookingUp && lookingUp === shared?.video) retryAfterSave = true;
+      if (lookup) lookup.retryAfterSave = true;
       else resolveBrowserId();
     }),
   );
   onBrowserPlayback((value, reason) => {
     serial(() => {
       const starts =
-        value.startedAt !== browserVideo?.startedAt || value.observation.url !== browserVideo?.observation.url;
+        value.startedAt !== browserVideo?.startedAt ||
+        value.observation.player_id !== browserVideo?.observation.player_id ||
+        value.tabId !== browserVideo?.tabId ||
+        value.observation.url !== browserVideo?.observation.url;
       browserVideo = value;
       const previousSubscription = subscriptionId;
       if (value.observation.state === 'playing' && starts) selectBrowser(value);
@@ -175,9 +176,11 @@ function select(video: PlayerVideo): void {
       shared = { ...shared, video: { ...shared.video, tabId: video.tabId } };
       save();
     }
+    if (video.source === 'browser') resolveBrowserId();
     return;
   }
-  lookup?.abort();
+  lookup?.controller.abort();
+  lookup = undefined;
   cardRequest++;
   shared = { video, card: 'loading', closed: remainsClosed(shared, video) };
   deliver(false, null);
@@ -190,29 +193,30 @@ function select(video: PlayerVideo): void {
 
 function resolveBrowserId(): void {
   const video = shared?.video;
-  if (!video?.url || video.videoId !== null || lookingUp === video) return;
-  lookingUp = video;
-  retryAfterSave = false;
-  lookup?.abort();
-  lookup = new AbortController();
-  void lookupVideoId(video.url, lookup.signal)
-    .then((video_id) =>
+  if (!video?.url || video.videoId !== null || lookup) return;
+  // The selected video survives tab changes and stops. Switching away invalidates this request even on return.
+  const request = { controller: new AbortController(), retryAfterSave: false };
+  lookup = request;
+  void lookupVideoId(video.url, request.controller.signal)
+    .catch((error: unknown) => {
+      console.error('Player video lookup', error);
+      return null;
+    })
+    .then((videoId) =>
       serial(() => {
-        if (shared?.video !== video || video_id === null) return;
-        shared = { ...shared, video: { ...video, videoId: video_id } };
+        if (lookup !== request) return;
+        lookup = undefined;
+        if (!shared || shared.video.key !== video.key) return;
+        if (videoId === null) {
+          if (request.retryAfterSave) resolveBrowserId();
+          return;
+        }
+        shared = { ...shared, video: { ...shared.video, videoId } };
         save();
-        loadCard(video.key, video_id);
+        loadCard(video.key, videoId);
         forwardBrowser();
       }),
-    )
-    .catch((error: unknown) => console.error('Player video lookup', error))
-    .finally(() => {
-      serial(() => {
-        if (lookingUp !== video) return;
-        lookingUp = null;
-        if (retryAfterSave && shared?.video === video) resolveBrowserId();
-      });
-    });
+    );
 }
 
 function loadCard(key: string, videoId: number): void {
