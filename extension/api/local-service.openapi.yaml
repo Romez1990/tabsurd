@@ -9809,6 +9809,18 @@ components:
       - status
       title: ChangedPageStatus
       type: object
+    ChangedPageWatch:
+      properties:
+        url:
+          title: Url
+          type: string
+        status:
+          $ref: '#/components/schemas/KnownWatchModel'
+      required:
+      - url
+      - status
+      title: ChangedPageWatch
+      type: object
     CountersModel:
       description: 'The counters at the top of a queue: open messages by kind.'
       properties:
@@ -10409,6 +10421,18 @@ components:
         subscription_id:
           title: Subscription Id
           type: integer
+        kind:
+          enum:
+          - snapshot
+          - update
+          - error
+          title: Kind
+          type: string
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
         changed:
           items:
             $ref: '#/components/schemas/ChangedPageStatus'
@@ -10416,6 +10440,8 @@ components:
           type: array
       required:
       - subscription_id
+      - kind
+      - error
       - changed
       title: PageStatusChange
       type: object
@@ -10444,6 +10470,43 @@ components:
       required:
       - urls
       title: PageStatusTopic
+      type: object
+    PageWatchChange:
+      properties:
+        subscription_id:
+          title: Subscription Id
+          type: integer
+        kind:
+          enum:
+          - snapshot
+          - update
+          - error
+          title: Kind
+          type: string
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        changed:
+          items:
+            $ref: '#/components/schemas/ChangedPageWatch'
+          title: Changed
+          type: array
+      required:
+      - subscription_id
+      - kind
+      - error
+      - changed
+      title: PageWatchChange
+      type: object
+    PageWatchMessage:
+      properties:
+        page_watch:
+          $ref: '#/components/schemas/PageWatchChange'
+      required:
+      - page_watch
+      title: PageWatchMessage
       type: object
     PauseModel:
       properties:
@@ -11102,6 +11165,11 @@ components:
           default: false
           title: Encoding Speed
           type: boolean
+        page_watch:
+          anyOf:
+          - $ref: '#/components/schemas/PageStatusTopic'
+          - type: 'null'
+          default: null
         page_status:
           anyOf:
           - $ref: '#/components/schemas/PageStatusTopic'

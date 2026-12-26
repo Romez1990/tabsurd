@@ -24,6 +24,7 @@ export type ServiceMessage =
   | S['RecompressMessage']
   | S['SubscriptionsMessage']
   | S['PageStatusMessage']
+  | S['PageWatchMessage']
   | S['TrashMessage']
   | S['UnfinishedMessage']
   | S['NeedCookiesMessage']
@@ -93,6 +94,7 @@ export function connectToService(
       next.send(JSON.stringify({ subscribe: topics, periodic }));
     };
     next.onmessage = (event) => {
+      if (socket !== next) return;
       if (!gotMessage) {
         gotMessage = true;
         handlers.onOnline?.(true);

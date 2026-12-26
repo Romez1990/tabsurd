@@ -5296,6 +5296,12 @@ export interface components {
             url: string;
             status: components["schemas"]["KnownResponse"];
         };
+        /** ChangedPageWatch */
+        ChangedPageWatch: {
+            /** Url */
+            url: string;
+            status: components["schemas"]["KnownWatchModel"];
+        };
         /**
          * CountersModel
          * @description The counters at the top of a queue: open messages by kind.
@@ -5692,6 +5698,13 @@ export interface components {
         PageStatusChange: {
             /** Subscription Id */
             subscription_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "snapshot" | "update" | "error";
+            /** Error */
+            error: string | null;
             /** Changed */
             changed: components["schemas"]["ChangedPageStatus"][];
         };
@@ -5708,6 +5721,24 @@ export interface components {
              * @default 0
              */
             subscription_id: number;
+        };
+        /** PageWatchChange */
+        PageWatchChange: {
+            /** Subscription Id */
+            subscription_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "snapshot" | "update" | "error";
+            /** Error */
+            error: string | null;
+            /** Changed */
+            changed: components["schemas"]["ChangedPageWatch"][];
+        };
+        /** PageWatchMessage */
+        PageWatchMessage: {
+            page_watch: components["schemas"]["PageWatchChange"];
         };
         /** PauseModel */
         PauseModel: {
@@ -6155,6 +6186,8 @@ export interface components {
              * @default false
              */
             encoding_speed: boolean;
+            /** @default null */
+            page_watch: components["schemas"]["PageStatusTopic"] | null;
             /** @default null */
             page_status: components["schemas"]["PageStatusTopic"] | null;
         };
