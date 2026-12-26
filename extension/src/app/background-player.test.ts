@@ -3,6 +3,7 @@ import type { NowPlayingMessage } from '@/shared/api';
 
 const mock = vi.hoisted(() => ({
   connect: vi.fn(),
+  recorded: vi.fn(),
   playback: vi.fn(),
   lookup: vi.fn(async (_url: string, _signal: AbortSignal): Promise<number | null> => null),
   forward: vi.fn(),
@@ -28,7 +29,7 @@ vi.mock('@/features/service-events', () => ({
 vi.mock('@/features/watch-tracking', () => ({
   BROWSER_PLAYING_KEY: 'browserPlaying',
   onBrowserPlayback: mock.playback,
-  onBrowserObservationsRecorded: vi.fn(),
+  onBrowserObservationsRecorded: mock.recorded,
 }));
 vi.mock('@/shared/browser', () => ({
   browser: {
@@ -190,6 +191,28 @@ describe('background player', () => {
     await vi.waitFor(() => expect(mock.videoCard).toHaveBeenCalledWith(12));
     expect(mock.lookup.mock.calls[0]?.[1].aborted).toBe(true);
     expect(mock.forward).toHaveBeenLastCalledWith(expect.objectContaining({ video_id: 12 }));
+  });
+
+  it('retries an empty lookup once when observations were saved during the request', async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    mock.stored = {};
+    let finish!: (id: number | null) => void;
+    const first = new Promise<number | null>((resolve) => {
+      finish = resolve;
+    });
+    mock.lookup.mockReturnValueOnce(first).mockResolvedValueOnce(42);
+    const { startSharedPlayer } = await import('./background-player');
+    startSharedPlayer();
+    const observation = { url: 'https://example.org/video', state: 'playing', position: 1 };
+    mock.playback.mock.lastCall?.[0]({ observation, tabId: 1, startedAt: 'new' }, 'update');
+    await vi.waitFor(() => expect(mock.lookup).toHaveBeenCalledTimes(1));
+    mock.recorded.mock.lastCall?.[0]();
+    mock.recorded.mock.lastCall?.[0]();
+    finish(null);
+    await vi.waitFor(() => expect(mock.videoCard).toHaveBeenCalledWith(42));
+    expect(mock.lookup).toHaveBeenCalledTimes(2);
+    expect(mock.forward).toHaveBeenLastCalledWith(expect.objectContaining({ video_id: 42 }));
   });
 
   it('restores active playback on worker restart and switches sources while hidden', async () => {

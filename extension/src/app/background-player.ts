@@ -32,6 +32,7 @@ let pending: Promise<void> = Promise.resolve();
 let cardRequest = 0;
 let lookup: AbortController | undefined;
 let lookingUp: PlayerVideo | null = null;
+let retryAfterSave = false;
 
 function serial(action: () => void | Promise<void>): void {
   pending = pending.then(action).catch((error: unknown) => console.error('Shared player', error));
@@ -52,7 +53,12 @@ export function startSharedPlayer(): void {
     subscribe();
   });
 
-  onBrowserObservationsRecorded(() => serial(resolveBrowserId));
+  onBrowserObservationsRecorded(() =>
+    serial(() => {
+      if (lookingUp && lookingUp === shared?.video) retryAfterSave = true;
+      else resolveBrowserId();
+    }),
+  );
   onBrowserPlayback((value, reason) => {
     serial(() => {
       const starts =
@@ -186,6 +192,7 @@ function resolveBrowserId(): void {
   const video = shared?.video;
   if (!video?.url || video.videoId !== null || lookingUp === video) return;
   lookingUp = video;
+  retryAfterSave = false;
   lookup?.abort();
   lookup = new AbortController();
   void lookupVideoId(video.url, lookup.signal)
@@ -200,7 +207,11 @@ function resolveBrowserId(): void {
     )
     .catch((error: unknown) => console.error('Player video lookup', error))
     .finally(() => {
-      if (lookingUp === video) lookingUp = null;
+      serial(() => {
+        if (lookingUp !== video) return;
+        lookingUp = null;
+        if (retryAfterSave && shared?.video === video) resolveBrowserId();
+      });
     });
 }
 
