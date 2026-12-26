@@ -84,10 +84,6 @@ export function requestCookieAccess(url: string): Promise<boolean> {
 /** What the service knows about a video by its address, without contacting the site. */
 export type KnownDownload = S['KnownResponse'];
 
-export async function knownDownload(url: string): Promise<KnownDownload> {
-  return unwrap(await (await client()).POST('/api/downloads/file-status', { body: { url } }));
-}
-
 /** Shows the downloaded video of the page in Explorer; the service refuses if there is no file. */
 export async function showKnownDownload(url: string): Promise<void> {
   done(await (await client()).POST('/api/downloads/known/show', { body: { url } }));

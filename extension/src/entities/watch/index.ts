@@ -33,7 +33,6 @@ export {
   type GroupKind,
   type GroupReport,
   type KnownWatch,
-  knownWatch,
   type ListPage,
   likeChannel,
   likeVideo,

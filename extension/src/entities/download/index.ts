@@ -26,7 +26,6 @@ export {
   isStandardDownloadSiteRule,
   isSupportedDownloadPage,
   type KnownDownload,
-  knownDownload,
   knownSubscription,
   type LibraryRoot,
   libraryRoots,

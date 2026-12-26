@@ -49,10 +49,6 @@ export class NotConnectedError extends Error {
   }
 }
 
-export async function knownWatch(url: string): Promise<KnownWatch> {
-  return unwrap(await (await client()).POST('/api/watch/known', { body: { url } }));
-}
-
 /** Sympathy from 0 to 10 with a step of 0.1; `null` takes it away (watch_stats.md, section 5.2). */
 export async function likeVideo(videoId: number, sympathy: number | null): Promise<void> {
   done(
