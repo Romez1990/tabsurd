@@ -77,6 +77,37 @@ describe('visible page statuses', () => {
     vi.unstubAllGlobals();
   });
 
+  it('isolates an oversized address from valid pages and temporary player lookups', async () => {
+    const { startVisiblePageStatuses, lookupVideoId, onPageStatusSignal } = await import('./visible-page-status');
+    const subscribe = vi.fn();
+    const valid = vi.fn();
+    const invalid = vi.fn();
+    const limit = url.padEnd(2000, 'x');
+    const oversized = `${limit}x`;
+    startVisiblePageStatuses(subscribe);
+    const close = openPage(limit, 'video', valid);
+    openPage(oversized, 'video', invalid);
+    await vi.runAllTimersAsync();
+    const topics = subscribe.mock.lastCall?.[0];
+    expect(topics.page_status.urls).toEqual([limit]);
+    expect(topics.page_watch.urls).toEqual([limit]);
+    expect(invalid).toHaveBeenCalledWith(expect.objectContaining({ error: expect.any(String) }));
+    onPageStatusSignal({
+      page_status: {
+        subscription_id: topics.page_status.subscription_id,
+        kind: 'snapshot',
+        changed: [{ url: limit, status }],
+        error: null,
+      },
+    });
+    expect(valid).toHaveBeenCalledWith(expect.objectContaining({ status }));
+    await expect(lookupVideoId(oversized, new AbortController().signal)).resolves.toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+    close();
+    await vi.runAllTimersAsync();
+    expect(subscribe).toHaveBeenLastCalledWith({ page_status: null, page_watch: null });
+  });
+
   it('reopens a visible site port after hiding and accepts snapshots again after reconnect', async () => {
     const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
     vi.stubGlobal('document', page);

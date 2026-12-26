@@ -22,6 +22,13 @@ const pending = new Set<string>();
 let channelTimer: ReturnType<typeof setTimeout> | undefined;
 const refreshing = new Map<string, Promise<void>>();
 
+// PageStatusTopic validates Unicode code points on the service.
+const MAX_URL_LENGTH = 2000;
+
+function acceptsPageUrl(url: string): boolean {
+  return url.length > 0 && (url.length <= MAX_URL_LENGTH || Array.from(url).length <= MAX_URL_LENGTH);
+}
+
 function publish(url: string, state: BannerState) {
   if (state.kind === 'video') states.set(url, state);
   for (const consumer of consumers) {
@@ -47,6 +54,20 @@ export function startVisiblePageStatuses(update: (pages: Topics) => void): void 
     port.onMessage.addListener((message: unknown) => {
       const page = message as Partial<Page> | undefined;
       if (typeof page?.url !== 'string' || (page.kind !== 'video' && page.kind !== 'channel')) return;
+      if (page.kind === 'video' && !acceptsPageUrl(page.url)) {
+        delete consumer.page;
+        consumer.send({
+          kind: 'video',
+          downloaded: null,
+          fileId: null,
+          queued: null,
+          subscriptionId: null,
+          watch: null,
+          error: 'Адрес страницы должен содержать от 1 до 2000 символов',
+        });
+        scheduleSubscription();
+        return;
+      }
       consumer.page = { url: page.url, kind: page.kind };
       if (page.kind === 'channel') void refreshChannel(page.url);
       else {
@@ -112,6 +133,7 @@ function finish(url: string, id: number | null) {
 }
 
 export function lookupVideoId(url: string, signal: AbortSignal): Promise<number | null> {
+  if (!acceptsPageUrl(url)) return Promise.resolve(null);
   const known = states.get(url)?.watch?.video_id;
   if (signal.aborted || known != null) return Promise.resolve(signal.aborted ? null : (known ?? null));
   return new Promise((resolve) => {
