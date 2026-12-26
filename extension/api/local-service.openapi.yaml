@@ -762,37 +762,6 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/downloads/file-status:
-    post:
-      tags:
-      - downloads
-      summary: Known Download
-      operationId: known_download
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/KnownRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KnownResponse'
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
   /api/downloads/known/show:
     post:
       tags:
@@ -4118,39 +4087,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/watch/known:
-    post:
-      tags:
-      - watch
-      summary: Known Watch
-      description: 'What is known of the video of a page: for the banner on the site and the player of
-        a tab (section 7.8).'
-      operationId: known_watch
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/KnownWatchRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KnownWatchModel'
-        '401':
-          description: Wrong key
-        '403':
-          description: Not the connected extension
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
   /api/watch/reports/videos:
     get:
       tags:
@@ -6518,135 +6454,6 @@ components:
       required:
       - url
       title: KnownRequest
-    KnownResponse:
-      properties:
-        job_queue:
-          anyOf:
-          - type: string
-            enum:
-            - downloads
-            - recompress
-          - type: 'null'
-          title: Job Queue
-        job_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Job Id
-        reupload:
-          type: boolean
-          title: Reupload
-          default: false
-        downloaded:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Downloaded
-          description: Where the file is now; none — not downloaded
-        file_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: File Id
-          description: The number of that file, for «Открыть»
-        queued:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Queued
-          description: The destination folder of an unfinished download or compression
-        queue_stage:
-          anyOf:
-          - $ref: '#/components/schemas/PageQueueStage'
-          - type: 'null'
-          description: The current stage of the page in the queue
-        paused:
-          type: boolean
-          title: Paused
-          description: The current queue work is paused
-          default: false
-        no_music:
-          type: boolean
-          title: No Music
-          description: The source was rejected by the music filter
-          default: false
-      type: object
-      required:
-      - downloaded
-      - queued
-      title: KnownResponse
-    KnownWatchModel:
-      properties:
-        video_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Video Id
-          description: None — the video was never opened
-        channel_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Channel Id
-        opens:
-          type: integer
-          title: Opens
-        played_seconds:
-          type: number
-          title: Played Seconds
-        interest:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Interest
-        profile:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Profile
-        sympathy:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Sympathy
-        channel_sympathy:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Channel Sympathy
-        vlc_opens:
-          type: integer
-          title: Vlc Opens
-          description: Openings of the downloaded file in VLC
-        vlc_played_seconds:
-          type: number
-          title: Vlc Played Seconds
-      type: object
-      required:
-      - video_id
-      - channel_id
-      - opens
-      - played_seconds
-      - interest
-      - profile
-      - sympathy
-      - channel_sympathy
-      - vlc_opens
-      - vlc_played_seconds
-      title: KnownWatchModel
-      description: What the database of viewing knows of the video of a page (watch_stats.md, section
-        5.5).
-    KnownWatchRequest:
-      properties:
-        url:
-          type: string
-          minLength: 1
-          title: Url
-          description: Address of the page
-      type: object
-      required:
-      - url
-      title: KnownWatchRequest
     LikeRequest:
       properties:
         sympathy:
@@ -7254,12 +7061,6 @@ components:
       enum:
       - video
       - channel
-    PageQueueStage:
-      type: string
-      enum:
-      - download
-      - compression
-      - original_waiting
     PauseRequest:
       properties:
         paused:
@@ -10248,6 +10049,128 @@ components:
       - cancelled
       title: GroupState
       type: string
+    KnownResponse:
+      properties:
+        job_queue:
+          anyOf:
+          - enum:
+            - downloads
+            - recompress
+            type: string
+          - type: 'null'
+          default: null
+          title: Job Queue
+        job_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Job Id
+        reupload:
+          default: false
+          title: Reupload
+          type: boolean
+        downloaded:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Where the file is now; none — not downloaded
+          title: Downloaded
+        file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: The number of that file, for «Открыть»
+          title: File Id
+        queued:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: The destination folder of an unfinished download or compression
+          title: Queued
+        queue_stage:
+          anyOf:
+          - $ref: '#/components/schemas/PageQueueStage'
+          - type: 'null'
+          default: null
+          description: The current stage of the page in the queue
+        paused:
+          default: false
+          description: The current queue work is paused
+          title: Paused
+          type: boolean
+        no_music:
+          default: false
+          description: The source was rejected by the music filter
+          title: No Music
+          type: boolean
+      required:
+      - downloaded
+      - queued
+      title: KnownResponse
+      type: object
+    KnownWatchModel:
+      description: What the database of viewing knows of the video of a page (watch_stats.md, section
+        5.5).
+      properties:
+        video_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: None — the video was never opened
+          title: Video Id
+        channel_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Channel Id
+        opens:
+          title: Opens
+          type: integer
+        played_seconds:
+          title: Played Seconds
+          type: number
+        interest:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Interest
+        profile:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Profile
+        sympathy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Sympathy
+        channel_sympathy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Channel Sympathy
+        vlc_opens:
+          description: Openings of the downloaded file in VLC
+          title: Vlc Opens
+          type: integer
+        vlc_played_seconds:
+          title: Vlc Played Seconds
+          type: number
+      required:
+      - video_id
+      - channel_id
+      - opens
+      - played_seconds
+      - interest
+      - profile
+      - sympathy
+      - channel_sympathy
+      - vlc_opens
+      - vlc_played_seconds
+      title: KnownWatchModel
+      type: object
     NeedCookiesMessage:
       properties:
         need_cookies:
@@ -10416,6 +10339,12 @@ components:
       - preview
       title: NowPlayingVideo
       type: object
+    PageQueueStage:
+      enum:
+      - download
+      - compression
+      - original_waiting
+      type: string
     PageStatusChange:
       properties:
         subscription_id:

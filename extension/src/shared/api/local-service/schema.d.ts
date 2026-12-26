@@ -346,23 +346,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/downloads/file-status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Known Download */
-        post: operations["known_download"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/downloads/known/show": {
         parameters: {
             query?: never;
@@ -1958,26 +1941,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/watch/known": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Known Watch
-         * @description What is known of the video of a page: for the banner on the site and the player of a tab (section 7.8).
-         */
-        post: operations["known_watch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/watch/reports/videos": {
         parameters: {
             query?: never;
@@ -3183,87 +3146,6 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** KnownResponse */
-        KnownResponse: {
-            /** Job Queue */
-            job_queue?: ("downloads" | "recompress") | null;
-            /** Job Id */
-            job_id?: number | null;
-            /**
-             * Reupload
-             * @default false
-             */
-            reupload: boolean;
-            /**
-             * Downloaded
-             * @description Where the file is now; none — not downloaded
-             */
-            downloaded: string | null;
-            /**
-             * File Id
-             * @description The number of that file, for «Открыть»
-             */
-            file_id?: number | null;
-            /**
-             * Queued
-             * @description The destination folder of an unfinished download or compression
-             */
-            queued: string | null;
-            /** @description The current stage of the page in the queue */
-            queue_stage?: components["schemas"]["PageQueueStage"] | null;
-            /**
-             * Paused
-             * @description The current queue work is paused
-             * @default false
-             */
-            paused: boolean;
-            /**
-             * No Music
-             * @description The source was rejected by the music filter
-             * @default false
-             */
-            no_music: boolean;
-        };
-        /**
-         * KnownWatchModel
-         * @description What the database of viewing knows of the video of a page (watch_stats.md, section 5.5).
-         */
-        KnownWatchModel: {
-            /**
-             * Video Id
-             * @description None — the video was never opened
-             */
-            video_id: number | null;
-            /** Channel Id */
-            channel_id: number | null;
-            /** Opens */
-            opens: number;
-            /** Played Seconds */
-            played_seconds: number;
-            /** Interest */
-            interest: number | null;
-            /** Profile */
-            profile: string | null;
-            /** Sympathy */
-            sympathy: number | null;
-            /** Channel Sympathy */
-            channel_sympathy: number | null;
-            /**
-             * Vlc Opens
-             * @description Openings of the downloaded file in VLC
-             */
-            vlc_opens: number;
-            /** Vlc Played Seconds */
-            vlc_played_seconds: number;
-        };
-        /** KnownWatchRequest */
-        KnownWatchRequest: {
-            /**
-             * Url
-             * @description Address of the page
-             */
-            url: string;
-        };
         /** LikeRequest */
         LikeRequest: {
             /**
@@ -3674,8 +3556,6 @@ export interface components {
         Origin: "archive" | "flat" | "external";
         /** @enum {string} */
         PageKind: "video" | "channel";
-        /** @enum {string} */
-        PageQueueStage: "download" | "compression" | "original_waiting";
         /** PauseRequest */
         PauseRequest: {
             /** Paused */
@@ -5582,6 +5462,89 @@ export interface components {
          * @enum {string}
          */
         GroupState: "waiting" | "working" | "done" | "paused" | "error" | "cancelled";
+        /** KnownResponse */
+        KnownResponse: {
+            /**
+             * Job Queue
+             * @default null
+             */
+            job_queue: ("downloads" | "recompress") | null;
+            /**
+             * Job Id
+             * @default null
+             */
+            job_id: number | null;
+            /**
+             * Reupload
+             * @default false
+             */
+            reupload: boolean;
+            /**
+             * Downloaded
+             * @description Where the file is now; none — not downloaded
+             */
+            downloaded: string | null;
+            /**
+             * File Id
+             * @description The number of that file, for «Открыть»
+             * @default null
+             */
+            file_id: number | null;
+            /**
+             * Queued
+             * @description The destination folder of an unfinished download or compression
+             */
+            queued: string | null;
+            /**
+             * @description The current stage of the page in the queue
+             * @default null
+             */
+            queue_stage: components["schemas"]["PageQueueStage"] | null;
+            /**
+             * Paused
+             * @description The current queue work is paused
+             * @default false
+             */
+            paused: boolean;
+            /**
+             * No Music
+             * @description The source was rejected by the music filter
+             * @default false
+             */
+            no_music: boolean;
+        };
+        /**
+         * KnownWatchModel
+         * @description What the database of viewing knows of the video of a page (watch_stats.md, section 5.5).
+         */
+        KnownWatchModel: {
+            /**
+             * Video Id
+             * @description None — the video was never opened
+             */
+            video_id: number | null;
+            /** Channel Id */
+            channel_id: number | null;
+            /** Opens */
+            opens: number;
+            /** Played Seconds */
+            played_seconds: number;
+            /** Interest */
+            interest: number | null;
+            /** Profile */
+            profile: string | null;
+            /** Sympathy */
+            sympathy: number | null;
+            /** Channel Sympathy */
+            channel_sympathy: number | null;
+            /**
+             * Vlc Opens
+             * @description Openings of the downloaded file in VLC
+             */
+            vlc_opens: number;
+            /** Vlc Played Seconds */
+            vlc_played_seconds: number;
+        };
         /** NeedCookiesMessage */
         NeedCookiesMessage: {
             /**
@@ -5694,6 +5657,8 @@ export interface components {
              */
             preview: string | null;
         };
+        /** @enum {string} */
+        PageQueueStage: "download" | "compression" | "original_waiting";
         /** PageStatusChange */
         PageStatusChange: {
             /** Subscription Id */
@@ -7441,53 +7406,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": boolean;
-                };
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    known_download: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KnownRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KnownResponse"];
                 };
             };
             /** @description Wrong key */
@@ -11873,53 +11791,6 @@ export interface operations {
             };
             /** @description No such video */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    known_watch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KnownWatchRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["KnownWatchModel"];
-                };
-            };
-            /** @description Wrong key */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not the connected extension */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
