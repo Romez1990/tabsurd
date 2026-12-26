@@ -40,7 +40,17 @@ vi.mock('./banner-state', () => ({
 
 const url = 'https://example.com/video';
 const other = 'https://example.com/other';
-const status = { downloaded: null, queued: 'New', paused: false, no_music: false, reupload: false };
+const status = {
+  job_queue: null,
+  job_id: null,
+  queue_stage: null,
+  file_id: null,
+  downloaded: null,
+  queued: 'New',
+  paused: false,
+  no_music: false,
+  reupload: false,
+};
 
 function openPage(address: string, kind = 'video', postMessage = vi.fn()): () => void {
   const receive = vi.fn();
