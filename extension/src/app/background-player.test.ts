@@ -4,6 +4,7 @@ import type { NowPlayingMessage } from '@/shared/api';
 const mock = vi.hoisted(() => ({
   connect: vi.fn(),
   playback: vi.fn(),
+  lookup: vi.fn(async (_url: string, _signal: AbortSignal): Promise<number | null> => null),
   forward: vi.fn(),
   changed: vi.fn(),
   stored: {} as Record<string, unknown>,
@@ -17,8 +18,8 @@ vi.mock('@/entities/watch', () => ({
   PLAYER_STATE_KEY: 'player',
   remainsClosed: () => false,
   videoCard: mock.videoCard,
-  knownWatch: async () => ({ video_id: null }),
 }));
+vi.mock('@/features/download-banner', () => ({ lookupVideoId: mock.lookup }));
 vi.mock('@/features/service-events', () => ({
   sendBrowserPlayback: mock.forward,
   subscribeToPlayer: mock.subscribe,
@@ -167,6 +168,28 @@ describe('background player', () => {
     expect(mock.subscribe).toHaveBeenCalledTimes(1);
     expect(mock.videoCard.mock.calls).toEqual([[1], [2]]);
     expect(mock.periodic).toHaveBeenLastCalledWith(true);
+  });
+
+  it('releases the old hidden browser lookup and forwards the new video id', async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    mock.stored = {};
+    mock.lookup
+      .mockImplementationOnce(
+        (_url, signal) => new Promise((resolve) => signal.addEventListener('abort', () => resolve(null))),
+      )
+      .mockResolvedValueOnce(12);
+    const { startSharedPlayer } = await import('./background-player');
+    startSharedPlayer();
+    const play = mock.playback.mock.lastCall?.[0];
+    const start = (url: string) =>
+      play({ observation: { url, state: 'playing', position: 1 }, tabId: 1, startedAt: url }, 'update');
+    start('https://example.org/a');
+    await vi.waitFor(() => expect(mock.lookup).toHaveBeenCalledTimes(1));
+    start('https://example.org/b');
+    await vi.waitFor(() => expect(mock.videoCard).toHaveBeenCalledWith(12));
+    expect(mock.lookup.mock.calls[0]?.[1].aborted).toBe(true);
+    expect(mock.forward).toHaveBeenLastCalledWith(expect.objectContaining({ video_id: 12 }));
   });
 
   it('restores active playback on worker restart and switches sources while hidden', async () => {

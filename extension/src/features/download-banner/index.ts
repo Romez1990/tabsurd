@@ -12,12 +12,11 @@ export {
   type BannerState,
   downloadedLabel,
   queuedLabel,
-  readBannerState,
-  watchBannerState,
 } from './model/banner-state';
 export { type PageMatch, usePageMatches } from './model/page-matches';
 export { downloadSiteMatches } from './model/site-rules';
 export {
+  lookupVideoId,
   onPageStatusSignal,
   onVisibleChannelSubscriptionsChanged,
   requestVisiblePageStatus,

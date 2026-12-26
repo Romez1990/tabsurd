@@ -34,7 +34,7 @@ const topics: ServiceTopics = { attention: true, subscriptions: true, prime_time
  * Open the connection once per wake-up of the background script (queues.md, section 6).
  */
 export function startServiceEvents(
-  onPageStatus: (change: Extract<ServiceMessage, { page_status: unknown }>['page_status']) => void,
+  onPageStatus: (change: Extract<ServiceMessage, { page_status: unknown } | { page_watch: unknown }> | null) => void,
   onSubscriptionsChanged: () => void,
   onPlayer: (message: NowPlayingMessage) => void,
 ): void {
@@ -42,7 +42,7 @@ export function startServiceEvents(
   connection = connectToService(
     {
       onMessage: (message) => {
-        if ('page_status' in message) onPageStatus(message.page_status);
+        if ('page_status' in message || 'page_watch' in message) onPageStatus(message);
         else if ('subscriptions' in message) onSubscriptionsChanged();
         else if ('now_playing' in message) onPlayer(message);
         else void onServiceMessage(message);
@@ -51,11 +51,15 @@ export function startServiceEvents(
         onLocalSocket(online ? 'online' : 'down');
         // Without a connection there is nothing to show: no banner, no numbers.
         if (!online) {
+          onPageStatus(null);
           void saveAttention(null);
           void savePrimeTimeStatus(null);
         }
       },
-      onRejected: () => onLocalSocket('rejected'),
+      onRejected: () => {
+        onPageStatus(null);
+        onLocalSocket('rejected');
+      },
     },
     // The background script does not back off: while it is awake, the service is rechecked every 5 seconds.
     () => FIRST_RETRY_MS,
@@ -66,8 +70,8 @@ export function startServiceEvents(
 }
 
 /** Replace the shown video addresses on the existing background connection (queues.md, section 6). */
-export function subscribeToPageStatuses(urls: string[], subscriptionId: number): void {
-  topics.page_status = urls.length ? { urls, subscription_id: subscriptionId } : null;
+export function subscribeToPageStatuses(pages: Pick<ServiceTopics, 'page_status' | 'page_watch'>): void {
+  Object.assign(topics, pages);
   connection?.subscribe({ ...topics });
 }
 

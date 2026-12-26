@@ -103,7 +103,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
         button(match.label, () => action({ kind: 'open-match', key: match.key, url: match.url, tabId })),
       ),
     );
-    update(watch, [state?.watch, state?.fileId], renderWatch);
+    update(watch, [state?.watch, state?.watchError, state?.fileId], renderWatch);
   };
   const schedule = () => {
     if (pending || document.visibilityState !== 'visible') return;
@@ -146,21 +146,23 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       const group = renderChannelButtons(state.subscriptionId !== null, state.channelHasAll === true, openForm);
       return [...(state.channelFolders ?? []).map((folder) => folderButton(url, folder)), group];
     }
+    const items: HTMLElement[] = [];
     const error = checkError || state?.error;
     if (error) {
       const message = document.createElement('span');
       message.className = 'status error';
       message.textContent = error;
-      return [
+      items.push(
         message,
         button('Повторить', () => {
           if (checkError) void requestPageCheck(tabId, url, true).catch(showError);
           if (state?.error) void requestVisiblePageStatus(url).catch(showError);
         }),
-      ];
+      );
     }
     const status = state?.status;
-    if (!status || !check) {
+    if (!status || (!check && !videoStatusLabel(status))) {
+      if (error) return items;
       const progress = document.createElement('div');
       progress.className = 'loading';
       progress.setAttribute('role', 'progressbar');
@@ -168,10 +170,9 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       return [progress];
     }
     const label = videoStatusLabel(status);
-    const items: HTMLElement[] = [];
     if (status.downloaded) {
       items.push(folderIconButton(() => action({ kind: 'show-file', url })));
-    } else {
+    } else if (check) {
       const channelUrl = check.video.channel_url;
       if (channelUrl) items.push(...check.channel_folders.map((folder) => folderButton(channelUrl, folder)));
     }
@@ -235,12 +236,18 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
   }
   function renderWatch(): HTMLElement[] {
     const info = state?.watch;
-    if (!info) return [];
+
     const infoLine = document.createElement('div');
-    infoLine.textContent = watchText(info, state?.fileId != null);
+    if (info) infoLine.textContent = watchText(info, state?.fileId != null);
     const items = [infoLine];
     const fileId = state?.fileId;
     if (fileId != null) infoLine.append(button('Play', () => action({ kind: 'play', id: fileId }, true)));
+    if (state?.watchError)
+      infoLine.append(
+        state.watchError,
+        button('Повторить', () => void requestVisiblePageStatus(url).catch(showError)),
+      );
+    if (!info) return infoLine.hasChildNodes() ? items : [];
     if (info.video_id !== null) {
       const id = info.video_id;
       items.push(

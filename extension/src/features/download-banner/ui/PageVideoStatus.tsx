@@ -22,7 +22,7 @@ export function PageVideoStatus({
   onOpen?: () => void;
   onError: (message: string) => void;
 }) {
-  if (!status || !check) return <LinearProgress aria-label="Загружаем данные видео" />;
+  if (!status) return <LinearProgress aria-label="Загружаем данные видео" />;
   const stage = status.queue_stage;
   const downloaded = status.downloaded;
   const channelUrl = check?.video.channel_url;
@@ -60,13 +60,13 @@ export function PageVideoStatus({
             Показать видео
           </Button>
         )}
-        {!label && onOpen && (
+        {!label && check && onOpen && (
           <Button size="small" variant="contained" onClick={onOpen}>
             Скачать видео
           </Button>
         )}
       </Stack>
-      {!downloaded && channelUrl && check.channel_folders.length > 0 && (
+      {!downloaded && check && channelUrl && check.channel_folders.length > 0 && (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           {check.channel_folders.map((folder) => (
             <Button

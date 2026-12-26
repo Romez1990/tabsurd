@@ -148,7 +148,7 @@ function TabAnalysis({
         </Typography>
       )}
       <PageMatchLinks matches={find?.(url, id, selection) ?? []} onError={setError} />
-      {online && supported && !busy && !error && !statusError && (
+      {online && supported && (status || (!busy && !error && !statusError)) && (
         <PageVideoStatus url={url} status={status} check={check} onOpen={() => onOpen(url, id)} onError={setError} />
       )}
       {channelUrl && <PageMatchLinks matches={find?.(channelUrl, id, selection) ?? []} onError={setError} />}

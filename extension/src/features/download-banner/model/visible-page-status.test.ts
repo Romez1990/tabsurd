@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyPageStatus, readBannerState, refreshBannerState } from './banner-state';
+import { channelState } from './banner-state';
 
 const { connect } = vi.hoisted(() => ({ connect: vi.fn() }));
 
@@ -11,10 +11,31 @@ vi.mock('@/shared/browser', () => ({
     },
   },
 }));
+vi.mock('wxt/browser', () => ({
+  browser: {
+    runtime: {
+      connect: ({ name }: { name: string }) => {
+        const send = vi.fn(),
+          receive = vi.fn(),
+          close = vi.fn();
+        connect.mock.lastCall?.[0]({
+          name,
+          onMessage: { addListener: receive },
+          onDisconnect: { addListener: close },
+          postMessage: (value: unknown) => send.mock.lastCall?.[0](value),
+        });
+        return {
+          onMessage: { addListener: send },
+          onDisconnect: { addListener: vi.fn() },
+          postMessage: (value: unknown) => receive.mock.lastCall?.[0](value),
+          disconnect: () => close.mock.lastCall?.[0](),
+        };
+      },
+    },
+  },
+}));
 vi.mock('./banner-state', () => ({
-  applyPageStatus: vi.fn(async () => {}),
-  readBannerState: vi.fn(),
-  refreshBannerState: vi.fn(),
+  channelState: vi.fn(),
 }));
 
 const url = 'https://example.com/video';
@@ -38,31 +59,52 @@ describe('visible page statuses', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
-    vi.mocked(refreshBannerState).mockResolvedValue(undefined);
+
     vi.useFakeTimers();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
-  it('shares one subscription and request for popup and banner until both close', async () => {
-    const { startVisiblePageStatuses, onPageStatusSignal } = await import('./visible-page-status');
-    const subscribe = vi.fn();
+  it('reopens a visible site port after hiding and accepts snapshots again after reconnect', async () => {
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', page);
+    const { startVisiblePageStatuses, watchVisiblePageStatus, onPageStatusSignal } = await import(
+      './visible-page-status'
+    );
+    const subscribe = vi.fn(),
+      render = vi.fn();
     startVisiblePageStatuses(subscribe);
-    const closePopup = openPage(url);
-    const closeBanner = openPage(url);
+    const close = watchVisiblePageStatus(url, 'video', render);
     await vi.runAllTimersAsync();
-    expect(subscribe.mock.calls).toEqual([[[url], 1]]);
-    onPageStatusSignal({ subscription_id: 1, changed: [] });
-    expect(refreshBannerState).toHaveBeenCalledExactlyOnceWith(url, 'video', expect.any(Function));
-
-    closePopup();
+    function send(subscription_id: number, file_id: number) {
+      onPageStatusSignal({
+        page_status: {
+          subscription_id,
+          kind: 'snapshot',
+          error: null,
+          changed: [{ url, status: { ...status, file_id } }],
+        },
+      });
+    }
+    send(1, 1);
+    expect(render.mock.lastCall?.[0].fileId).toBe(1);
+    page.visibilityState = 'hidden';
+    page.dispatchEvent(new Event('visibilitychange'));
     await vi.runAllTimersAsync();
-    expect(subscribe).toHaveBeenCalledTimes(1);
-    closeBanner();
+    expect(subscribe.mock.lastCall?.[0]).toEqual({ page_status: null, page_watch: null });
+    page.visibilityState = 'visible';
+    page.dispatchEvent(new Event('visibilitychange'));
     await vi.runAllTimersAsync();
-    expect(subscribe.mock.lastCall).toEqual([[], 2]);
-    onPageStatusSignal({ subscription_id: 1, changed: [{ url, status }] });
+    send(1, 2);
+    expect(render).toHaveBeenCalledTimes(1);
+    send(3, 3);
+    onPageStatusSignal(null);
+    send(3, 4);
+    expect(render.mock.calls.map(([state]) => state.fileId)).toEqual([1, 3, 4]);
+    close();
     await vi.runAllTimersAsync();
-    expect(refreshBannerState).toHaveBeenCalledTimes(1);
   });
 
   it('sends channel status to a new banner even without a storage change', async () => {
@@ -77,7 +119,7 @@ describe('visible page statuses', () => {
       channelHasAll: true,
       watch: null,
     };
-    vi.mocked(readBannerState).mockResolvedValueOnce(state);
+    vi.mocked(channelState).mockResolvedValueOnce(state);
     startVisiblePageStatuses(vi.fn());
     const postMessage = vi.fn();
     openPage(url, 'channel', postMessage);
@@ -85,34 +127,109 @@ describe('visible page statuses', () => {
     expect(postMessage).toHaveBeenCalledExactlyOnceWith(state);
   });
 
-  it('applies the pushed status without another HTTP request during initial loading', async () => {
+  it.each([true, false])('merges independent topics, watch first %s', async (first) => {
     const { startVisiblePageStatuses, onPageStatusSignal } = await import('./visible-page-status');
-    startVisiblePageStatuses(vi.fn());
-    openPage(url);
+    const send = vi.fn(),
+      subscribe = vi.fn();
+    startVisiblePageStatuses(subscribe);
+    const close = openPage(url, 'video', send);
     await vi.runAllTimersAsync();
-    let finish!: () => void;
-    vi.mocked(refreshBannerState).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
-    onPageStatusSignal({ subscription_id: 1, changed: [] });
+    const info = {
+      video_id: 3,
+      channel_id: null,
+      opens: 1,
+      played_seconds: 2,
+      interest: null,
+      profile: null,
+      sympathy: null,
+      channel_sympathy: null,
+      vlc_opens: 0,
+      vlc_played_seconds: 0,
+    };
+    const watch = () =>
+      onPageStatusSignal({
+        page_watch: { subscription_id: 2, kind: 'snapshot', error: null, changed: [{ url, status: info }] },
+      });
+    const local = () =>
+      onPageStatusSignal({
+        page_status: { subscription_id: 1, kind: 'snapshot', error: null, changed: [{ url, status }] },
+      });
+    (first ? watch : local)();
+    expect(send.mock.lastCall?.[0]).toMatchObject(first ? { watch: info } : { status });
+    const second = vi.fn();
+    const hide = openPage(url, 'video', second);
+    await vi.runAllTimersAsync();
+    expect(second.mock.lastCall).toEqual(send.mock.lastCall);
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    (first ? local : watch)();
+    expect(send.mock.lastCall?.[0]).toMatchObject({ status, watch: info });
+    onPageStatusSignal({ page_watch: { subscription_id: 2, kind: 'error', error: 'failed', changed: [] } });
+    expect(send.mock.lastCall?.[0]).toMatchObject({ status, watchError: 'failed' });
     onPageStatusSignal({
-      subscription_id: 1,
-      changed: [
-        { url, status },
-        { url: other, status },
-      ],
+      page_watch: {
+        subscription_id: 2,
+        kind: 'snapshot',
+        error: null,
+        changed: [{ url, status: { ...info, video_id: null } }],
+      },
     });
-    onPageStatusSignal({ subscription_id: 1, changed: [{ url, status }] });
+    expect(send.mock.lastCall?.[0]).toMatchObject({ status, watch: null });
+    hide();
     await vi.runAllTimersAsync();
-    expect(refreshBannerState).toHaveBeenCalledTimes(1);
-    finish();
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    close();
     await vi.runAllTimersAsync();
-    expect(refreshBannerState).toHaveBeenCalledTimes(1);
-    expect(applyPageStatus).toHaveBeenCalledWith(url, status);
-    expect(applyPageStatus).not.toHaveBeenCalledWith(other, status);
-    expect(vi.mocked(refreshBannerState).mock.calls[0]?.[2]?.()).toBe(false);
+    expect(subscribe.mock.lastCall?.[0]).toEqual({ page_status: null, page_watch: null });
+    openPage(other, 'video', send);
+    await vi.runAllTimersAsync();
+    send.mockClear();
+    local();
+    watch();
+    expect(send).not.toHaveBeenCalled();
   });
+  it.each(['timeout', 'error', 'empty', 'cancel', 'disconnect', 'found'])(
+    'releases hidden lookup on %s',
+    async (reason) => {
+      const { startVisiblePageStatuses, onPageStatusSignal, lookupVideoId } = await import('./visible-page-status');
+      const subscribe = vi.fn();
+      startVisiblePageStatuses(subscribe);
+      const controller = new AbortController();
+      const result = lookupVideoId(url, controller.signal);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(subscribe.mock.lastCall?.[0]).toEqual({ page_watch: { subscription_id: 1, urls: [url] } });
+      if (reason === 'cancel') controller.abort();
+      else if (reason === 'disconnect') onPageStatusSignal(null);
+      else if (reason !== 'timeout')
+        onPageStatusSignal({
+          page_watch: {
+            subscription_id: 1,
+            kind: reason === 'error' ? 'error' : 'snapshot',
+            error: reason === 'error' ? 'failed' : null,
+            changed:
+              reason === 'found'
+                ? [
+                    {
+                      url,
+                      status: {
+                        video_id: 7,
+                        channel_id: null,
+                        opens: 1,
+                        played_seconds: 2,
+                        interest: null,
+                        profile: null,
+                        sympathy: null,
+                        channel_sympathy: null,
+                        vlc_opens: 0,
+                        vlc_played_seconds: 0,
+                      },
+                    },
+                  ]
+                : [],
+          },
+        });
+      await vi.runAllTimersAsync();
+      expect(await result).toBe(reason === 'found' ? 7 : null);
+      expect(subscribe.mock.lastCall?.[0]).toEqual({ page_watch: null });
+    },
+  );
 });

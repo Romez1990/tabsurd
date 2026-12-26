@@ -1,5 +1,4 @@
 import {
-  knownWatch,
   PLAYER_PORT,
   PLAYER_STATE_KEY,
   type PlayerPosition,
@@ -8,6 +7,7 @@ import {
   type SharedPlayer,
   videoCard,
 } from '@/entities/watch';
+import { lookupVideoId } from '@/features/download-banner';
 import { sendBrowserPlayback, setPlayerPeriodic, subscribeToPlayer } from '@/features/service-events';
 import {
   BROWSER_PLAYING_KEY,
@@ -30,6 +30,7 @@ let subscriptionId = 0;
 let topicKey = '';
 let pending: Promise<void> = Promise.resolve();
 let cardRequest = 0;
+let lookup: AbortController | undefined;
 let lookingUp: PlayerVideo | null = null;
 
 function serial(action: () => void | Promise<void>): void {
@@ -170,6 +171,7 @@ function select(video: PlayerVideo): void {
     }
     return;
   }
+  lookup?.abort();
   cardRequest++;
   shared = { video, card: 'loading', closed: remainsClosed(shared, video) };
   deliver(false, null);
@@ -184,8 +186,10 @@ function resolveBrowserId(): void {
   const video = shared?.video;
   if (!video?.url || video.videoId !== null || lookingUp === video) return;
   lookingUp = video;
-  void knownWatch(video.url)
-    .then(({ video_id }) =>
+  lookup?.abort();
+  lookup = new AbortController();
+  void lookupVideoId(video.url, lookup.signal)
+    .then((video_id) =>
       serial(() => {
         if (shared?.video !== video || video_id === null) return;
         shared = { ...shared, video: { ...video, videoId: video_id } };
