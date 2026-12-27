@@ -9,7 +9,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { FramePicker } from '@/entities/watch';
+import { boundaryIndex, FramePicker } from '@/entities/watch';
 import { SMART_TIME_HINT, SmartHint } from '@/shared/ui';
 import {
   describeStep,
@@ -41,7 +41,7 @@ export function PresetFieldsEditor({
   onChange,
 }: {
   fields: PresetFields;
-  videos?: { id: number; path: string }[] | undefined;
+  videos?: { id: number; path: string; token: string }[] | undefined;
   /** None means "Default" is being edited: it sets every field. */
   base?: FullPresetFields | undefined;
   baseCaption?: string;
@@ -220,7 +220,7 @@ function Montage({
   own,
   disabled,
 }: {
-  videos: { id: number; path: string }[];
+  videos: { id: number; path: string; token: string }[];
   full: FullPresetFields;
   set: (v: PresetFields) => void;
   own: (key: keyof PresetFields, child: ReactNode) => ReactNode;
@@ -247,14 +247,7 @@ function Montage({
     if (!pick || pick === 'crop') return 0;
     const end = pick.edge === 'end';
     const text = rows[pick.row]?.[pick.edge].trim().toLowerCase() ?? '';
-    if (!text) return end ? count - 1 : 0;
-    const value = text.replace(/^-/, '');
-    const n = value.endsWith('f')
-      ? Number(value.slice(0, -1))
-      : Math.round(value.split(':').reduce((a, b) => a * 60 + Number(b), 0) * fps);
-    return Number.isFinite(n)
-      ? Math.min(count - 1, Math.max(0, (text.startsWith('-') ? count - n : n) - Number(end)))
-      : 0;
+    return boundaryIndex(text, end, fps, count);
   };
   return (
     <>
@@ -391,10 +384,11 @@ function Montage({
       )}
       {video && pick && (
         <FramePicker
-          key={video.id}
+          key={video.token}
           fileId={video.id}
           onClose={() => open(undefined)}
           selection={{
+            token: video.token,
             title:
               pick === 'crop' ? 'Перетащите границы кадра' : pick.edge === 'start' ? 'Первый кадр' : 'Последний кадр',
             start,

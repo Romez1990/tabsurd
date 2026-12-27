@@ -22,7 +22,7 @@ export function GroupSettings({
   preset: RunPreset;
   onPreset: (value: RunPreset) => void;
   bySite: boolean;
-  videos?: { id: number; path: string }[] | undefined;
+  videos?: { id: number; path: string; token: string }[] | undefined;
   url?: string | undefined;
   keepOriginal: boolean;
   onKeepOriginal: (value: boolean) => void;

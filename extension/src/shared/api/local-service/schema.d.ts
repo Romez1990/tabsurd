@@ -2725,6 +2725,8 @@ export interface components {
         };
         /** Effect */
         Effect: {
+            /** Preview Token */
+            preview_token?: string | null;
             /** Preview File Id */
             preview_file_id?: number | null;
             /** Id */
@@ -2844,6 +2846,8 @@ export interface components {
         };
         /** FileCheckModel */
         FileCheckModel: {
+            /** Preview Token */
+            preview_token?: string | null;
             /** File Id */
             file_id?: number | null;
             /** Path */
@@ -4720,6 +4724,8 @@ export interface components {
              * @default 0
              */
             height: number;
+            /** Token */
+            token?: string | null;
             /**
              * Frame Count
              * @description The number of frames: the indices the frame query takes
@@ -7207,7 +7213,9 @@ export interface operations {
     };
     thumbnail_frame_info: {
         parameters: {
-            query?: never;
+            query?: {
+                token?: string | null;
+            };
             header?: never;
             path: {
                 file_id: number;
@@ -7325,6 +7333,7 @@ export interface operations {
         parameters: {
             query?: {
                 index?: number;
+                token?: string | null;
             };
             header?: never;
             path: {

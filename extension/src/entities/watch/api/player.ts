@@ -95,16 +95,18 @@ export async function mergeFiles(fileId: number, other: number, keep: 'this' | '
   );
 }
 
-export async function frameInfo(fileId: number): Promise<FrameInfo> {
+export async function frameInfo(fileId: number, token?: string): Promise<FrameInfo> {
   return unwrap(
-    await (await client()).GET('/api/files/{file_id}/thumbnail-frame', { params: { path: { file_id: fileId } } }),
+    await (await client()).GET('/api/files/{file_id}/thumbnail-frame', {
+      params: { path: { file_id: fileId }, query: token ? { token } : {} },
+    }),
   );
 }
 
 /** One frame as a picture address for `<img>`; the caller revokes it. */
-export async function frameUrl(fileId: number, index: number): Promise<string> {
+export async function frameUrl(fileId: number, index: number, token?: string): Promise<string> {
   const result = await (await client()).GET('/api/files/{file_id}/frame', {
-    params: { path: { file_id: fileId }, query: { index } },
+    params: { path: { file_id: fileId }, query: token ? { index, token } : { index } },
     parseAs: 'blob',
   });
   if (!result.data) throw new Error(serviceErrorText(result.response.status, result.error));

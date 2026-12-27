@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { previewIndex, previewSeconds } from './preview-index';
+import { boundaryIndex, previewIndex, previewSeconds, previewTime } from './preview-index';
 
 it.each([
   ['0:00', 0],
@@ -27,9 +27,23 @@ it('rounds fractional frame rates', () => {
 
 it('keeps the selected second when its nearest frame starts early', () => {
   expect(previewSeconds(599, 29.97)).toBe(20);
-  expect(previewSeconds(598, 29.97)).toBe(19);
+  expect(previewSeconds(598, 29.97)).toBeCloseTo(598 / 29.97, 6);
 });
 
 it('seeks to a fractional second without rounding to whole seconds', () => {
   expect(previewIndex('time', '00:01.500', 30, 100)).toBe(45);
+});
+
+it('keeps fractional positions after blur', () => {
+  expect(previewTime(9, 10)).toBe('0:00.9');
+  expect(previewTime(15, 10)).toBe('0:01.5');
+  expect(previewIndex('time', previewTime(598, 29.97), 29.97, 600)).toBe(598);
+});
+
+it('shows the last included frame for an exclusive end', () => {
+  expect(boundaryIndex('', true, 10, 20)).toBe(19);
+  expect(boundaryIndex('10f', true, 10, 20)).toBe(9);
+  expect(boundaryIndex('00:01.5', true, 10, 20)).toBe(14);
+  expect(boundaryIndex('-1f', true, 10, 20)).toBe(18);
+  expect(boundaryIndex('10f', false, 10, 20)).toBe(10);
 });

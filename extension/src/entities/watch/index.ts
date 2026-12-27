@@ -78,6 +78,7 @@ export {
   remainsClosed,
   type SharedPlayer,
 } from './model/player-state';
+export { boundaryIndex } from './model/preview-index';
 export { hasSympathy } from './model/sympathy';
 export { FramePicker } from './ui/FramePicker';
 export { SympathyControl, SympathySlider } from './ui/SympathyControl';

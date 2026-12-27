@@ -31,7 +31,7 @@ export function PresetSection({
   value: RunPreset;
   onChange: (value: RunPreset) => void;
   bySite: boolean;
-  videos?: { id: number; path: string }[] | undefined;
+  videos?: { id: number; path: string; token: string }[] | undefined;
   url?: string | undefined;
 }) {
   const presets = usePresets(supplied);

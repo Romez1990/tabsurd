@@ -20,10 +20,10 @@ import { displayPath, errorText } from '@/shared/lib';
 import { CheckRow, useCheckList } from '@/shared/ui';
 import { chooseFrame, type FrameVersion, frameInfo, frameUrl } from '../api/player';
 
-import { formatPosition } from '../model/format';
-import { previewIndex, previewSeconds } from '../model/preview-index';
+import { previewIndex, previewTime } from '../model/preview-index';
 
 type Selection = {
+  token: string;
   title: string;
   start: (fps: number, count: number) => number;
   choose: (index: number) => void;
@@ -50,6 +50,7 @@ export function FramePicker({
   const [info, setInfo] = useState<{
     fps: number;
     count: number;
+    token: string | undefined;
     width: number;
     height: number;
     versions: FrameVersion[];
@@ -62,11 +63,12 @@ export function FramePicker({
 
   const [error, setError] = useState('');
   useEffect(() => {
-    void frameInfo(fileId)
+    void frameInfo(fileId, initialSelection?.token)
       .then((found) => {
         setInfo({
           fps: found.fps,
           count: found.frame_count,
+          token: found.token ?? undefined,
           width: found.width ?? 0,
           height: found.height ?? 0,
           versions: found.versions,
@@ -83,7 +85,7 @@ export function FramePicker({
     if (!info || ready) return;
     let current = true;
     setFrameError('');
-    void frameUrl(fileId, index)
+    void frameUrl(fileId, index, info.token)
       .then(async (url) => {
         let adopted = false;
         try {
@@ -195,8 +197,7 @@ function FrameView({
   const [draft, setDraft] = useState<{ field: 'frame' | 'time'; value: string } | null>(null);
   const positionField = (field: 'frame' | 'time') => {
     const isFrame = field === 'frame';
-    const value =
-      draft?.field === field ? draft.value : isFrame ? String(index) : formatPosition(previewSeconds(index, fps));
+    const value = draft?.field === field ? draft.value : isFrame ? String(index) : previewTime(index, fps);
     const invalid = draft?.field === field && previewIndex(field, value, fps, last) === null;
     return (
       <TextField
@@ -207,7 +208,7 @@ function FrameView({
         value={value}
         error={invalid}
         placeholder={isFrame ? undefined : 'ЧЧ:ММ:СС'}
-        helperText={isFrame ? `От 0 до ${last}` : `До ${formatPosition(previewSeconds(last, fps))}`}
+        helperText={isFrame ? `От 0 до ${last}` : `До ${previewTime(last, fps)}`}
         onFocus={(event) => event.target.select()}
         onChange={(event) => {
           const value = event.target.value;

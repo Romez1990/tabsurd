@@ -392,7 +392,9 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                   >
                     <PresetSection
                       videos={initial?.items.flatMap((item) =>
-                        item.preview_file_id ? [{ id: item.preview_file_id, path: item.path }] : [],
+                        item.preview_file_id && item.preview_token
+                          ? [{ id: item.preview_file_id, path: item.path, token: item.preview_token }]
+                          : [],
                       )}
                       bySite={queue === 'downloads'}
                       value={{

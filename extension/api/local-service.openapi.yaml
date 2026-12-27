@@ -561,6 +561,14 @@ paths:
         schema:
           type: integer
           title: File Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Token
       responses:
         '200':
           description: Successful Response
@@ -639,6 +647,14 @@ paths:
           type: integer
           default: 0
           title: Index
+      - name: token
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Token
       responses:
         '200':
           description: The frame, jpg, 640 px wide at most
@@ -5867,6 +5883,11 @@ components:
       title: EditPlan
     Effect:
       properties:
+        preview_token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Preview Token
         preview_file_id:
           anyOf:
           - type: integer
@@ -6056,6 +6077,11 @@ components:
       title: FamilyVersionModel
     FileCheckModel:
       properties:
+        preview_token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Preview Token
         file_id:
           anyOf:
           - type: integer
@@ -8842,6 +8868,11 @@ components:
           type: integer
           title: Height
           default: 0
+        token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Token
         frame_count:
           type: integer
           minimum: 1.0
