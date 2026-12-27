@@ -31,11 +31,31 @@ export async function playQueueItem(queue: QueueName, id: number, which: ItemFil
 
 /** «Готово» at a file waiting for it: the original goes to the Recycle Bin, the copy takes its name. */
 export async function doneKeptOriginal(queue: QueueName, id: number): Promise<void> {
-  const path =
-    queue === 'downloads'
-      ? '/api/downloads/jobs/{job_id}/original/done'
-      : '/api/recompress/jobs/{job_id}/original/done';
-  done(await (await client()).POST(path, { params: { path: { job_id: id } } }));
+  const api = await client();
+  const params = { path: { job_id: id } };
+  if (queue === 'recompress') {
+    done(await api.POST('/api/recompress/jobs/{job_id}/original/done', { params }));
+    return;
+  }
+  const path = '/api/downloads/jobs/{job_id}/original/done';
+  const result = await api.POST(path, { params });
+  const prompt = result.error;
+  if (result.response.status !== 428 || !prompt || typeof prompt !== 'object' || !('missing' in prompt)) {
+    done(result);
+    return;
+  }
+  const lines = [
+    'Цензурированная версия не готова. Отсутствуют файлы',
+    ...prompt.missing,
+    '',
+    'Отмена — вернуться к задаче. Создайте файлы и снова нажмите «Готово».',
+    'ОК — продолжить без указанных файлов. Будет выполнено обычное завершение с удалением временных JPG и заменой оригинала при наличии сжатой копии.',
+  ];
+  if (!window.confirm(lines.join('\n'))) return;
+  const retry = await api.POST(path, { params, body: { confirmation: prompt.confirmation } });
+  if (retry.response.status === 428)
+    throw new Error('Список файлов изменился. Проверьте файлы и снова нажмите «Готово».');
+  done(retry);
 }
 
 /** Send the user's decision for the copy shown in the message (recompress.md, section 6.7). */

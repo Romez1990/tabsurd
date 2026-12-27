@@ -1106,6 +1106,14 @@ paths:
         schema:
           type: integer
           title: Job Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/FinishOriginal'
+              - type: 'null'
+              title: Body
       responses:
         '204':
           description: Successful Response
@@ -1117,6 +1125,12 @@ paths:
           description: No such group or download, or no file
         '409':
           description: The action does not fit the state
+        '428':
+          description: Confirm missing censored files
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersionConfirmation'
         '422':
           description: Validation Error
           content:
@@ -6123,6 +6137,15 @@ components:
       additionalProperties: false
       type: object
       title: Filters
+    FinishOriginal:
+      properties:
+        confirmation:
+          type: string
+          title: Confirmation
+      type: object
+      required:
+      - confirmation
+      title: FinishOriginal
     FolderHintModel:
       properties:
         name:
@@ -8937,6 +8960,21 @@ components:
       - msg
       - type
       title: ValidationError
+    VersionConfirmation:
+      properties:
+        missing:
+          items:
+            type: string
+          type: array
+          title: Missing
+        confirmation:
+          type: string
+          title: Confirmation
+      type: object
+      required:
+      - missing
+      - confirmation
+      title: VersionConfirmation
     VideoCardModel:
       properties:
         title:

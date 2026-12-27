@@ -31,6 +31,35 @@ function recordRequests(status = 204) {
 describe('actions on both queues', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('does not silently confirm again if the files change during the dialog', async () => {
+    const confirm = vi.fn().mockReturnValue(true);
+    vi.stubGlobal('window', { confirm });
+    const fetch = vi.fn(async () =>
+      Response.json({ missing: ['clip_censored.mp4'], confirmation: 'choice' }, { status: 428 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    await expect(doneKeptOriginal('downloads', 2)).rejects.toThrow('Список файлов изменился');
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns to the waiting download or confirms only the missing files shown by the service', async () => {
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal('window', { confirm });
+    const sent: string[] = [];
+    vi.stubGlobal('fetch', async (request: Request) => {
+      const body = await request.text();
+      sent.push(body);
+      if (body) return new Response(null, { status: 204 });
+      return Response.json({ missing: ['clip_censored.jpg'], confirmation: 'choice' }, { status: 428 });
+    });
+    await doneKeptOriginal('downloads', 2);
+    expect(sent).toEqual(['']);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('clip_censored.jpg'));
+    await doneKeptOriginal('downloads', 2);
+    expect(sent).toEqual(['', '', JSON.stringify({ confirmation: 'choice' })]);
+  });
+
   it('only sends a deletion token after the listed files are confirmed', async () => {
     const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
     const sent: string[] = [];

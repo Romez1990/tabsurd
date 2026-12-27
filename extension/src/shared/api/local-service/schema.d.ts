@@ -2918,6 +2918,11 @@ export interface components {
              */
             keep_no_music: boolean;
         };
+        /** FinishOriginal */
+        FinishOriginal: {
+            /** Confirmation */
+            confirmation: string;
+        };
         /** FolderHintModel */
         FolderHintModel: {
             /** Name */
@@ -4794,6 +4799,13 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VersionConfirmation */
+        VersionConfirmation: {
+            /** Missing */
+            missing: string[];
+            /** Confirmation */
+            confirmation: string;
         };
         /**
          * VideoCardModel
@@ -7957,7 +7969,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FinishOriginal"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -8001,6 +8017,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Confirm missing censored files */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionConfirmation"];
                 };
             };
         };
