@@ -9,7 +9,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { boundaryIndex, FramePicker } from '@/entities/watch';
+import type { boundaryIndex, FramePicker } from '@/entities/watch';
 import { SMART_TIME_HINT, SmartHint } from '@/shared/ui';
 import {
   describeStep,
@@ -28,6 +28,15 @@ const ORDERED = ORDER.map((field) => SLIDERS.find((s) => s.field === field)!);
 /** Width of the column with "Reset" or the caption of an unset field, so the fields line up. */
 const OWN_COLUMN_WIDTH = 190;
 
+export type PreviewVideo = {
+  id: number;
+  path: string;
+  token: string;
+  // Only pages with a preview source should load the player in their bundle.
+  FramePicker: typeof FramePicker;
+  boundaryIndex: typeof boundaryIndex;
+};
+
 /**
  * Preset fields (tidy-reel/docs/recompress.md, section 2; docs/extension/pages/settings.md). `base` is what an unset
  * field takes: such a field is faded with the caption `baseCaption`; any change sets it, "Reset" unsets it again.
@@ -41,7 +50,7 @@ export function PresetFieldsEditor({
   onChange,
 }: {
   fields: PresetFields;
-  videos?: { id: number; path: string; token: string }[] | undefined;
+  videos?: PreviewVideo[] | undefined;
   /** None means "Default" is being edited: it sets every field. */
   base?: FullPresetFields | undefined;
   baseCaption?: string;
@@ -220,7 +229,7 @@ function Montage({
   own,
   disabled,
 }: {
-  videos: { id: number; path: string; token: string }[];
+  videos: PreviewVideo[];
   full: FullPresetFields;
   set: (v: PresetFields) => void;
   own: (key: keyof PresetFields, child: ReactNode) => ReactNode;
@@ -243,11 +252,11 @@ function Montage({
       ? set(edge === 'start' ? { trim_start: v } : { trim_end: v })
       : set({ extra_clips: rows.slice(1).map((row, n) => (n + 1 === i ? { ...row, [edge]: v } : row)) });
   const rotation = full.rotation ?? 0;
-  const start = (fps: number, count: number) => {
-    if (!pick || pick === 'crop') return 0;
+  const start = (fps: number, count: number, times?: number[] | null) => {
+    if (!video || !pick || pick === 'crop') return 0;
     const end = pick.edge === 'end';
     const text = rows[pick.row]?.[pick.edge].trim().toLowerCase() ?? '';
-    return boundaryIndex(text, end, fps, count);
+    return video.boundaryIndex(text, end, fps, count, times);
   };
   return (
     <>
@@ -383,7 +392,7 @@ function Montage({
         </Button>,
       )}
       {video && pick && (
-        <FramePicker
+        <video.FramePicker
           key={video.token}
           fileId={video.id}
           onClose={() => open(undefined)}

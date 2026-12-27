@@ -4726,6 +4726,8 @@ export interface components {
             height: number;
             /** Token */
             token?: string | null;
+            /** Frame Times */
+            frame_times?: number[] | null;
             /**
              * Frame Count
              * @description The number of frames: the indices the frame query takes

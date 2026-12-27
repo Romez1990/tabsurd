@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { useSelection } from '@/entities/queue';
+import { boundaryIndex, FramePicker } from '@/entities/watch';
 import { PresetSection } from '@/features/recompress-presets';
 import { connectedClient, type LocalServiceSchemas as S, serviceErrorText } from '@/shared/api';
 import { errorText } from '@/shared/lib';
@@ -393,7 +394,15 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                     <PresetSection
                       videos={initial?.items.flatMap((item) =>
                         item.preview_file_id && item.preview_token
-                          ? [{ id: item.preview_file_id, path: item.path, token: item.preview_token }]
+                          ? [
+                              {
+                                id: item.preview_file_id,
+                                path: item.path,
+                                token: item.preview_token,
+                                FramePicker,
+                                boundaryIndex,
+                              },
+                            ]
                           : [],
                       )}
                       bySite={queue === 'downloads'}

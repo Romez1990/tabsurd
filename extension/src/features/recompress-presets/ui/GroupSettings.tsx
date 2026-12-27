@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { CreateFooter, QueuePriorityField } from '@/entities/queue';
 import type { RunPreset } from '@/shared/api';
 import type { Preset } from '../api/presets';
+import type { PreviewVideo } from './PresetFieldsEditor';
 import { PresetSection } from './PresetSection';
 
 /** Settings shared by queue creation and subscriptions (docs/extension/queues.md, section 1). */
@@ -22,7 +23,7 @@ export function GroupSettings({
   preset: RunPreset;
   onPreset: (value: RunPreset) => void;
   bySite: boolean;
-  videos?: { id: number; path: string; token: string }[] | undefined;
+  videos?: PreviewVideo[] | undefined;
   url?: string | undefined;
   keepOriginal: boolean;
   onKeepOriginal: (value: boolean) => void;

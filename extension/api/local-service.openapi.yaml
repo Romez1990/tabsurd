@@ -8873,6 +8873,13 @@ components:
           - type: string
           - type: 'null'
           title: Token
+        frame_times:
+          anyOf:
+          - items:
+              type: number
+            type: array
+          - type: 'null'
+          title: Frame Times
         frame_count:
           type: integer
           minimum: 1.0

@@ -9,7 +9,7 @@ import type { RunPreset } from '@/shared/api';
 import { hostOf } from '@/shared/lib';
 import { loadPresets, type Preset } from '../api/presets';
 import { mergedFields, type PresetFields } from '../model/fields';
-import { PresetFieldsEditor } from './PresetFieldsEditor';
+import { PresetFieldsEditor, type PreviewVideo } from './PresetFieldsEditor';
 
 /** The empty choice of the select (an empty value is how MUI shows `null`). */
 const NONE = '';
@@ -31,7 +31,7 @@ export function PresetSection({
   value: RunPreset;
   onChange: (value: RunPreset) => void;
   bySite: boolean;
-  videos?: { id: number; path: string; token: string }[] | undefined;
+  videos?: PreviewVideo[] | undefined;
   url?: string | undefined;
 }) {
   const presets = usePresets(supplied);

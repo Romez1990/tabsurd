@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { boundaryIndex, previewIndex, previewSeconds, previewTime } from './preview-index';
+import { boundaryIndex, chosenIndex, previewIndex, previewSeconds, previewTime } from './preview-index';
 
 it.each([
   ['0:00', 0],
@@ -46,4 +46,17 @@ it('shows the last included frame for an exclusive end', () => {
   expect(boundaryIndex('00:01.5', true, 10, 20)).toBe(14);
   expect(boundaryIndex('-1f', true, 10, 20)).toBe(18);
   expect(boundaryIndex('10f', false, 10, 20)).toBe(10);
+});
+
+it('uses source timestamps for variable-rate selections and saved midpoints', () => {
+  const times = [
+    0, 0.167, 0.333, 0.5, 0.667, 0.833, 1, 1.083, 1.167, 1.25, 1.333, 1.417, 1.5, 1.583, 1.667, 1.75, 1.833, 1.917, 2,
+  ];
+  expect(boundaryIndex('0.53', false, 24, 18, times)).toBe(4);
+  expect(boundaryIndex('1.31', true, 24, 18, times)).toBe(9);
+  expect(boundaryIndex('-1f', true, 24, 18, times)).toBe(16);
+  expect(boundaryIndex('-0.083', true, 24, 18, times)).toBe(16);
+  expect(chosenIndex(1.9585, 24, times)).toBe(17);
+  expect(previewTime(4, 24, times)).toBe('0:00.667');
+  expect(previewIndex('time', '0:01.917', 24, 17, times)).toBe(17);
 });

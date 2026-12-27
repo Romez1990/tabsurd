@@ -20,12 +20,12 @@ import { displayPath, errorText } from '@/shared/lib';
 import { CheckRow, useCheckList } from '@/shared/ui';
 import { chooseFrame, type FrameVersion, frameInfo, frameUrl } from '../api/player';
 
-import { previewIndex, previewTime } from '../model/preview-index';
+import { chosenIndex, previewIndex, previewTime } from '../model/preview-index';
 
 type Selection = {
   token: string;
   title: string;
-  start: (fps: number, count: number) => number;
+  start: (fps: number, count: number, times?: number[] | null) => number;
   choose: (index: number) => void;
   render: (url: string, width: number, height: number) => ReactNode;
 };
@@ -48,6 +48,7 @@ export function FramePicker({
 }) {
   const [initialSelection] = useState(selection);
   const [info, setInfo] = useState<{
+    times: number[] | null | undefined;
     fps: number;
     count: number;
     token: string | undefined;
@@ -66,6 +67,7 @@ export function FramePicker({
     void frameInfo(fileId, initialSelection?.token)
       .then((found) => {
         setInfo({
+          times: found.frame_times,
           fps: found.fps,
           count: found.frame_count,
           token: found.token ?? undefined,
@@ -75,8 +77,8 @@ export function FramePicker({
         });
         setIndex(
           initialSelection
-            ? initialSelection.start(found.fps, found.frame_count)
-            : Math.min(found.frame_count - 1, Math.floor((found.seconds ?? 0) * found.fps)),
+            ? initialSelection.start(found.fps, found.frame_count, found.frame_times)
+            : Math.min(found.frame_count - 1, chosenIndex(found.seconds ?? 0, found.fps, found.frame_times)),
         );
       })
       .catch((e: unknown) => setError(errorText(e)));
@@ -162,6 +164,7 @@ export function FramePicker({
             custom={picture && info && selection ? selection.render(picture.url, info.width, info.height) : null}
             index={index}
             last={last}
+            times={info?.times}
             fps={info?.fps ?? 0}
             setIndex={setIndex}
           />
@@ -183,6 +186,7 @@ function FrameView({
   custom,
   index,
   last,
+  times,
   fps,
   setIndex,
 }: {
@@ -191,14 +195,15 @@ function FrameView({
   custom: ReactNode;
   index: number;
   last: number;
+  times: number[] | null | undefined;
   fps: number;
   setIndex: (index: number) => void;
 }) {
   const [draft, setDraft] = useState<{ field: 'frame' | 'time'; value: string } | null>(null);
   const positionField = (field: 'frame' | 'time') => {
     const isFrame = field === 'frame';
-    const value = draft?.field === field ? draft.value : isFrame ? String(index) : previewTime(index, fps);
-    const invalid = draft?.field === field && previewIndex(field, value, fps, last) === null;
+    const value = draft?.field === field ? draft.value : isFrame ? String(index) : previewTime(index, fps, times);
+    const invalid = draft?.field === field && previewIndex(field, value, fps, last, times) === null;
     return (
       <TextField
         size="small"
@@ -208,12 +213,12 @@ function FrameView({
         value={value}
         error={invalid}
         placeholder={isFrame ? undefined : 'ЧЧ:ММ:СС'}
-        helperText={isFrame ? `От 0 до ${last}` : `До ${previewTime(last, fps)}`}
+        helperText={isFrame ? `От 0 до ${last}` : `До ${previewTime(last, fps, times)}`}
         onFocus={(event) => event.target.select()}
         onChange={(event) => {
           const value = event.target.value;
           setDraft({ field, value });
-          const next = previewIndex(field, value, fps, last);
+          const next = previewIndex(field, value, fps, last, times);
           if (next !== null) setIndex(next);
         }}
         onBlur={() => setDraft(null)}

@@ -61,6 +61,7 @@ import {
   type RecompressJob,
   readMessage,
 } from '@/entities/recompress';
+import { boundaryIndex, FramePicker } from '@/entities/watch';
 import { FolderTree, queueFileReason, useFolderPicker, useFolderTree } from '@/features/folder-tree';
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import {
@@ -304,7 +305,7 @@ function NewGroup({ run }: { run: Run }) {
           videos={chosen.flatMap((path) => {
             const id = byPath.get(path)?.file_id;
             const token = byPath.get(path)?.preview_token;
-            return id && token ? [{ id, path, token }] : [];
+            return id && token ? [{ id, path, token, FramePicker, boundaryIndex }] : [];
           })}
           preset={preset}
           onPreset={setPreset}
