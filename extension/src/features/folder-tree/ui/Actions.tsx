@@ -7,40 +7,23 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { useRef, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { pickFolder } from '@/entities/download';
-import { displayPath, errorText } from '@/shared/lib';
+import { displayPath } from '@/shared/lib';
 import { treeAction } from '../api/tree';
+import { type Commands, createCommands } from '../model/commands';
 import type { TreeFile } from '../model/tree';
 
-function useCommand(action: () => Promise<void>) {
-  const locked = useRef(false);
-  const [pending, setPending] = useState(false);
-  const [slow, setSlow] = useState(false);
-  const [error, setError] = useState('');
-  const run = async () => {
-    if (locked.current) return;
-    locked.current = true;
-    setPending(true);
-    setError('');
-    const timer = setTimeout(() => setSlow(true), 200);
-    try {
-      await action();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      clearTimeout(timer);
-      locked.current = false;
-      setSlow(false);
-      setPending(false);
-    }
-  };
-  return { run, pending, slow, error };
+function useCommand(commands: Commands, key: string, action: () => Promise<void>) {
+  const read = () => commands.get(key);
+  const state = useSyncExternalStore(commands.subscribe, read, read);
+  return { ...state, run: () => commands.run(key, action) };
 }
 
 /** Both the accordion and its button enter the same guarded command. */
 export function useFolderPicker(title: string, folder: string, disabled: boolean, onPick: (path: string) => void) {
-  const command = useCommand(async () => {
+  const [commands] = useState(() => createCommands(new Map()));
+  const command = useCommand(commands, 'picker', async () => {
     const picked = await pickFolder(title, folder || undefined);
     if (picked) onPick(picked);
   });
@@ -68,9 +51,9 @@ export function useFolderPicker(title: string, folder: string, disabled: boolean
   return { field, choose, pending: command.pending };
 }
 
-export function FileActions({ file }: { file: TreeFile }) {
-  const play = useCommand(() => treeAction(file, 'play'));
-  const show = useCommand(() => treeAction(file, 'show'));
+export function FileActions({ file, commands }: { file: TreeFile; commands: Commands }) {
+  const play = useCommand(commands, `play:${file.path}`, () => treeAction(file, 'play'));
+  const show = useCommand(commands, `show:${file.path}`, () => treeAction(file, 'show'));
   return (
     <Stack sx={{ alignItems: 'flex-end' }}>
       <Stack direction="row">

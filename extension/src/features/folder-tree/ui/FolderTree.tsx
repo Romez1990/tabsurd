@@ -9,6 +9,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { errorText } from '@/shared/lib';
 import { type CheckList, CheckRow, useCheckList } from '@/shared/ui';
 import { folderTree } from '../api/tree';
+import { type Commands, createCommands } from '../model/commands';
 import {
   buildTree,
   checkableRows,
@@ -49,7 +50,9 @@ export function FolderTree({
   const on = all.filter((path) => checked.has(path)).length;
   const rows = checkableRows(tree, open, reasonOf);
   const list = useCheckList({ rows: [...rows.keys()], checked, onChange, keysOf: (row) => rows.get(row) ?? [] });
-  const props = { list, reasonOf, extra, details, checked, open, onOpen: setOpen };
+  // FolderTree unmounts on a new selection, while individual branches may unmount at any time.
+  const [commands] = useState(createCommands);
+  const props = { commands, list, reasonOf, extra, details, checked, open, onOpen: setOpen };
   return (
     <Stack spacing={0.5}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -71,6 +74,7 @@ export function FolderTree({
 }
 
 interface LevelProps {
+  commands: Commands;
   folder: TreeFolder;
   depth: number;
   list: CheckList<string>;
@@ -137,7 +141,7 @@ function Level(props: LevelProps) {
                 </Stack>
               </CheckRow>
               {extra?.(file)}
-              <FileActions file={file} />
+              <FileActions file={file} commands={props.commands} />
             </Stack>
             {!reason && props.checked.has(file.path) && props.details?.(file)}
           </Box>
