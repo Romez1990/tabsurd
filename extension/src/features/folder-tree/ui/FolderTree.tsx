@@ -20,6 +20,7 @@ import {
   type TreeFile,
   type TreeFolder,
 } from '../model/tree';
+import { FileActions } from './Actions';
 
 const INDENT = 2.5; // theme spacing per level
 
@@ -33,11 +34,13 @@ export function FolderTree({
   onChange,
   reasonOf,
   extra,
+  details,
 }: {
   tree: TreeFolder;
   checked: ReadonlySet<string>;
   onChange: (checked: ReadonlySet<string>) => void;
   reasonOf: ReasonOf;
+  details?: (file: TreeFile) => ReactNode;
   extra?: (file: TreeFile) => ReactNode;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(folderPaths(tree)));
@@ -46,7 +49,7 @@ export function FolderTree({
   const on = all.filter((path) => checked.has(path)).length;
   const rows = checkableRows(tree, open, reasonOf);
   const list = useCheckList({ rows: [...rows.keys()], checked, onChange, keysOf: (row) => rows.get(row) ?? [] });
-  const props = { list, reasonOf, extra, open, onOpen: setOpen };
+  const props = { list, reasonOf, extra, details, checked, open, onOpen: setOpen };
   return (
     <Stack spacing={0.5}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -72,6 +75,8 @@ interface LevelProps {
   depth: number;
   list: CheckList<string>;
   reasonOf: ReasonOf;
+  checked: ReadonlySet<string>;
+  details: ((file: TreeFile) => ReactNode) | undefined;
   extra: ((file: TreeFile) => ReactNode) | undefined;
   open: ReadonlySet<string>;
   onOpen: (open: Set<string>) => void;
@@ -84,6 +89,7 @@ function Level(props: LevelProps) {
     <>
       {orderedChildren(folder).map((child) => {
         if ('folders' in child) {
+          const paths = selectable(child, reasonOf);
           const isOpen = open.has(child.path);
           return (
             <Box key={child.path}>
@@ -100,16 +106,14 @@ function Level(props: LevelProps) {
                 >
                   {isOpen ? <ExpandMore fontSize="small" /> : <ChevronRight fontSize="small" />}
                 </IconButton>
-                <CheckRow
-                  row={child.path}
-                  list={list}
-                  disabled={selectable(child, reasonOf).length === 0}
-                  sx={{ flex: 1 }}
-                >
+                <CheckRow row={child.path} list={list} disabled={paths.length === 0} sx={{ flex: 1 }}>
                   <Typography variant="body2" noWrap>
                     {child.name}
                   </Typography>
                 </CheckRow>
+                <Typography variant="caption">
+                  {paths.filter((path) => props.checked.has(path)).length} из {paths.length}
+                </Typography>
               </Stack>
               {isOpen && <Level {...props} folder={child} depth={depth + 1} />}
             </Box>
@@ -118,21 +122,25 @@ function Level(props: LevelProps) {
         const file = child;
         const reason = reasonOf(file);
         return (
-          <Stack key={file.path} direction="row" spacing={1} sx={{ alignItems: 'center', pl: depth * INDENT + 4 }}>
-            <CheckRow row={file.path} list={list} disabled={reason !== null} sx={{ flex: 1, ml: -1 }}>
-              <Stack direction="row" spacing={1} sx={{ minWidth: 0 }}>
-                <Typography variant="body2" noWrap title={file.path} sx={{ minWidth: 0 }}>
-                  {lastPart(file.path)}
-                </Typography>
-                {reason && (
-                  <Typography variant="body2" color="text.secondary" title={reason} noWrap>
-                    {reason}
+          <Box key={file.path} sx={{ pl: depth * INDENT + 4 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <CheckRow row={file.path} list={list} disabled={reason !== null} sx={{ flex: 1, minWidth: 0, ml: -1 }}>
+                <Stack direction="row" spacing={1} sx={{ minWidth: 0 }}>
+                  <Typography variant="body2" noWrap title={file.path} sx={{ minWidth: 0 }}>
+                    {lastPart(file.path)}
                   </Typography>
-                )}
-              </Stack>
-            </CheckRow>
-            {extra?.(file)}
-          </Stack>
+                  {reason && (
+                    <Typography variant="body2" color="text.secondary" title={reason} noWrap>
+                      {reason}
+                    </Typography>
+                  )}
+                </Stack>
+              </CheckRow>
+              {extra?.(file)}
+              <FileActions file={file} />
+            </Stack>
+            {!reason && props.checked.has(file.path) && props.details?.(file)}
+          </Box>
         );
       })}
     </>
@@ -143,7 +151,7 @@ function Level(props: LevelProps) {
  * The tree of a folder chosen by the form: loaded when the folder changes, everything that can be checked is checked.
  */
 export function useFolderTree(
-  folder: string,
+  selection: { folder: string },
   reasonOf: ReasonOf,
 ): {
   available: readonly string[];
@@ -157,14 +165,16 @@ export function useFolderTree(
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the rule of the form does not change, the folder does.
+  const folder = selection.folder;
   useEffect(() => {
+    const folder = selection.folder;
     setFiles(null);
     setChecked(new Set());
     setError('');
+    setLoading(!!folder);
     if (!folder) return;
     let current = true;
-    setLoading(true);
+
     void folderTree(folder)
       .then((found) => {
         if (!current) return;
@@ -176,7 +186,7 @@ export function useFolderTree(
     return () => {
       current = false;
     };
-  }, [folder]);
+  }, [selection, reasonOf]);
   const tree = useMemo(
     () => (files && folder ? buildTree(folder, files.files, files.folders_modified_ms) : null),
     [files, folder],

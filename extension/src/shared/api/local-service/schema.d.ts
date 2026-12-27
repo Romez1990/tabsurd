@@ -790,6 +790,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/tree/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tree Action
+         * @description Open the exact video from the tree, including temporary copies.
+         */
+        post: operations["tree_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/subscriptions": {
         parameters: {
             query?: never;
@@ -4716,8 +4736,22 @@ export interface components {
              */
             path: string;
         };
+        /** TreeAction */
+        TreeAction: {
+            /** Path */
+            path: string;
+            /** Token */
+            token: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "play" | "show";
+        };
         /** TreeFileModel */
         TreeFileModel: {
+            /** Token */
+            token: string | null;
             /**
              * Path
              * @description Full path
@@ -8603,6 +8637,65 @@ export interface operations {
             };
             /** @description No such folder */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tree_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreeAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale tree entry */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Player or Explorer unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

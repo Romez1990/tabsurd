@@ -6,7 +6,6 @@ import Chip from '@mui/material/Chip';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
-import Paper from '@mui/material/Paper';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
@@ -17,16 +16,15 @@ import {
   linkPreview,
   type ModelChannel,
   matchOnChannels,
-  pickFolder,
   qualityText,
   redownloadFiles,
   startRedownload,
 } from '@/entities/download';
 import { CreateQueueGroup, DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
-import { FolderTree, queueFileReason, type ReasonOf, useFolderTree } from '@/features/folder-tree';
+import { FolderTree, queueFileReason, type ReasonOf, useFolderPicker, useFolderTree } from '@/features/folder-tree';
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
-import { displayPath, errorText } from '@/shared/lib';
+import { errorText } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
 import { CheckRow, Thumbnail, useCheckList } from '@/shared/ui';
 import {
@@ -52,8 +50,9 @@ const redownloadable: ReasonOf = (file) => {
  * again and replace the old files. `onDone` — the group is in the queue, the form folds.
  */
 export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
-  const [folder, setFolder] = useState('');
-  const files = useFolderTree(folder, redownloadable);
+  const [selection, setSelection] = useState({ folder: '' });
+  const { folder } = selection;
+  const files = useFolderTree(selection, redownloadable);
   const [rows, setRows] = useState<RedownloadRow[] | null>(null);
   const [channels, setChannels] = useState<ModelChannel[]>([]);
   const [onChannels, setOnChannels] = useState<ReadonlySet<string>>(new Set());
@@ -102,25 +101,18 @@ export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open:
       setBusy(false);
     }
   };
+  const byPath = new Map(rows?.map((row) => [row.file.path, row]));
   const selected = rows?.filter((row) => files.checked.has(row.file.path)) ?? [];
   const items = readyItems(selected);
   const lookFor = withoutLink(selected);
-  const choose = () =>
-    void run(async () => {
-      const picked = await pickFolder('Папка для перескачивания', folder || undefined);
-      if (picked) setFolder(picked);
-    });
+  const picker = useFolderPicker('Папка для перескачивания', folder, busy, (picked) => {
+    setSelection({ folder: picked });
+    setRows(null);
+  });
   return (
-    <CreateQueueGroup open={open} onOpen={onOpen} empty={!folder} title="Перескачать" choose={choose}>
+    <CreateQueueGroup open={open} onOpen={onOpen} empty={!folder} title="Перескачать" choose={picker.choose}>
       <Stack spacing={1.5}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Typography noWrap sx={{ flex: 1 }} color={folder ? 'text.primary' : 'text.secondary'}>
-            {folder ? displayPath(folder) : 'Папка не выбрана'}
-          </Typography>
-          <Button size="small" onClick={choose}>
-            Выбрать папку…
-          </Button>
-        </Stack>
+        {picker.field}
         {(files.error || error) && <Alert severity="error">{files.error || error}</Alert>}
         {(files.loading || fetching || busy) && <LinearProgress />}
         {files.tree &&
@@ -132,39 +124,57 @@ export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open:
               checked={files.checked}
               onChange={files.setChecked}
               reasonOf={redownloadable}
+              extra={(file) => {
+                const row = byPath.get(file.path);
+                return (
+                  row &&
+                  files.checked.has(file.path) && (
+                    <Typography variant="body2" color="text.secondary">
+                      {qualityText(row.file.short_side, row.file.fps)}
+                    </Typography>
+                  )
+                );
+              }}
+              details={(file) => {
+                const row = byPath.get(file.path);
+                return (
+                  row && (
+                    <FileRow
+                      key={row.file.path}
+                      row={row}
+                      onChange={(changed) =>
+                        setRows(
+                          (current) => current?.map((r) => (r.file === row.file ? { ...r, ...changed } : r)) ?? null,
+                        )
+                      }
+                      onPreview={() => {
+                        if (!needsLinkPreview(row)) return;
+                        const url = row.url.trim();
+                        void linkPreview(url)
+                          .then((found) =>
+                            setRows(
+                              (current) =>
+                                current?.map((r) =>
+                                  r.file === row.file && r.url.trim() === url ? { ...r, linkPreview: found } : r,
+                                ) ?? current,
+                            ),
+                          )
+                          .catch((e: unknown) => setError(errorText(e)));
+                      }}
+                    />
+                  )
+                );
+              }}
             />
           ))}
         {rows && (
           <>
-            {selected.map((row) => (
-              <FileRow
-                key={row.file.path}
-                row={row}
-                onChange={(changed) =>
-                  setRows(rows.map((r) => (r.file.path === row.file.path ? { ...r, ...changed } : r)))
-                }
-                onPreview={() => {
-                  if (!needsLinkPreview(row)) return;
-                  const url = row.url.trim();
-                  void linkPreview(url)
-                    .then((found) =>
-                      setRows(
-                        (current) =>
-                          current?.map((r) =>
-                            r.file.path === row.file.path && r.url.trim() === url ? { ...r, linkPreview: found } : r,
-                          ) ?? current,
-                      ),
-                    )
-                    .catch((e: unknown) => setError(errorText(e)));
-                }}
-              />
-            ))}
             <Channels
               channels={channels}
               checked={onChannels}
               errors={channelErrors}
               onChange={setOnChannels}
-              canSearch={lookFor.length > 0 && onChannels.size > 0 && !busy}
+              canSearch={lookFor.length > 0 && onChannels.size > 0 && !busy && !picker.pending}
               onSearch={() =>
                 void run(async () => {
                   const match = await matchOnChannels([...onChannels], lookFor);
@@ -196,12 +206,12 @@ export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open:
             <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
               <Button
                 variant="contained"
-                disabled={!items || busy}
+                disabled={!items || busy || picker.pending}
                 onClick={() =>
                   void run(async () => {
                     if (!items) return;
                     await startRedownload(items, preset, { keepOriginal, thumbnailOnly, priority, paused });
-                    setFolder('');
+                    setSelection({ folder: '' });
                     onOpen(false);
                   })
                 }
@@ -277,18 +287,11 @@ function FileRow({
   useEffect(() => {
     if (row.candidates.some((item) => item.url === row.url)) onPreview();
   }, [row.url]);
-  const name = displayPath(file.path).split('/').pop() ?? file.path;
   const goes = canGo(file);
   return (
-    <Paper variant="outlined" sx={{ px: 1.5, py: 1, opacity: goes ? 1 : 0.55 }}>
+    <Box sx={{ pl: 4, pb: 1 }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap title={name}>
-            {name}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" noWrap>
-            {displayPath(file.path)} · {qualityText(file.short_side, file.fps)}
-          </Typography>
           {file.censored ? (
             <Typography variant="body2">Цензурная версия не перескачивается</Typography>
           ) : file.error ? (
@@ -300,7 +303,7 @@ function FileRow({
               label="Перезалив"
               value={row.url}
               onChange={(e) => onUrl(e.target.value)}
-              sx={{ mt: 1, minWidth: 360 }}
+              sx={{ mt: 1, width: '100%' }}
             >
               {file.reuploads.map((reupload) => (
                 <MenuItem key={reupload.url} value={reupload.url}>
@@ -352,7 +355,7 @@ function FileRow({
         </Box>
         {goes && !row.url.trim() && <Chip size="small" color="warning" label="Нужна ссылка" />}
       </Stack>
-    </Paper>
+    </Box>
   );
 }
 

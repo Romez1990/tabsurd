@@ -13,7 +13,6 @@ import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { pickFolder } from '@/entities/download';
 import {
   CopyDecisionActions,
   type CounterKind,
@@ -62,7 +61,7 @@ import {
   type RecompressJob,
   readMessage,
 } from '@/entities/recompress';
-import { FolderTree, queueFileReason, useFolderTree } from '@/features/folder-tree';
+import { FolderTree, queueFileReason, useFolderPicker, useFolderTree } from '@/features/folder-tree';
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import {
   NO_RUN_PRESET,
@@ -208,7 +207,8 @@ export function RecompressPage() {
 const CHECK_DELAY_MS = 600;
 
 function NewGroup({ run }: { run: Run }) {
-  const [folder, setFolder] = useState('');
+  const [selection, setSelection] = useState({ folder: '' });
+  const { folder } = selection;
   const [preset, setPreset] = useState<RunPreset>(NO_RUN_PRESET);
   const [check, setCheck] = useState<GroupCheck | null>(null);
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
@@ -217,19 +217,28 @@ function NewGroup({ run }: { run: Run }) {
   // «Временно сохранить оригинал»: a file with a ready copy waits for «Готово» (recompress.md, section 6).
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [busy, setBusy] = useState(false);
-  const files = useFolderTree(folder, queueFileReason);
+  const files = useFolderTree(selection, queueFileReason);
+  const [checking, setChecking] = useState(false);
   const runOf = useRef(run);
   runOf.current = run;
   // The folder is checked when it is chosen and again when the preset changes (docs/extension/pages/recompress.md).
   useEffect(() => {
+    const { folder } = selection;
     setCheck(null);
+    setChecking(!!folder);
     if (!folder) return;
     let current = true;
     const timer = setTimeout(
       () =>
         runOf.current(async () => {
-          const found = await checkGroup(folder, preset);
-          if (current) setCheck(found);
+          try {
+            const found = await checkGroup(folder, preset);
+            if (current) setCheck(found);
+          } catch (error) {
+            if (current) throw error;
+          } finally {
+            if (current) setChecking(false);
+          }
         }),
       CHECK_DELAY_MS,
     );
@@ -237,7 +246,7 @@ function NewGroup({ run }: { run: Run }) {
       current = false;
       clearTimeout(timer);
     };
-  }, [folder, preset]);
+  }, [selection, preset]);
 
   const byPath = new Map((check?.files ?? []).map((file) => [file.path, file]));
   const chosen = [...files.checked].filter((path) => byPath.has(path));
@@ -252,27 +261,17 @@ function NewGroup({ run }: { run: Run }) {
     });
 
   const [open, setOpen] = useState(false);
-  const choose = () =>
-    run(async () => {
-      const picked = await pickFolder('Папка для сжатия', folder || undefined);
-      if (picked) {
-        setFolder(picked);
-        setConfirmed(new Set());
-      }
-    });
+  const picker = useFolderPicker('Папка для сжатия', folder, busy, (picked) => {
+    setSelection({ folder: picked });
+    setConfirmed(new Set());
+    setCheck(null);
+  });
   return (
-    <CreateQueueGroup open={open} onOpen={setOpen} empty={!folder} choose={choose} title="Сжать">
+    <CreateQueueGroup open={open} onOpen={setOpen} empty={!folder} choose={picker.choose} title="Сжать">
       <Stack spacing={2}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Typography noWrap sx={{ flex: 1 }} color={folder ? 'text.primary' : 'text.secondary'}>
-            {folder ? displayPath(folder) : 'Папка не выбрана'}
-          </Typography>
-          <Button size="small" onClick={choose}>
-            Выбрать папку…
-          </Button>
-        </Stack>
+        {picker.field}
         {files.error && <Alert severity="error">{files.error}</Alert>}
-        {(files.loading || (folder && !check)) && <LinearProgress />}
+        {(files.loading || checking) && <LinearProgress />}
         {files.tree &&
           (files.tree.files.length + files.tree.folders.length === 0 ? (
             <Typography color="text.secondary">В папке нет видео</Typography>
@@ -313,7 +312,7 @@ function NewGroup({ run }: { run: Run }) {
         <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
           <Button
             variant="contained"
-            disabled={!check || busy || chosen.length === 0}
+            disabled={!check || busy || picker.pending || chosen.length === 0}
             onClick={() =>
               busyRun(async () => {
                 await createRecompressGroup(
@@ -323,7 +322,7 @@ function NewGroup({ run }: { run: Run }) {
                   chosen,
                   { paused, priority, keepOriginal },
                 );
-                setFolder('');
+                setSelection({ folder: '' });
                 setOpen(false);
                 setConfirmed(new Set());
               })

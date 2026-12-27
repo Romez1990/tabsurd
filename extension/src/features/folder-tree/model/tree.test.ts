@@ -3,6 +3,7 @@ import { buildTree, checkableRows, orderedChildren, queueFileReason, selectable,
 
 const file = (path: string, available = true, modified_ms: number | null = null): TreeFile => ({
   path,
+  token: null,
   error: available ? null : 'Файл не найден',
   modified_ms,
   compressed_copy: path.endsWith('_compressed.mp4'),

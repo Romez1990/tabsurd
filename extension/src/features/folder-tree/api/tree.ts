@@ -11,3 +11,12 @@ export async function folderTree(
   if (!result.data) throw new Error(serviceErrorText(result.response.status, result.error));
   return result.data;
 }
+
+export async function treeAction(file: TreeFile, action: 'play' | 'show'): Promise<void> {
+  const { path, token } = file;
+  if (!token) throw new Error('Файл недоступен');
+  const c = await connectedClient();
+  if (!c) throw new Error('Профиль не подключён к Tidy Reel (Настройки)');
+  const result = await c.POST('/api/library/tree/action', { body: { path, token, action } });
+  if (!result.response.ok) throw new Error(serviceErrorText(result.response.status, result.error));
+}

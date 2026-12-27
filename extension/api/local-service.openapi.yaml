@@ -1560,6 +1560,38 @@ paths:
           description: No such folder
       security:
       - HTTPBearer: []
+  /api/library/tree/action:
+    post:
+      tags:
+      - library
+      summary: Tree Action
+      description: Open the exact video from the tree, including temporary copies.
+      operationId: tree_action
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TreeAction'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: Stale tree entry
+        '503':
+          description: Player or Explorer unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/subscriptions:
     post:
       tags:
@@ -8822,8 +8854,34 @@ components:
       required:
       - message_id
       title: TransferDecision
+    TreeAction:
+      properties:
+        path:
+          type: string
+          title: Path
+        token:
+          type: string
+          pattern: ^[0-9a-f]{128}$
+          title: Token
+        action:
+          type: string
+          enum:
+          - play
+          - show
+          title: Action
+      type: object
+      required:
+      - path
+      - token
+      - action
+      title: TreeAction
     TreeFileModel:
       properties:
+        token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Token
         path:
           type: string
           title: Path
@@ -8847,6 +8905,7 @@ components:
           title: Error
       type: object
       required:
+      - token
       - path
       - censored
       - compressed_copy

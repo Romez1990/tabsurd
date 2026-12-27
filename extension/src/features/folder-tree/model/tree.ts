@@ -2,6 +2,7 @@
 export interface TreeFile {
   /** The full path. */
   path: string;
+  token: string | null;
   compressed_copy: boolean;
   modified_ms: number | null;
   error: string | null;
