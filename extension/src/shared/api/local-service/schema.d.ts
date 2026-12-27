@@ -2469,6 +2469,8 @@ export interface components {
              * @default false
              */
             ours: boolean;
+            /** @default unmarked */
+            processing: components["schemas"]["Processing"];
             /**
              * Instances
              * @default 1
@@ -3837,6 +3839,8 @@ export interface components {
          * @enum {string}
          */
         Priority: "idle" | "below_normal" | "normal" | "above_normal" | "high";
+        /** @enum {string} */
+        Processing: "video" | "audio" | "checked" | "unmarked";
         /**
          * Profile
          * @enum {string}

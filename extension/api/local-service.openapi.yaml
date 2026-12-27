@@ -5394,6 +5394,9 @@ components:
           type: boolean
           title: Ours
           default: false
+        processing:
+          $ref: '#/components/schemas/Processing'
+          default: unmarked
         instances:
           type: integer
           title: Instances
@@ -7543,6 +7546,13 @@ components:
       - high
       title: Priority
       description: 'The priority classes of Windows; no REALTIME: it starves even the input (section 6.6).'
+    Processing:
+      type: string
+      enum:
+      - video
+      - audio
+      - checked
+      - unmarked
     Profile:
       type: string
       enum:

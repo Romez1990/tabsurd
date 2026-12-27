@@ -2,6 +2,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
+import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -31,6 +32,7 @@ import {
   stem,
 } from '../api/files';
 import { mergeSympathy } from '../model/sympathy';
+import { initialSource, versionBadge } from '../model/version';
 import { Pending, Recovery } from './Recovery';
 
 const labels = {
@@ -66,13 +68,10 @@ function previous(group: Cluster) {
   try {
     prefs = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
   } catch {}
-  return Object.fromEntries(
-    fields.map((k) => [
-      k,
-      group.files[prefs[k] ?? -1]?.id ??
-        (k === 'version' ? (group.best ?? 0) : k === 'sympathy' ? 0 : group.files.at(-1)?.id),
-    ]),
-  ) as Record<Field, number>;
+  return Object.fromEntries(fields.map((k) => [k, initialSource(k, group.files, group.best, prefs[k])])) as Record<
+    Field,
+    number
+  >;
 }
 
 export function DuplicateReview({
@@ -371,6 +370,7 @@ export function DuplicateReview({
                                 setSources({ ...sources, [k]: f.id });
                               }}
                             />
+                            {k === 'version' && <Chip size="small" sx={{ mr: 1 }} {...versionBadge(f.processing)} />}
                             {display(f, k)}
                           </label>
                         </td>
