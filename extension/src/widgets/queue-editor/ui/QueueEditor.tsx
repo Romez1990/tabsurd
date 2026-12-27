@@ -391,6 +391,9 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                     }}
                   >
                     <PresetSection
+                      videos={initial?.items.flatMap((item) =>
+                        item.preview_file_id ? [{ id: item.preview_file_id, path: item.path }] : [],
+                      )}
                       bySite={queue === 'downloads'}
                       value={{
                         preset_id: 'preset_id' in patch ? (patch.preset_id ?? null) : (first.preset_id ?? null),

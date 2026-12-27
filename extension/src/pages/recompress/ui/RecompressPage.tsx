@@ -301,6 +301,10 @@ function NewGroup({ run }: { run: Run }) {
             />
           ))}
         <GroupSettings
+          videos={chosen.flatMap((path) => {
+            const id = byPath.get(path)?.file_id;
+            return id ? [{ id, path }] : [];
+          })}
           preset={preset}
           onPreset={setPreset}
           bySite={false}

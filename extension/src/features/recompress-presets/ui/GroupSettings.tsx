@@ -13,6 +13,7 @@ export function GroupSettings({
   preset,
   onPreset,
   bySite,
+  videos,
   url,
   keepOriginal,
   onKeepOriginal,
@@ -21,13 +22,14 @@ export function GroupSettings({
   preset: RunPreset;
   onPreset: (value: RunPreset) => void;
   bySite: boolean;
+  videos?: { id: number; path: string }[] | undefined;
   url?: string | undefined;
   keepOriginal: boolean;
   onKeepOriginal: (value: boolean) => void;
 }) {
   return (
     <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
-      <PresetSection presets={presets} value={preset} onChange={onPreset} bySite={bySite} url={url} />
+      <PresetSection videos={videos} presets={presets} value={preset} onChange={onPreset} bySite={bySite} url={url} />
       <FormControlLabel
         control={<Checkbox size="small" checked={keepOriginal} onChange={(_, value) => onKeepOriginal(value)} />}
         label="Временно сохранить оригинал"

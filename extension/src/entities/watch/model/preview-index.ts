@@ -1,7 +1,7 @@
 /** Resolve a preview position using the file's frame rate. */
 export function previewIndex(field: 'frame' | 'time', value: string, fps: number, last: number): number | null {
   if (field === 'frame') return /^\d+$/.test(value) && Number(value) <= last ? Number(value) : null;
-  const match = /^(?:(\d+):([0-5]\d)|(\d{1,2})):([0-5]\d)$/.exec(value);
+  const match = /^(?:(\d+):([0-5]\d)|(\d{1,2})):([0-5]\d(?:\.\d{1,6})?)$/.exec(value);
   if (!match || fps <= 0) return null;
   const minutes = Number(match[2] ?? match[3]);
   if (minutes >= 60) return null;

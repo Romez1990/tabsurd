@@ -24,12 +24,14 @@ export function PresetSection({
   value,
   onChange,
   bySite,
+  videos,
   url,
 }: {
   presets?: Preset[] | undefined;
   value: RunPreset;
   onChange: (value: RunPreset) => void;
   bySite: boolean;
+  videos?: { id: number; path: string }[] | undefined;
   url?: string | undefined;
 }) {
   const presets = usePresets(supplied);
@@ -72,7 +74,13 @@ export function PresetSection({
           <Typography variant="body2" color="text.secondary">
             Изменённое поле — своё значение на этот раз
           </Typography>
-          <PresetFieldsEditor fields={edits} base={base} baseCaption={`как в пресете «${name}»`} onChange={setEdits} />
+          <PresetFieldsEditor
+            videos={videos}
+            fields={edits}
+            base={base}
+            baseCaption={`как в пресете «${name}»`}
+            onChange={setEdits}
+          />
         </Stack>
       </Collapse>
     </Stack>

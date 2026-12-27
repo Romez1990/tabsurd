@@ -5178,6 +5178,20 @@ components:
           description: One subscription; none — all
       type: object
       title: CheckNowRequest
+    Clip:
+      properties:
+        start:
+          type: string
+          title: Start
+        end:
+          type: string
+          title: End
+      additionalProperties: false
+      type: object
+      required:
+      - start
+      - end
+      title: Clip
     Cluster:
       properties:
         files:
@@ -5853,6 +5867,11 @@ components:
       title: EditPlan
     Effect:
       properties:
+        preview_file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Preview File Id
         id:
           type: integer
           title: Id
@@ -6037,6 +6056,11 @@ components:
       title: FamilyVersionModel
     FileCheckModel:
       properties:
+        file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: File Id
         path:
           type: string
           title: Path
@@ -7333,6 +7357,38 @@ components:
           - 24
           title: Fps
           description: FPS limit; 0 is the original (section 2.6)
+        rotation:
+          type: integer
+          enum:
+          - 0
+          - 90
+          - 180
+          - 270
+          title: Rotation
+        flip_horizontal:
+          type: boolean
+          title: Flip Horizontal
+        flip_vertical:
+          type: boolean
+          title: Flip Vertical
+        extra_clips:
+          items:
+            $ref: '#/components/schemas/Clip'
+          type: array
+          maxItems: 63
+          title: Extra Clips
+        crop_left:
+          type: string
+          title: Crop Left
+        crop_top:
+          type: string
+          title: Crop Top
+        crop_right:
+          type: string
+          title: Crop Right
+        crop_bottom:
+          type: string
+          title: Crop Bottom
         trim_start:
           type: string
           title: Trim Start
@@ -8778,6 +8834,14 @@ components:
           type: number
           title: Fps
           description: The FPS of the video
+        width:
+          type: integer
+          title: Width
+          default: 0
+        height:
+          type: integer
+          title: Height
+          default: 0
         frame_count:
           type: integer
           minimum: 1.0

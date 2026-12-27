@@ -79,5 +79,6 @@ export {
   type SharedPlayer,
 } from './model/player-state';
 export { hasSympathy } from './model/sympathy';
+export { FramePicker } from './ui/FramePicker';
 export { SympathyControl, SympathySlider } from './ui/SympathyControl';
 export { MAP_MIN_SECONDS, WatchMapBar, WatchMapStrip } from './ui/WatchMapBar';

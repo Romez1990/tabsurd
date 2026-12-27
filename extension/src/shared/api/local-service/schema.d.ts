@@ -2331,6 +2331,13 @@ export interface components {
              */
             id?: number | null;
         };
+        /** Clip */
+        Clip: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+        };
         /** Cluster */
         Cluster: {
             /** Files */
@@ -2718,6 +2725,8 @@ export interface components {
         };
         /** Effect */
         Effect: {
+            /** Preview File Id */
+            preview_file_id?: number | null;
             /** Id */
             id: number;
             /** State */
@@ -2835,6 +2844,8 @@ export interface components {
         };
         /** FileCheckModel */
         FileCheckModel: {
+            /** File Id */
+            file_id?: number | null;
             /** Path */
             path: string;
             /**
@@ -3715,6 +3726,25 @@ export interface components {
              * @enum {integer}
              */
             fps?: 0 | 60 | 30 | 24;
+            /**
+             * Rotation
+             * @enum {integer}
+             */
+            rotation?: 0 | 90 | 180 | 270;
+            /** Flip Horizontal */
+            flip_horizontal?: boolean;
+            /** Flip Vertical */
+            flip_vertical?: boolean;
+            /** Extra Clips */
+            extra_clips?: components["schemas"]["Clip"][];
+            /** Crop Left */
+            crop_left?: string;
+            /** Crop Top */
+            crop_top?: string;
+            /** Crop Right */
+            crop_right?: string;
+            /** Crop Bottom */
+            crop_bottom?: string;
             /**
              * Trim Start
              * @description Cut from the start (section 2.7)
@@ -4680,6 +4710,16 @@ export interface components {
              * @description The FPS of the video
              */
             fps: number;
+            /**
+             * Width
+             * @default 0
+             */
+            width: number;
+            /**
+             * Height
+             * @default 0
+             */
+            height: number;
             /**
              * Frame Count
              * @description The number of frames: the indices the frame query takes

@@ -58,7 +58,10 @@ export function RecompressPresets() {
     setDrafts((list) => list!.map((d) => (d === draft ? { ...d, ...next } : d)));
 
   async function save(draft: Draft) {
-    const bad = trimError(draft.fields.trim_start ?? '', false) || trimError(draft.fields.trim_end ?? '', true);
+    const bad =
+      trimError(draft.fields.trim_start ?? '', false) ||
+      trimError(draft.fields.trim_end ?? '', true) ||
+      draft.fields.extra_clips?.map((c) => trimError(c.start, false) || trimError(c.end, true)).find(Boolean);
     if (bad) {
       setMessage({ text: `Обрезка: ${bad}`, error: true });
       return;

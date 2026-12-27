@@ -29,3 +29,7 @@ it('keeps the selected second when its nearest frame starts early', () => {
   expect(previewSeconds(599, 29.97)).toBe(20);
   expect(previewSeconds(598, 29.97)).toBe(19);
 });
+
+it('seeks to a fractional second without rounding to whole seconds', () => {
+  expect(previewIndex('time', '00:01.500', 30, 100)).toBe(45);
+});
