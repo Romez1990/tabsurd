@@ -31,6 +31,7 @@ import { CheckRow, Thumbnail, useCheckList } from '@/shared/ui';
 import {
   applyMatch,
   canGo,
+  finishPreview,
   initialRows,
   needsLinkPreview,
   type RedownloadRow,
@@ -151,16 +152,20 @@ export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open:
                       onPreview={() => {
                         if (!needsLinkPreview(row)) return;
                         const url = row.url.trim();
+                        const request = Symbol();
+                        setRows(
+                          (current) =>
+                            current?.map((r) =>
+                              r.file === row.file && r.url === row.url
+                                ? { ...r, previewRequest: request, previewError: '' }
+                                : r,
+                            ) ?? null,
+                        );
                         void linkPreview(url)
-                          .then((found) =>
-                            setRows(
-                              (current) =>
-                                current?.map((r) =>
-                                  r.file === row.file && r.url.trim() === url ? { ...r, linkPreview: found } : r,
-                                ) ?? current,
-                            ),
-                          )
-                          .catch((e: unknown) => setError(errorText(e)));
+                          .then((found) => setRows((current) => finishPreview(current, request, found)))
+                          .catch((e: unknown) =>
+                            setRows((current) => finishPreview(current, request, null, errorText(e))),
+                          );
                       }}
                     />
                   )
@@ -365,6 +370,7 @@ function FileRow({
               )}
             </Stack>
           )}
+          {row.previewError && <Alert severity="error">{row.previewError}</Alert>}
           {goes && file.has_thumbnail_frame && (
             <ThumbnailChoice row={row} onChange={(thumbnail) => onChange({ thumbnail })} />
           )}

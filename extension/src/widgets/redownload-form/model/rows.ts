@@ -11,6 +11,8 @@ export interface RedownloadRow {
   thumbnail: 'frame' | 'site';
   /** The site preview of a typed link: from the search on the channels or asked of the site. */
   linkPreview: string | null;
+  previewRequest?: symbol | null;
+  previewError?: string;
 }
 
 /** The main reupload is chosen at once; without reuploads the link is empty. */
@@ -69,9 +71,23 @@ export function needsLinkPreview(row: RedownloadRow): boolean {
 /** A link typed or picked from the similar ones; a picked one brings its preview from the channel. */
 export function withLink(row: RedownloadRow, url: string): RedownloadRow {
   const candidate = row.candidates.find((item) => item.url === url);
-  return { ...row, url, linkPreview: candidate?.thumbnail_url ?? null };
+  return { ...row, url, previewRequest: null, previewError: '', linkPreview: candidate?.thumbnail_url ?? null };
 }
 
 export function canGo(file: RedownloadFile): boolean {
   return !file.error && !file.censored;
+}
+
+/** A fresh request owns the result even when the same folder, path and link are chosen again. */
+export function finishPreview(
+  rows: RedownloadRow[] | null,
+  request: symbol,
+  linkPreview: string | null,
+  previewError = '',
+) {
+  return (
+    rows?.map((row) =>
+      row.previewRequest === request ? { ...row, previewRequest: null, linkPreview, previewError } : row,
+    ) ?? null
+  );
 }

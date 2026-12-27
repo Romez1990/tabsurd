@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { RedownloadFile } from '@/entities/download';
-import { applyMatch, initialRows, needsLinkPreview, readyItems, sitePreview, withLink, withoutLink } from './rows';
+import {
+  applyMatch,
+  finishPreview,
+  initialRows,
+  needsLinkPreview,
+  readyItems,
+  sitePreview,
+  withLink,
+  withoutLink,
+} from './rows';
 
 function file(
   path: string,
@@ -93,4 +102,18 @@ describe('redownload rows', () => {
     });
     expect(sitePreview(found!)).toBe('https://i/a.jpg');
   });
+});
+
+it('ignores old preview failures and successes after selecting the same file and URL again', () => {
+  const request = Symbol();
+  const [row] = initialRows([file('sample.mp4')]);
+  if (!row) throw new Error('missing row');
+  const original = { ...row, url: 'https://example.test/a', previewRequest: request };
+  const changed = withLink(withLink(original, 'other'), original.url);
+  const newer = { ...original, previewRequest: Symbol() };
+  for (const current of [changed, newer, { ...row, url: original.url }]) {
+    expect(finishPreview([current], request, null, 'late')).toEqual([current]);
+    expect(finishPreview([current], request, 'late')).toEqual([current]);
+  }
+  expect(finishPreview([original], request, null, 'failed')?.[0]?.previewError).toBe('failed');
 });
