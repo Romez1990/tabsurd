@@ -66,6 +66,7 @@ import { FolderTree, queueFileReason, useFolderPicker, useFolderTree } from '@/f
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import {
   NO_RUN_PRESET,
+  QueueTiming,
   type RunPreset,
   serviceOrigin,
   setQueueGroupPriority,
@@ -90,12 +91,17 @@ export function RecompressPage() {
   const [address, setAddress] = useQueueAddress('recompress');
   const settings = useSettings();
   const origin = settings ? serviceOrigin(settings.localServicePort) : '';
-  const slice = useQueueSlice('recompress', address, setAddress);
-  const { window, online, error, hold } = useQueueWindow('recompress', {
-    filters: address.filters,
-    offset: slice.offset,
-    page_size: slice.page_size,
-  });
+  const [timing] = useState(() => new QueueTiming('recompress'));
+  const slice = useQueueSlice('recompress', address, setAddress, () => timing.action('page'));
+  const { window, online, error, hold } = useQueueWindow(
+    'recompress',
+    {
+      filters: address.filters,
+      offset: slice.offset,
+      page_size: slice.page_size,
+    },
+    timing,
+  );
   const queue = window?.queue ?? null;
   const groups = window?.groups ?? [];
   const shown = groups.reduce((count, group) => count + group.items.length, 0);
@@ -159,7 +165,10 @@ export function RecompressPage() {
                 <QueueFilters
                   counts={queue?.filter_counts}
                   value={address.filters}
-                  onChange={(filters) => setAddress({ filters, page: 1 })}
+                  onChange={(filters, started) => {
+                    timing.action('filters', started);
+                    setAddress({ filters, page: 1 });
+                  }}
                 />
               </>
             }

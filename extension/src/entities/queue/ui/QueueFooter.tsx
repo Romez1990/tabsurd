@@ -29,6 +29,7 @@ export function useQueueSlice(
   queue: 'downloads' | 'recompress',
   address: QueueState,
   setAddress: (next: QueueState) => void,
+  onPageAction: () => void,
 ): QueueSlice {
   const prefs = useListPrefs();
   const pageSize = usePageSize();
@@ -82,11 +83,16 @@ export function useQueueSlice(
     pageSize,
     prefs,
     page: address.page,
-    setPage,
+    setPage(page) {
+      if (!prefs.scroll && page !== address.page) onPageAction();
+      setPage(page);
+    },
     turnPage(delta, total) {
       if (prefs.scroll) return;
       const pages = Math.max(1, Math.ceil(total / pageSize));
-      setPage(Math.min(pages, Math.max(1, address.page + delta)));
+      const page = Math.min(pages, Math.max(1, address.page + delta));
+      if (page !== address.page) onPageAction();
+      setPage(page);
     },
     more: () => setPortions((n) => n + 1),
     show,

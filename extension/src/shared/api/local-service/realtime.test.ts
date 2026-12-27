@@ -35,13 +35,15 @@ describe('connectToService', () => {
     vi.stubGlobal('WebSocket', TestSocket);
     const onMessage = vi.fn();
     const onOnline = vi.fn();
-    const connection = connectToService({ onMessage, onOnline });
+    const onSubscribed = vi.fn();
+    const connection = connectToService({ onMessage, onOnline, onSubscribed });
+    connection.subscribe({ trash: true });
+    expect(onSubscribed).not.toHaveBeenCalled();
     const page = Object.assign(new EventTarget(), { visibilityState: 'hidden' });
     vi.stubGlobal('document', page);
     const stop = followPageVisibility(connection);
     try {
       await vi.waitFor(() => expect(sockets).toHaveLength(1));
-      connection.subscribe({ trash: true });
       sockets[0]?.onopen?.();
       expect(sockets[0]?.send).toHaveBeenLastCalledWith(
         JSON.stringify({ subscribe: { trash: true }, periodic: false }),
@@ -65,6 +67,13 @@ describe('connectToService', () => {
       sockets[1]?.onmessage?.(message);
       expect(onOnline.mock.calls).toEqual([[true], [false], [true]]);
       expect(onMessage).toHaveBeenCalledTimes(3);
+      expect(onSubscribed).toHaveBeenCalledTimes(2);
+      sockets[0]?.onopen?.();
+      sockets[0]?.onmessage?.(message);
+      expect(onSubscribed).toHaveBeenCalledTimes(2);
+      expect(onMessage).toHaveBeenCalledTimes(3);
+      connection.subscribe({ downloads: { subscription_id: 3 } });
+      expect(onSubscribed).toHaveBeenCalledTimes(3);
     } finally {
       stop();
       connection.close();

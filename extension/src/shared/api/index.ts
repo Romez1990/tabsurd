@@ -23,6 +23,7 @@ export {
   setQueueGroupPriority,
   setQueuePause,
 } from './local-service/queue-actions';
+export { QueueTiming } from './local-service/queue-timing';
 export type { QueueWindow } from './local-service/queue-window';
 export {
   type BrowserPlayback,

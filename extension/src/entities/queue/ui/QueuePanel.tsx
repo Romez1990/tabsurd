@@ -108,7 +108,7 @@ export function QueueFilters({
 }: {
   counts: Record<string, number> | undefined;
   value: readonly QueueFilter[];
-  onChange: (filters: QueueFilter[]) => void;
+  onChange: (filters: QueueFilter[], started: number) => void;
 }) {
   return (
     <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
@@ -123,7 +123,12 @@ export function QueueFilters({
           size="small"
           sx={{ flexWrap: 'wrap' }}
           value={value}
-          onChange={(_, next: QueueFilter[]) => onChange(QUEUE_FILTERS.filter((f) => next.includes(f)))}
+          onChange={(event, next: QueueFilter[]) =>
+            onChange(
+              QUEUE_FILTERS.filter((f) => next.includes(f)),
+              event.timeStamp,
+            )
+          }
         >
           {row.map((f) => (
             <ToggleButton

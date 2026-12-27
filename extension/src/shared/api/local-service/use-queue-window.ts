@@ -1,14 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useVisibleState } from '@/shared/ui';
 import { useServerStatus } from '../server-status';
-import { applyWindowMessage, type QueueWindow } from './queue-window';
-import {
-  connectToService,
-  followPageVisibility,
-  type ServiceConnection,
-  type ServiceMessage,
-  type ServiceTopics,
-} from './realtime';
+import type { QueueTiming } from './queue-timing';
+import { applyWindowMessage, type QueueWindow, type WindowDiff, type WindowSnapshot } from './queue-window';
+import { connectToService, followPageVisibility, type ServiceConnection, type ServiceTopics } from './realtime';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -39,6 +34,7 @@ export interface WindowParams {
 export function useQueueWindow<N extends QueueName>(
   name: N,
   params: WindowParams,
+  timing: QueueTiming,
 ): {
   window: QueueWindow<Windows[N]['queue'], Windows[N]['group']> | null;
   online: boolean;
@@ -46,12 +42,21 @@ export function useQueueWindow<N extends QueueName>(
   hold: (held: boolean) => void;
 } {
   type Window = QueueWindow<Windows[N]['queue'], Windows[N]['group']>;
-  const [window, setWindow] = useVisibleState<Window | null>(null);
+  type Update =
+    | WindowSnapshot<Windows[N]['queue'], Windows[N]['group']>
+    | WindowDiff<Windows[N]['queue'], Windows[N]['group']>;
+  const [visible, setWindow] = useVisibleState<{ id: number; window: Window } | null>(null);
+  useLayoutEffect(() => {
+    if (visible) timing.committed(visible.id);
+  }, [visible, timing]);
   const [online, setOnline] = useState(true);
   const [error, setError] = useState('');
   const connection = useRef<ServiceConnection | null>(null);
   const wanted = useRef<WindowParams>(params);
-  const subscription = useRef(0);
+  // Separate simultaneous tabs in the service log while keeping IDs safe integers.
+  const [seed] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0);
+  const subscription = useRef(seed);
+  const retrying = useRef(false);
   const state = useRef<Window | null>(null);
   const held = useRef(false);
   const key = JSON.stringify(params);
@@ -60,8 +65,10 @@ export function useQueueWindow<N extends QueueName>(
   const available = status === undefined || status === 'online';
 
   /** A new subscription: the old window is kept on screen until the snapshot of the new one comes. */
-  const subscribe = () => {
+  const subscribe = (retry = false) => {
     subscription.current += 1;
+    retrying.current = retry;
+    timing.replace(subscription.current, retry);
     state.current = null;
     const { filters, offset, page_size } = wanted.current;
     const topics: ServiceTopics = {
@@ -70,45 +77,69 @@ export function useQueueWindow<N extends QueueName>(
     connection.current?.subscribe(topics);
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `subscribe` reads only refs and `name`.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `subscribe` reads refs, `timing` and `name`.
   useEffect(() => {
     if (!available) return;
     const current = connectToService({
-      onMessage: (message) => {
-        if (name in message) {
+      onSubscribed: (sent) => timing.sent(subscription.current, sent, retrying.current),
+      onInvalidMessage: () => timing.stop('error'),
+      onRejected: () => {
+        timing.stop('error');
+        subscribe(true);
+      },
+      onMessage: (message, received) => {
+        const update =
+          name === 'downloads' && 'downloads' in message
+            ? message.downloads
+            : name === 'recompress' && 'recompress' in message
+              ? message.recompress
+              : null;
+        if (update) {
           const applied = applyWindowMessage<
             Windows[N]['queue'],
             Windows[N]['item'] & { new: boolean; after: number | null },
             Windows[N]['group']
-          >(state.current, (message as unknown as Record<N, never>)[name], subscription.current);
-          if (applied === 'resubscribe') return subscribe();
+          >(state.current, update as Update, subscription.current);
+          if (applied === 'resubscribe') return subscribe(true);
           if (applied === null) return;
+          if (update.kind === 'snapshot') timing.snapshot(update.subscription_id, received);
           state.current = applied;
-          if (!held.current) setWindow(applied);
+          if (!held.current) setWindow({ id: subscription.current, window: applied });
           setError('');
-        } else if ('error' in message) setError((message as Extract<ServiceMessage, { error: string }>).error);
+        } else if ('error' in message) {
+          timing.stop('error');
+          setError(message.error);
+        }
       },
-      onOnline: setOnline,
+      onOnline: (online) => {
+        if (!online) {
+          timing.stop('closed');
+          subscribe(true);
+        }
+        setOnline(online);
+      },
     });
     connection.current = current;
     const stop = followPageVisibility(current);
     return () => {
+      timing.stop('closed');
       stop();
       connection.current = null;
       current.close();
     };
-  }, [name, available, setWindow]);
+  }, [name, available, setWindow, timing]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `params` is a new object on every render; `key` changes only with its content.
   useEffect(() => {
     wanted.current = params;
     if (available) subscribe();
-  }, [key, available]);
+    else timing.stop('closed');
+  }, [key, available, timing]);
 
   const hold = (on: boolean) => {
     held.current = on;
-    if (!on && state.current) setWindow(state.current);
+    if (!on && state.current) setWindow({ id: subscription.current, window: state.current });
   };
 
-  return { window, online: available && online, error, hold };
+  return { window: visible?.window ?? null, online: available && online, error, hold };
 }

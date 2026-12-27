@@ -51,7 +51,7 @@ import {
   useQueueSlice,
   useScrollTarget,
 } from '@/entities/queue';
-import { restoreTrashedGroup, setQueueGroupPriority, trashQueueJob, useQueueWindow } from '@/shared/api';
+import { QueueTiming, restoreTrashedGroup, setQueueGroupPriority, trashQueueJob, useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
 import { errorText, type Hotkey } from '@/shared/lib';
 import { SortableItem, SortableList } from '@/shared/sortable';
@@ -77,12 +77,17 @@ type Run = (action: () => Promise<void>) => void;
  */
 export function QueuePage() {
   const [address, setAddress] = useQueueAddress('downloads');
-  const slice = useQueueSlice('downloads', address, setAddress);
-  const { window, online, error, hold } = useQueueWindow('downloads', {
-    filters: address.filters,
-    offset: slice.offset,
-    page_size: slice.page_size,
-  });
+  const [timing] = useState(() => new QueueTiming('downloads'));
+  const slice = useQueueSlice('downloads', address, setAddress, () => timing.action('page'));
+  const { window, online, error, hold } = useQueueWindow(
+    'downloads',
+    {
+      filters: address.filters,
+      offset: slice.offset,
+      page_size: slice.page_size,
+    },
+    timing,
+  );
   const queue = window?.queue ?? null;
   const groups = window?.groups ?? [];
   const shown = groups.reduce((count, group) => count + group.items.length, 0);
@@ -201,7 +206,10 @@ export function QueuePage() {
                   <QueueFilters
                     counts={queue?.filter_counts}
                     value={address.filters}
-                    onChange={(filters) => setAddress({ filters, page: 1 })}
+                    onChange={(filters, started) => {
+                      timing.action('filters', started);
+                      setAddress({ filters, page: 1 });
+                    }}
                   />
                 </>
               }

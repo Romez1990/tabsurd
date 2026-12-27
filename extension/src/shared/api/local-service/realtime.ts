@@ -40,7 +40,9 @@ export const FIRST_RETRY_MS = 5_000;
 export const LAST_RETRY_MS = 60_000;
 
 export interface RealtimeHandlers {
-  onMessage: (message: ServiceMessage) => void;
+  onMessage: (message: ServiceMessage, received: number) => void;
+  onSubscribed?: (sent: number) => void;
+  onInvalidMessage?: () => void;
   /** The service accepted the key: any message arrived. `false` — the connection is gone. */
   onOnline?: (online: boolean) => void;
   /** The service closed the connection before any message: it does not accept this key. */
@@ -73,6 +75,14 @@ export function connectToService(
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   };
 
+  const sendTopics = (initial: boolean) => {
+    if (socket?.readyState !== WebSocket.OPEN) return;
+    const payload = JSON.stringify(initial ? { subscribe: topics, periodic } : { subscribe: topics });
+    const sent = performance.now();
+    socket.send(payload);
+    handlers.onSubscribed?.(sent);
+  };
+
   const scheduleRetry = () => {
     if (closed) return;
     retry = retryDelay(retry);
@@ -88,22 +98,28 @@ export function connectToService(
     let opened = false;
     let gotMessage = false;
     next.onopen = () => {
+      if (socket !== next) return;
       opened = true;
       retry = null;
       next.send(JSON.stringify({ auth: localServiceKey }));
-      next.send(JSON.stringify({ subscribe: topics, periodic }));
+      sendTopics(true);
     };
     next.onmessage = (event) => {
       if (socket !== next) return;
+      const received = performance.now();
       if (!gotMessage) {
         gotMessage = true;
         handlers.onOnline?.(true);
       }
+      let message: ServiceMessage;
       try {
-        handlers.onMessage(JSON.parse(String(event.data)) as ServiceMessage);
-      } catch (error) {
-        console.error('Tidy Reel sent a message that is not JSON', error);
+        message = JSON.parse(String(event.data)) as ServiceMessage;
+      } catch {
+        handlers.onInvalidMessage?.();
+        console.error('Invalid Tidy Reel message');
+        return;
       }
+      handlers.onMessage(message, received);
     };
     next.onclose = () => {
       if (socket !== next) return;
@@ -119,7 +135,7 @@ export function connectToService(
   return {
     subscribe(next) {
       topics = next;
-      send({ subscribe: topics });
+      sendTopics(false);
     },
     setPeriodic(enabled) {
       if (enabled === periodic) return;
