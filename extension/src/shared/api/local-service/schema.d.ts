@@ -2712,7 +2712,7 @@ export interface components {
             /** Keep No Music */
             keep_no_music?: boolean | null;
             /** Stage */
-            stage?: ("download" | "compress" | "retry" | "pause" | "resume" | "restore") | null;
+            stage?: ("download" | "compress" | "retry" | "pause" | "resume" | "restore" | "reopen") | null;
             /** Confirmation */
             confirmation?: string | null;
         };
@@ -2766,6 +2766,16 @@ export interface components {
             url?: string | null;
             /** Keep Original */
             keep_original: boolean;
+            /**
+             * Can Restore
+             * @default false
+             */
+            can_restore: boolean;
+            /**
+             * Can Reopen
+             * @default false
+             */
+            can_reopen: boolean;
             /** Thumbnail Only */
             thumbnail_only?: boolean | null;
             /** Music Only */

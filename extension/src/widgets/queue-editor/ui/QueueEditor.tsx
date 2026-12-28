@@ -94,6 +94,7 @@ function Editor({ queue, target, close }: EditorProps) {
   }, [queue, target]);
   const first = initial?.items[0];
   const single = initial?.items.length === 1;
+  const canReopen = single && !target.groups.length && first?.can_reopen;
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError('');
@@ -355,6 +356,24 @@ function Editor({ queue, target, close }: EditorProps) {
             : first && (
                 <>
                   {single && <Typography variant="body2">{first.path}</Typography>}
+                  {canReopen && (
+                    <Alert
+                      severity="info"
+                      action={
+                        <Button
+                          color="inherit"
+                          disabled={busy}
+                          onClick={() => setPatch({ ...patch, stage: patch.stage === 'reopen' ? null : 'reopen' })}
+                        >
+                          {patch.stage === 'reopen' ? 'Отменить выбор' : 'Снова ждать «Готово»'}
+                        </Button>
+                      }
+                    >
+                      {patch.stage === 'reopen' ? 'Выбрано повторное ожидание «Готово». ' : 'Рано нажали «Готово»? '}
+                      Сервис скачает исходник и превью заново. Готовый файл получит суффикс _compressed без повторного
+                      сжатия. Рядом можно будет создать цензурированную версию.
+                    </Alert>
+                  )}
                   {single && field('name', 'Имя файла', first.path.split(/[\\/]/).at(-1) ?? '')}
                   {field(
                     'folder',
@@ -451,7 +470,10 @@ function Editor({ queue, target, close }: EditorProps) {
                     {queue === 'downloads' && <MenuItem value="download">Скачать заново</MenuItem>}
                     <MenuItem value="compress">Сжать заново</MenuItem>
                     <MenuItem value="retry">Повторить обработку</MenuItem>
-                    <MenuItem value="restore">Вернуть предыдущий результат</MenuItem>
+                    {canReopen && <MenuItem value="reopen">Снова ждать «Готово»</MenuItem>}
+                    {initial.items.some((item) => item.can_restore) && (
+                      <MenuItem value="restore">Вернуть предыдущий результат</MenuItem>
+                    )}
                   </TextField>
                 </>
               )}

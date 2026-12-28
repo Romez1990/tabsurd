@@ -5855,6 +5855,7 @@ components:
             - pause
             - resume
             - restore
+            - reopen
           - type: 'null'
           title: Stage
         confirmation:
@@ -5955,6 +5956,14 @@ components:
         keep_original:
           type: boolean
           title: Keep Original
+        can_restore:
+          type: boolean
+          title: Can Restore
+          default: false
+        can_reopen:
+          type: boolean
+          title: Can Reopen
+          default: false
         thumbnail_only:
           anyOf:
           - type: boolean
