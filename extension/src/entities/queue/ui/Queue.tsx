@@ -16,6 +16,7 @@ type Kind = 'jobs' | 'groups';
 type Request = LocalServiceSchemas['Arrangement'];
 type Draft = { patch: LocalServiceSchemas['Edit']; sources: Record<number, string>; target: Selection };
 interface Controls {
+  run: Props['run'];
   filters: string;
   revision: unknown;
   draft: Draft | null;
@@ -89,7 +90,13 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
       if (!client || !active) return;
       const { data } = await client.POST('/api/{queue}/selection', {
         params: { path: { queue } },
-        body: { locate: false, groups, jobs, filters: QUEUE_FILTERS.filter((f) => filters.split(',').includes(f)) },
+        body: {
+          actions: false,
+          locate: false,
+          groups,
+          jobs,
+          filters: QUEUE_FILTERS.filter((f) => filters.split(',').includes(f)),
+        },
       });
       if (!active || !data) return;
       if (
@@ -202,6 +209,7 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
     <Context.Provider
       value={{
         filters,
+        run,
         revision,
         draft: resuming ? draft : null,
         saveDraft,

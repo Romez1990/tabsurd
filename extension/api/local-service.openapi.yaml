@@ -6745,6 +6745,32 @@ components:
           type: array
           title: Resume Jobs
           default: []
+        retry_jobs:
+          items:
+            type: integer
+          type: array
+          title: Retry Jobs
+          default: []
+        cancel_jobs:
+          items:
+            type: integer
+          type: array
+          title: Cancel Jobs
+          default: []
+        delete_jobs:
+          items:
+            type: integer
+          type: array
+          title: Delete Jobs
+          default: []
+        unread_messages:
+          additionalProperties:
+            items:
+              type: integer
+            type: array
+          type: object
+          title: Unread Messages
+          default: {}
         members:
           type: integer
           title: Members
@@ -8345,6 +8371,10 @@ components:
             $ref: '#/components/schemas/Filter'
           type: array
           title: Filters
+        actions:
+          type: boolean
+          title: Actions
+          default: false
         locate:
           type: boolean
           title: Locate

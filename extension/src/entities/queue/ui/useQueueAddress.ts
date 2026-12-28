@@ -54,7 +54,7 @@ export function useScrollTarget(
       if (!client || signal.aborted) return;
       const { data, response, error } = await client.POST('/api/{queue}/selection', {
         params: { path: { queue } },
-        body: { jobs: [id], groups: [], filters: [], locate: true },
+        body: { jobs: [id], groups: [], filters: [], actions: false, locate: true },
         signal,
       });
       if (signal.aborted) return;

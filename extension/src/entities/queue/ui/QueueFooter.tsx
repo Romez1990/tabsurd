@@ -63,6 +63,7 @@ export function useQueueSlice(
           jobs: ids.map(Number),
           groups: [],
           filters: address.filters,
+          actions: false,
           locate: true,
           anchor: ids[0] ? Number(ids[0]) : null,
           previous_filters: previous,

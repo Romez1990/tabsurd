@@ -3315,6 +3315,28 @@ export interface components {
              */
             resume_jobs: number[];
             /**
+             * Retry Jobs
+             * @default []
+             */
+            retry_jobs: number[];
+            /**
+             * Cancel Jobs
+             * @default []
+             */
+            cancel_jobs: number[];
+            /**
+             * Delete Jobs
+             * @default []
+             */
+            delete_jobs: number[];
+            /**
+             * Unread Messages
+             * @default {}
+             */
+            unread_messages: {
+                [key: string]: number[];
+            };
+            /**
              * Members
              * @default 0
              */
@@ -4389,6 +4411,11 @@ export interface components {
             jobs: number[];
             /** Filters */
             filters: components["schemas"]["Filter"][];
+            /**
+             * Actions
+             * @default false
+             */
+            actions: boolean;
             /**
              * Locate
              * @default false

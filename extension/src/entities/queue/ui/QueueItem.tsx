@@ -338,7 +338,9 @@ function QueueItemMenu({
   onClose: () => void;
   onAction: (action: ItemAction) => void;
 }) {
-  const batchMenu = useSelection() && move?.id;
+  const selection = useSelection();
+  const batchMenu = selection && move?.id;
+  const multiple = batchMenu && selection.batch('jobs', batchMenu).length > 1;
   const act = (action: ItemAction) => () => {
     onClose();
     onAction(action);
@@ -365,7 +367,7 @@ function QueueItemMenu({
         </ListItemIcon>
         Показать в папке
       </MenuItem>
-      {item.canCancel && <MenuItem onClick={act('cancel')}>{item.cancelLabel ?? 'Отменить'}</MenuItem>}
+      {!multiple && item.canCancel && <MenuItem onClick={act('cancel')}>{item.cancelLabel ?? 'Отменить'}</MenuItem>}
       {item.pageUrl && (
         <MenuItem
           onClick={() => {
@@ -376,8 +378,8 @@ function QueueItemMenu({
           Открыть страницу видео
         </MenuItem>
       )}
-      {item.canRetry && <Divider />}
-      {item.canRetry && <MenuItem onClick={act('retry')}>Повторить</MenuItem>}
+      {!multiple && item.canRetry && <Divider />}
+      {!multiple && item.canRetry && <MenuItem onClick={act('retry')}>Повторить</MenuItem>}
       {move && <Divider />}
       {move && <MoveMenuItems move={move} onClose={onClose} />}
     </Menu>

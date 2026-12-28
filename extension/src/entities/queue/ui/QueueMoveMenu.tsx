@@ -9,6 +9,7 @@ import { connectedClient, type LocalServiceSchemas } from '@/shared/api';
 import { AsyncIconButton } from '@/shared/ui';
 import { QUEUE_FILTERS } from '../model/address';
 import { pauseLabel } from '../model/format';
+import { jobCommands, runJobCommand } from '../model/job-commands';
 import { useSelection } from './Queue';
 import { QUEUE_PRIORITIES, QueuePriorityBadge } from './QueuePriority';
 
@@ -41,6 +42,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
   const queue = selection?.queue;
   const filters = selection?.filters;
   const ready = selection?.revision !== null;
+  const multiple = kind === 'jobs' && ids.length > 1;
   useEffect(() => {
     setAvailable(undefined);
     if (!queue || !id || !ready) return;
@@ -52,6 +54,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
         const { data } = await client.POST('/api/{queue}/selection', {
           params: { path: { queue } },
           body: {
+            actions: multiple,
             locate: false,
             groups: [],
             jobs: [],
@@ -67,7 +70,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
     return () => {
       active = false;
     };
-  }, [queue, id, key, kind, filters, ready]);
+  }, [queue, id, key, kind, filters, ready, multiple]);
   const priority =
     move.priority && selection
       ? {
@@ -114,6 +117,16 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
               Создать новую группу
             </MenuItem>,
           ]
+      : []),
+    ...(multiple && selection && available && available.jobs.join(',') === key
+      ? jobCommands(available).map(({ action, label }) => (
+          <MenuItem
+            key={action}
+            onClick={act(() => selection.run(() => runJobCommand(selection.queue, ids, filters ?? '', action)))}
+          >
+            {label}
+          </MenuItem>
+        ))
       : []),
     ...(move.trash
       ? [
