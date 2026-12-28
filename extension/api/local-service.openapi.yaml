@@ -6556,6 +6556,12 @@ components:
           minimum: 0.0
           title: B
           description: Weight of the sympathy to the channel
+        hot:
+          type: number
+          minimum: 1.0
+          title: Hot
+          description: Hot interest multiplier
+          default: 1.0
       type: object
       required:
       - replay

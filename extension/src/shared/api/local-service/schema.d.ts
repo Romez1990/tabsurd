@@ -3199,6 +3199,12 @@ export interface components {
              * @description Weight of the sympathy to the channel
              */
             b: number;
+            /**
+             * Hot
+             * @description Hot interest multiplier
+             * @default 1
+             */
+            hot: number;
         };
         /**
          * Kind

@@ -583,6 +583,11 @@ const INTEREST_FIELDS: { name: keyof Interest; label: string; hint: string }[] =
   { name: 'k', label: 'k', hint: 'Сколько меньшая составляющая добавляет к большей' },
   { name: 'a', label: 'a', hint: 'Вес симпатии к видео' },
   { name: 'b', label: 'b', hint: 'Вес симпатии к каналу' },
+  {
+    name: 'hot',
+    label: 'Множитель Hot',
+    hint: 'От 1. Для моделей в _Hot и видео в Hot внутри модели. При 1 интерес не меняется',
+  },
 ];
 
 /**
@@ -604,9 +609,10 @@ function InterestForm({ guard }: { guard: ReturnType<typeof useSavingGuard> }) {
       .catch((e: unknown) => setError(errorText(e)));
   if (!value) return <Typography color={error ? 'error' : 'text.secondary'}>{error || '…'}</Typography>;
   const defaults = value.defaults.interest;
+  const fields = INTEREST_FIELDS.filter(({ name }) => defaults[name] !== undefined);
   return (
     <Stack spacing={1.5}>
-      {INTEREST_FIELDS.map(({ name, label, hint }) => (
+      {fields.map(({ name, label, hint }) => (
         <Stack key={name} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
           <TextField
             key={value.interest[name]}
@@ -617,10 +623,16 @@ function InterestForm({ guard }: { guard: ReturnType<typeof useSavingGuard> }) {
             defaultValue={value.interest[name]}
             onBlur={(e) => {
               const number = Number(e.target.value);
+              if (name === 'hot' && (!Number.isFinite(number) || number < 1)) {
+                e.target.value = String(value.interest.hot);
+                setError('Множитель Hot не сохранён. Введите число от 1.');
+                return;
+              }
+              setError('');
               if (Number.isFinite(number) && number >= 0 && number !== value.interest[name])
                 save({ ...value.interest, [name]: number });
             }}
-            slotProps={{ htmlInput: { min: 0, step: 0.1 } }}
+            slotProps={{ htmlInput: { min: name === 'hot' ? 1 : 0, step: 0.1 } }}
             sx={{ width: 460 }}
           />
           <AsyncButton
