@@ -9,6 +9,7 @@ function file(overrides: Partial<RecompressJob> = {}): RecompressJob {
     title: 'clip',
     state: 'queued',
     can_cancel: true,
+    cancel_deletes_copy: false,
     compressed_path: null,
     outcome: null,
     size_before: null,
@@ -30,6 +31,13 @@ const open = () => {
 };
 
 describe('toQueueItemView', () => {
+  it('uses the verified copy status while a decision is pending', () => {
+    for (const verified of [true, false]) {
+      const job = file({ state: 'decision_waiting', compressed_path: 'copy.mp4', cancel_deletes_copy: verified });
+      expect(toQueueItemView(job, '', null, open).cancelLabel).toBe(verified ? 'Отменить и удалить' : 'Отменить');
+    }
+  });
+
   it('gives a file the same actions as a video of the download queue', () => {
     for (const state of ['queued', 'paused', 'running']) {
       expect(toQueueItemView(file({ state }), '', null, open).isLive).toBe(true);
@@ -61,7 +69,12 @@ describe('toQueueItemView', () => {
 
   it('makes a file with a ready copy wait for «Готово» and opens the copy by a click', () => {
     const copy = 'D:/Videos/Model/2_3, 12_48 clip_compressed.mp4';
-    const view = toQueueItemView(file({ state: 'original_waiting', compressed_path: copy }), '', null, open);
+    const view = toQueueItemView(
+      file({ state: 'original_waiting', compressed_path: copy, cancel_deletes_copy: true }),
+      '',
+      null,
+      open,
+    );
     expect([view.isLive, view.stateLabel, view.caption, view.progress]).toEqual([
       false,
       'ожидается удаление оригинала',

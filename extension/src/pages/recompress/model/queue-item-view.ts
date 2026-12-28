@@ -81,7 +81,7 @@ export function toQueueItemView(
     showAction: waiting ? 'show-original' : 'show',
     canRetry: isError || file.state === 'cancelled',
     canCancel: file.can_cancel,
-    cancelLabel: waiting ? 'Отменить и удалить' : 'Отменить',
+    cancelLabel: file.cancel_deletes_copy ? 'Отменить и удалить' : 'Отменить',
     pageUrl: null,
     open: file.state === 'done' || waiting ? open : undefined,
   };

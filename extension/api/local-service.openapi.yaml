@@ -11044,6 +11044,10 @@ components:
           default: false
           title: Can Cancel
           type: boolean
+        cancel_deletes_copy:
+          default: false
+          title: Cancel Deletes Copy
+          type: boolean
         outcome:
           anyOf:
           - type: string

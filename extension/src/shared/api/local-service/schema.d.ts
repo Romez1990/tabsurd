@@ -6096,6 +6096,11 @@ export interface components {
              */
             can_cancel: boolean;
             /**
+             * Cancel Deletes Copy
+             * @default false
+             */
+            cancel_deletes_copy: boolean;
+            /**
              * Outcome
              * @description docs/codes.md, section 1; None — not touched
              */
