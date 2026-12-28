@@ -38,7 +38,12 @@ async function request(queue: Queue, body: Edit) {
 }
 
 /** Edit only fields the user activates. A fresh preview binds each confirmation to its job state. */
-export function QueueEditor({ queue, target, close }: { queue: Queue; target: Target; close: () => void }) {
+type EditorProps = { queue: Queue; target: Target; close: () => void };
+export function QueueEditor(props: EditorProps) {
+  return <Editor key={JSON.stringify([props.queue, props.target.groups, props.target.jobs])} {...props} />;
+}
+
+function Editor({ queue, target, close }: EditorProps) {
   const controls = useSelection();
   const draft = controls?.draft;
   const [initial, setInitial] = useState<Plan>();
@@ -61,6 +66,12 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
     return edit;
   });
   const [sources, setSources] = useState<Record<number, string>>(draft?.sources ?? {});
+  // Resetting one original invalidates only its own outstanding picker.
+  const choosing = useRef<number | null>(null);
+  function setSource(id: number, value: string) {
+    if (choosing.current === id) choosing.current = null;
+    setSources((current) => ({ ...current, [id]: value }));
+  }
   const effective = useMemo(() => {
     const corrections = { ...patch.corrections };
     for (const [id, source] of Object.entries(sources)) {
@@ -327,15 +338,16 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                         disabled={busy}
                         onClick={() =>
                           run(async () => {
+                            choosing.current = item.id;
                             const file = await choose();
-                            if (file) setSources({ ...sources, [item.id]: file });
+                            if (file && choosing.current === item.id) setSource(item.id, file);
                           })
                         }
                       >
                         Выбрать оригинал…
                       </AsyncButton>
                       <Typography>{sources[item.id] || 'Оставить как есть'}</Typography>
-                      <Button onClick={() => setSources({ ...sources, [item.id]: '' })}>Оставить как есть</Button>
+                      <Button onClick={() => setSource(item.id, '')}>Оставить как есть</Button>
                     </Stack>
                   )}
                 </Stack>

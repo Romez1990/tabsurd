@@ -68,7 +68,7 @@ import { QueueEditor } from '@/widgets/queue-editor';
 import { RedownloadForm } from '@/widgets/redownload-form';
 import { toQueueItemView } from '../model/queue-item-view';
 
-type Run = (action: () => Promise<void>) => void;
+type Run = (action: () => Promise<void>) => Promise<void>;
 
 /**
  * "Download queue" (docs/extension/pages/downloads.md, section 1; docs/extension/queues.md):

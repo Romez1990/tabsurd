@@ -108,10 +108,22 @@ export function FolderChoice({
 
   const setInside = useCallback((value: string) => model && setInsides((all) => ({ ...all, [model]: value })), [model]);
 
+  useLayoutEffect(
+    () => () => {
+      request.current++;
+    },
+    [],
+  );
   function cancelLookup() {
     request.current++;
     setResolving(false);
     setPickError('');
+  }
+
+  function startPick() {
+    cancelLookup();
+    const current = request.current;
+    return () => current === request.current;
   }
 
   function confirmLoose(value: string) {
@@ -174,7 +186,15 @@ export function FolderChoice({
       {choice === CREATE && !created && (
         <CreateModel channelUrl={channelUrl} channelName={channelName} onCreated={setCreated} />
       )}
-      {choice === ADD && <ModelSearchField onPick={(match) => setAdded(match.folder)} />}
+      {choice === ADD && (
+        <ModelSearchField
+          onPick={(match) => {
+            cancelLookup();
+            setAdded(match.folder);
+            setProblem(null);
+          }}
+        />
+      )}
       {model && (
         <Stack spacing={0.5}>
           <Typography variant="body2" color="text.secondary">
@@ -192,8 +212,9 @@ export function FolderChoice({
               }}
               insideModel
               prefix={libraryPath(model, roots)}
-              pickInitial={folder ?? model}
-              onPicked={(chosen) => void pickedForModel(chosen)}
+              pickInitial={problem ? model : folderInside(model, inside)}
+              onPickStart={startPick}
+              onPicked={pickedForModel}
               onProblem={setProblem}
             />
           )}
@@ -212,7 +233,8 @@ export function FolderChoice({
           insideModel={false}
           recent={recent.map((item) => libraryPath(item, roots))}
           pickInitial={looseFull ?? undefined}
-          onPicked={(chosen) => void pickedForModel(chosen)}
+          onPickStart={startPick}
+          onPicked={pickedForModel}
           onProblem={setProblem}
         />
       )}

@@ -1,5 +1,6 @@
+import Button from '@mui/material/Button';
 import { chooseCompressedCopy, continueTransfer, type QueueName } from '@/shared/api';
-import { AsyncButton } from '@/shared/ui';
+import { AsyncButton, useSharedAction } from '@/shared/ui';
 import type { QueueMessage } from './MessageLine';
 
 /** Actions available for an occupied compression path (docs/extension/queues.md, section 5). */
@@ -12,8 +13,9 @@ export function CopyDecisionActions({
   queue: QueueName;
   id: number;
   message: QueueMessage;
-  run: (action: () => Promise<void>) => void;
+  run: (action: () => Promise<void>) => Promise<void>;
 }) {
+  const decision = useSharedAction([queue, id, message.id].join(':'));
   if (message.done) return null;
   if (message.code === 'queue_transfer') {
     const data = message.data && 'missing' in message.data ? message.data : null;
@@ -50,23 +52,24 @@ export function CopyDecisionActions({
     );
   }
   if (message.code !== 'compressed_copy_occupied') return null;
-  const choose = (useCopy: boolean) => {
-    if (
-      !useCopy &&
-      !window.confirm(`Отправить найденную копию в корзину и заново сжать исходник?\n\n${message.detail ?? ''}`)
-    ) {
-      return;
-    }
-    run(() => chooseCompressedCopy(queue, id, message.id, useCopy));
-  };
+  const choose = (useCopy: boolean) =>
+    decision.run(String(useCopy), () => {
+      if (
+        !useCopy &&
+        !window.confirm(`Отправить найденную копию в корзину и заново сжать исходник?\n\n${message.detail ?? ''}`)
+      ) {
+        return;
+      }
+      return run(() => chooseCompressedCopy(queue, id, message.id, useCopy));
+    });
   return (
     <>
-      <AsyncButton size="small" onClick={() => choose(true)}>
+      <Button size="small" {...decision.props('true')} onClick={() => choose(true)}>
         Использовать этот файл
-      </AsyncButton>
-      <AsyncButton size="small" onClick={() => choose(false)}>
+      </Button>
+      <Button size="small" {...decision.props('false')} onClick={() => choose(false)}>
         В корзину и перекодировать
-      </AsyncButton>
+      </Button>
     </>
   );
 }

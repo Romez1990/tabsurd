@@ -2,15 +2,16 @@ import Add from '@mui/icons-material/Add';
 import ErrorOutline from '@mui/icons-material/ErrorOutlineOutlined';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type FolderHint, type FolderKind, folderHints, pickFolder } from '@/entities/download';
 import { errorText } from '@/shared/lib';
-import { AsyncButton } from '@/shared/ui';
+import { useSharedAction } from '@/shared/ui';
 import { fixTypedPath, hasNewPart, isDrivePath, newNameProblem, PathKnowledge } from '../model/model-path';
 import { pathCompletion } from '../model/path-completion';
 
@@ -47,6 +48,7 @@ export function PathField({
   recent = [],
   pickInitial,
   onPicked,
+  onPickStart,
   onConfirm,
   onProblem,
 }: {
@@ -60,7 +62,8 @@ export function PathField({
   /** The full folder the dialog of Windows opens at. */
   pickInitial?: string | undefined;
   onConfirm?: (value: string) => void;
-  onPicked: (folder: string) => void;
+  onPickStart?: () => () => boolean;
+  onPicked: (folder: string) => void | Promise<void>;
   onProblem?: (problem: string | null) => void;
 }) {
   const knowledge = useMemo(() => new PathKnowledge(), []);
@@ -122,13 +125,28 @@ export function PathField({
     };
   }, [full, insideModel, knowledge, drivePath]);
 
+  const picker = useSharedAction('download-folder');
+  const destination = useMemo(
+    () => ({ value, prefix, insideModel, pickInitial }),
+    [value, prefix, insideModel, pickInitial],
+  );
+  const active = useRef<typeof destination | null>(null);
+  useLayoutEffect(() => {
+    active.current = destination;
+    return () => {
+      active.current = null;
+    };
+  }, [destination]);
   async function pick() {
+    if (active.current !== destination) return;
+    const valid = onPickStart?.();
+    const current = () => active.current === destination && (valid?.() ?? true);
     setError('');
     try {
       const chosen = await pickFolder(PICK_TITLE, pickInitial);
-      if (chosen) onPicked(chosen);
+      if (chosen && current()) await onPicked(chosen);
     } catch (e) {
-      setError(errorText(e));
+      if (current()) setError(errorText(e));
     }
   }
 
@@ -222,9 +240,14 @@ export function PathField({
             />
           )}
         />
-        <AsyncButton size="small" sx={{ whiteSpace: 'nowrap', mt: 0.5 }} onClick={() => pick()}>
+        <Button
+          {...picker.props('pick')}
+          size="small"
+          sx={{ whiteSpace: 'nowrap', mt: 0.5 }}
+          onClick={() => picker.run('pick', pick)}
+        >
           {PICK_TITLE}
-        </AsyncButton>
+        </Button>
       </Stack>
       <Box sx={{ minHeight: 24 }}>
         {willCreate && (

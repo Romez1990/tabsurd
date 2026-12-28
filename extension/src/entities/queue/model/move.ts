@@ -27,7 +27,7 @@ export interface QueueMoving {
   canMove: boolean;
   /** Holds the updates of the window while an item is dragged. */
   hold: (held: boolean) => void;
-  run: (action: () => Promise<void>) => void;
+  run: (action: () => Promise<void>) => Promise<void>;
 }
 
 /** Sends the moves of one drop or menu click, one after another. */

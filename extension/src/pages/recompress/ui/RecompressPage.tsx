@@ -80,7 +80,7 @@ import { QueueEditor } from '@/widgets/queue-editor';
 
 import { fileName, JOB_STATES, toQueueItemView } from '../model/queue-item-view';
 
-type Run = (action: () => Promise<void>) => void;
+type Run = (action: () => Promise<void>) => Promise<void>;
 
 const ACTIONS: Record<string, string> = { recompress: 'сжать', sound: 'только звук', skip: 'не изменится' };
 
