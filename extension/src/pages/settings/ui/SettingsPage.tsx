@@ -1,7 +1,6 @@
 import HelpOutline from '@mui/icons-material/HelpOutlineOutlined';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
@@ -25,7 +24,7 @@ import { useServerStatus, useServiceTopic } from '@/shared/api';
 import { type Settings, type SiteSetting, updateSettings, useSettings } from '@/shared/config';
 import { formatBytes, getDbUsageBytes } from '@/shared/db';
 import { errorText } from '@/shared/lib';
-import { KeepLockButton, useSavingGuard } from '@/shared/ui';
+import { AsyncButton, KeepLockButton, useSavingGuard } from '@/shared/ui';
 import { addDownloadSite } from '../lib/add-download-site';
 import { encodingSpeedText } from '../lib/encoding-speed';
 import { DataTransfer } from './DataTransfer';
@@ -225,7 +224,7 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
   const [isStandardSite, setStandardSite] = useState(false);
   const [checkingSite, setCheckingSite] = useState(false);
   const changeSites = (downloadBannerSites: string[]) =>
-    void guard.track('downloadBannerSites', () => updateSettings({ downloadBannerSites }));
+    guard.track('downloadBannerSites', () => updateSettings({ downloadBannerSites }));
   async function addSite() {
     if (checkingSite) return;
     setStandardSite(false);
@@ -275,13 +274,13 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
         {settings.downloadBannerSites.map((rule) => (
           <Stack key={rule} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Typography variant="body2">{rule}</Typography>
-            <Button
+            <AsyncButton
               size="small"
               disabled={checkingSite}
               onClick={() => changeSites(settings.downloadBannerSites.filter((value) => value !== rule))}
             >
               Удалить
-            </Button>
+            </AsyncButton>
           </Stack>
         ))}
         <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
@@ -299,9 +298,9 @@ function SitesSettings({ settings, guard }: { settings: Settings; guard: ReturnT
               setStandardSite(false);
             }}
           />
-          <Button size="small" disabled={checkingSite} onClick={() => void addSite()}>
-            {checkingSite ? 'Проверяем…' : 'Добавить сайт'}
-          </Button>
+          <AsyncButton size="small" disabled={checkingSite} onClick={() => addSite()}>
+            Добавить сайт
+          </AsyncButton>
         </Stack>
         {isStandardSite && <Alert severity="warning">Это правило уже поддерживается Tidy Reel</Alert>}
       </Stack>
@@ -340,7 +339,7 @@ function KeepWindows({ settings, guard }: { settings: Settings; guard: ReturnTyp
     void captureWindows().then(reload);
   }, [reload]);
   const remove = (uid: string) =>
-    void guard.track('keepWindowUids', () =>
+    guard.track('keepWindowUids', () =>
       updateSettings({ keepWindowUids: settings.keepWindowUids.filter((u) => u !== uid) }),
     );
   const kept = new Set(settings.keepWindowUids);
@@ -405,7 +404,7 @@ function QueueSettingsForm({ guard }: { guard: ReturnType<typeof useSavingGuard>
   }, []);
   // The form of interest saves the same settings: what it changed meanwhile is read again, not overwritten.
   const save = (next: QueueSettings) =>
-    void guard
+    guard
       .track('queueSettings', async () =>
         saveQueueSettings({
           ...(await getQueueSettings()),
@@ -478,7 +477,7 @@ function EncodingLoadForm({ guard }: { guard: ReturnType<typeof useSavingGuard> 
   }, [show]);
   // Other forms save the same settings: what they changed meanwhile is read again, not overwritten.
   const save = (change: Partial<EncodingLoad>) =>
-    void guard
+    guard
       .track('encodingLoad', async () => saveQueueSettings({ ...(await getQueueSettings()), ...change }))
       .then(show)
       .catch((e: unknown) => setError(errorText(e)));
@@ -545,7 +544,7 @@ function EncodingLoadForm({ guard }: { guard: ReturnType<typeof useSavingGuard> 
         </Tooltip>
       </Stack>
       <Box>
-        <Button
+        <AsyncButton
           variant="outlined"
           size="small"
           disabled={isDefault}
@@ -558,7 +557,7 @@ function EncodingLoadForm({ guard }: { guard: ReturnType<typeof useSavingGuard> 
           }
         >
           Вернуть по умолчанию
-        </Button>
+        </AsyncButton>
       </Box>
       {error && <Typography color="error">{error}</Typography>}
     </Stack>
@@ -599,7 +598,7 @@ function InterestForm({ guard }: { guard: ReturnType<typeof useSavingGuard> }) {
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
   const save = (interest: Interest) =>
-    void guard
+    guard
       .track('interest', async () => saveQueueSettings({ ...(await getQueueSettings()), interest }))
       .then(setValue)
       .catch((e: unknown) => setError(errorText(e)));
@@ -624,20 +623,20 @@ function InterestForm({ guard }: { guard: ReturnType<typeof useSavingGuard> }) {
             slotProps={{ htmlInput: { min: 0, step: 0.1 } }}
             sx={{ width: 460 }}
           />
-          <Button
+          <AsyncButton
             size="small"
             disabled={value.interest[name] === defaults[name]}
             onClick={() => save({ ...value.interest, [name]: defaults[name] })}
             sx={{ mt: 0.5 }}
           >
             Вернуть по умолчанию
-          </Button>
+          </AsyncButton>
         </Stack>
       ))}
       <Box>
-        <Button variant="outlined" size="small" onClick={() => save(defaults)}>
+        <AsyncButton variant="outlined" size="small" onClick={() => save(defaults)}>
           Вернуть всё
-        </Button>
+        </AsyncButton>
       </Box>
       {error && <Typography color="error">{error}</Typography>}
     </Stack>

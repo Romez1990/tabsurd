@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { type FoundFile, findFilesByName, mergeFiles } from '@/entities/watch';
 import { formatBytes } from '@/shared/db';
 import { displayPath, errorText } from '@/shared/lib';
+import { AsyncButton } from '@/shared/ui';
 
 export { FramePicker } from '@/entities/watch';
 
@@ -88,19 +89,19 @@ export function MergeDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Отмена</Button>
-        <Button
+        <AsyncButton
           variant="contained"
           color="warning"
           disabled={!other}
           onClick={() =>
             other &&
-            void mergeFiles(fileId, other.id, keep)
+            mergeFiles(fileId, other.id, keep)
               .then(onDone)
               .catch((e: unknown) => setError(errorText(e)))
           }
         >
           Объединить
-        </Button>
+        </AsyncButton>
       </DialogActions>
     </Dialog>
   );

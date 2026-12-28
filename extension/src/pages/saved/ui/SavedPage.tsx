@@ -10,9 +10,7 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -45,7 +43,7 @@ import {
 } from '@/entities/saved';
 import { needsTitle, type PageCheck, PageStatus, usePageChecks } from '@/features/check-pages';
 import { useSiteIcons } from '@/features/fetch-favicons';
-import { openSaved } from '@/features/restore-windows';
+import { openSaved as restoreSaved } from '@/features/restore-windows';
 import { useSiteAccess } from '@/shared/browser';
 import {
   errorText,
@@ -55,10 +53,13 @@ import {
   hotkeyTitle,
   mostCommonHostUrl,
   SEARCH_FIELD_ATTRIBUTE,
+  singleFlight,
 } from '@/shared/lib';
 import { DragHandle, SortableItem, SortableList } from '@/shared/sortable';
 import { openNextTab } from '@/shared/tab-opening';
 import {
+  AsyncButton,
+  AsyncIconButton,
   Favicon,
   groupColor,
   LIST_ITEM_ATTRIBUTE,
@@ -138,6 +139,8 @@ export function SavedPage() {
     focusIndex: openedIndex,
   });
   const { selected, move } = useRowSelection(visible.map((i) => i.id));
+  const [openSaved] = useState(() => singleFlight(restoreSaved));
+  const [sendTrash] = useState(() => singleFlight((id: string) => trashSavedItem(id, Date.now())));
   const hotkeys: Hotkey[] = [
     ...selectionHotkeys(move),
     {
@@ -203,7 +206,7 @@ export function SavedPage() {
 
   /** Removal goes to the trash without asking, and the notice offers to take it back (docs/extension/pages/trash.md). */
   async function trash(item: SavedItem) {
-    await run(() => trashSavedItem(item.id, Date.now()), '');
+    await run(() => sendTrash(item.id), '');
     offerUndo('Запись в корзине', async () => {
       await restoreSavedItem(item.id);
       reload();
@@ -242,9 +245,9 @@ export function SavedPage() {
           <Alert
             severity="info"
             action={
-              <Button color="inherit" size="small" onClick={requestAccess}>
+              <AsyncButton color="inherit" size="small" onClick={requestAccess}>
                 Разрешить
-              </Button>
+              </AsyncButton>
             }
           >
             Чтобы загружать с сайтов заголовки и значки вкладок, расширению нужен доступ к сайтам.
@@ -280,7 +283,7 @@ export function SavedPage() {
                   sx={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'start' }}
                 >
                   <Tooltip title="Перетащить в папку">
-                    <IconButton
+                    <AsyncIconButton
                       aria-label="Перетащить в папку"
                       draggable
                       onDragStart={(event) => {
@@ -290,7 +293,7 @@ export function SavedPage() {
                       sx={{ cursor: 'grab', mt: 0.5 }}
                     >
                       <DragIndicatorIcon fontSize="small" />
-                    </IconButton>
+                    </AsyncIconButton>
                   </Tooltip>
                   <SavedAccordion
                     item={item}
@@ -299,9 +302,9 @@ export function SavedPage() {
                     highlightUrl={item.id === opened?.id ? opened.tabUrl : undefined}
                     highlightIndex={item.id === opened?.id ? opened.occurrence : undefined}
                     onOpen={() => run(() => openSaved(item), 'Открыто.')}
-                    onRemove={() => void trash(item)}
-                    onRemoveTab={(index) => void trashTab(item, index)}
-                    onEdit={(next) => void edit(next)}
+                    onRemove={() => trash(item)}
+                    onRemoveTab={(index) => trashTab(item, index)}
+                    onEdit={(next) => edit(next)}
                   />
                 </Box>
               ))}
@@ -401,17 +404,17 @@ function SavedAccordion({
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
           {/* Can be opened without expanding the record: the click does not reach the accordion header. */}
           <Tooltip title={hotkeyTitle('Открыть', 'Enter')}>
-            <IconButton
+            <AsyncIconButton
               size="small"
               color="primary"
               onClick={(e) => {
                 e.stopPropagation();
-                onOpen();
+                return onOpen();
               }}
               onFocus={(e) => e.stopPropagation()}
             >
               <OpenInNewIcon fontSize="small" />
-            </IconButton>
+            </AsyncIconButton>
           </Tooltip>
           {item.kind === 'window' ? <WebAssetIcon color="action" /> : <GroupIcon item={item} color={group?.color} />}
           <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -427,17 +430,17 @@ function SavedAccordion({
           {item.reason === 'auto' && <Chip size="small" label="автозакрытие" variant="outlined" />}
           {/* A record can be deleted without expanding it: the button is next to the arrow, the click does not expand the accordion. */}
           <Tooltip title={hotkeyTitle('Удалить', 'Del')}>
-            <IconButton
+            <AsyncIconButton
               size="small"
               color="error"
               onClick={(e) => {
                 e.stopPropagation();
-                onRemove();
+                return onRemove();
               }}
               onFocus={(e) => e.stopPropagation()}
             >
               <DeleteOutlineIcon fontSize="small" />
-            </IconButton>
+            </AsyncIconButton>
           </Tooltip>
         </Stack>
       </AccordionSummary>
@@ -470,9 +473,9 @@ function SavedAccordion({
                       disableGutters
                       secondaryAction={
                         <Tooltip title="Удалить вкладку">
-                          <IconButton edge="end" size="small" sx={{ p: 0.25 }} onClick={() => onRemoveTab(i)}>
+                          <AsyncIconButton edge="end" size="small" sx={{ p: 0.25 }} onClick={() => onRemoveTab(i)}>
                             <DeleteOutlineIcon fontSize="small" />
-                          </IconButton>
+                          </AsyncIconButton>
                         </Tooltip>
                       }
                       sx={{ py: 0, pr: 5 }}

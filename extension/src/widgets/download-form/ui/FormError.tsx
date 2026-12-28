@@ -1,5 +1,5 @@
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
+import { AsyncButton } from '@/shared/ui';
 
 /** Keeps form failures above the footer (docs/extension/pages/downloads.md, section 0). */
 export function FormError({ message, onRetry }: { message: string; onRetry?: (() => void) | undefined }) {
@@ -19,9 +19,9 @@ export function FormError({ message, onRetry }: { message: string; onRetry?: (()
       }}
       action={
         onRetry && (
-          <Button size="small" color="inherit" onClick={onRetry}>
+          <AsyncButton size="small" color="inherit" onClick={onRetry}>
             Повторить
-          </Button>
+          </AsyncButton>
         )
       }
     >

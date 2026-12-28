@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { checkSubscriptionsNow, type Subscription, unsubscribe, updateSubscription } from '@/entities/download';
 import { restoreTrashedSubscription, useServiceTopic } from '@/shared/api';
 import { displayPath, errorText, formatDateTime } from '@/shared/lib';
-import { ServiceDown, useUndo } from '@/shared/ui';
+import { AsyncButton, ServiceDown, useUndo } from '@/shared/ui';
 import { DownloadForm } from '@/widgets/download-form';
 import { describeFilters } from '../model/filters';
 
@@ -24,7 +24,7 @@ export function SubscriptionsPage() {
   const { offerUndo, undoNotice } = useUndo((e) => setMessage({ text: errorText(e), error: true }));
 
   const run = (action: () => Promise<unknown>, done?: string) =>
-    void action()
+    action()
       .then(() => {
         if (done) setMessage({ text: done, error: false });
       })
@@ -50,9 +50,11 @@ export function SubscriptionsPage() {
             <Typography variant="body2" color="text.secondary">
               Каналы проверяются раз в 3 дня, пока работает Tidy Reel. Подписаться — на странице канала.
             </Typography>
-            <Button onClick={() => run(() => checkSubscriptionsNow(), 'Подписки будут проверены в ближайшие секунды')}>
+            <AsyncButton
+              onClick={() => run(() => checkSubscriptionsNow(), 'Подписки будут проверены в ближайшие секунды')}
+            >
               Проверить все сейчас
-            </Button>
+            </AsyncButton>
           </Stack>
           {subscriptions?.length === 0 && <Typography color="text.secondary">Подписок нет.</Typography>}
           {subscriptions?.map((s) => (
@@ -80,23 +82,23 @@ export function SubscriptionsPage() {
                     </Typography>
                   )}
                 </Stack>
-                <Button
+                <AsyncButton
                   size="small"
                   onClick={() =>
                     run(() => checkSubscriptionsNow(s.id), `«${s.title}» будет проверена в ближайшие секунды`)
                   }
                 >
                   Проверить сейчас
-                </Button>
+                </AsyncButton>
                 <Button size="small" onClick={() => setEditing(s)}>
                   Параметры
                 </Button>
-                <Button size="small" onClick={() => run(() => updateSubscription(s.id, { paused: !s.paused }))}>
+                <AsyncButton size="small" onClick={() => run(() => updateSubscription(s.id, { paused: !s.paused }))}>
                   {s.paused ? 'Продолжить' : 'Пауза'}
-                </Button>
-                <Button size="small" color="warning" onClick={() => run(() => unsubscribeWithUndo(s))}>
+                </AsyncButton>
+                <AsyncButton size="small" color="warning" onClick={() => run(() => unsubscribeWithUndo(s))}>
                   Отписаться
-                </Button>
+                </AsyncButton>
               </Stack>
             </Paper>
           ))}

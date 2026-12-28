@@ -5,7 +5,6 @@ import {
   Alert,
   Box,
   Button,
-  ButtonBase,
   MenuItem,
   Stack,
   TextField,
@@ -13,7 +12,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { errorText } from '@/shared/lib';
-import { Thumbnail, usePaging, withPageSize } from '@/shared/ui';
+import { AsyncButton, Thumbnail, usePaging, withPageSize } from '@/shared/ui';
 import {
   asDate,
   type Cluster,
@@ -253,9 +252,9 @@ export function FileCopies({ section }: { section: Search['section'] }) {
             value={paths}
             onChange={(e) => update('folders', e.target.value)}
           />
-          <Button disabled={busy} onClick={() => void addFolder()}>
+          <AsyncButton disabled={busy} onClick={() => addFolder()}>
             Добавить папку…
-          </Button>
+          </AsyncButton>
         </>
       )}
       <TextField label="Имя, путь или модель" value={get('q')} onChange={(e) => update('q', e.target.value)} />
@@ -337,15 +336,9 @@ export function FileCopies({ section }: { section: Search['section'] }) {
         <Button onClick={() => update('asc', get('asc') === '1' ? '0' : '1')}>
           {get('asc') === '1' ? 'По возрастанию' : 'По убыванию'}
         </Button>
-        <Button
-          disabled={busy}
-          variant="contained"
-          onClick={() => {
-            void load(update('page', '1', true));
-          }}
-        >
-          {busy ? 'Поиск…' : 'Найти дубликаты'}
-        </Button>
+        <AsyncButton disabled={busy} variant="contained" onClick={() => load(update('page', '1', true))}>
+          Найти дубликаты
+        </AsyncButton>
       </Stack>
       {error && <Alert severity="error">{error}</Alert>}
       {data?.warnings.map((w) => (
@@ -389,21 +382,21 @@ export function FileCopies({ section }: { section: Search['section'] }) {
                   }}
                 >
                   <Box sx={{ width: view === 'grid' ? '100%' : 120 }}>
-                    <ButtonBase
+                    <AsyncButton
                       aria-label="Воспроизвести видео"
-                      onClick={() => void openFile(g.token, f.id, 'play')}
-                      sx={{ width: '100%' }}
+                      onClick={() => openFile(g.token, f.id, 'play')}
+                      sx={{ width: '100%', p: 0 }}
                     >
                       <Thumbnail url={f.thumbnail} fluid={view === 'grid'} />
-                    </ButtonBase>
+                    </AsyncButton>
                   </Box>
                   <div>
                     {f.path}
                     <br />
                     {quality(f)}
                     <Stack direction="row">
-                      <Button onClick={() => void openFile(g.token, f.id, 'play')}>Play</Button>
-                      <Button onClick={() => void openFile(g.token, f.id, 'show')}>Показать в папке</Button>
+                      <AsyncButton onClick={() => openFile(g.token, f.id, 'play')}>Play</AsyncButton>
+                      <AsyncButton onClick={() => openFile(g.token, f.id, 'show')}>Показать в папке</AsyncButton>
                     </Stack>
                   </div>
                 </Stack>
@@ -421,14 +414,14 @@ export function FileCopies({ section }: { section: Search['section'] }) {
                       [link.second, link.other],
                     ] as const
                   ).map(([id, start]) => (
-                    <Button key={id} onClick={() => void openFile(g.token, id, 'play', Math.max(0, start))}>
+                    <AsyncButton key={id} onClick={() => openFile(g.token, id, 'play', Math.max(0, start))}>
                       {Math.max(0, start)}–{Math.max(0, start + link.length - 1)} с
-                    </Button>
+                    </AsyncButton>
                   ))}
                 </Stack>
               ))}
             {section === 'not-duplicates' ? (
-              <Button onClick={() => void undo(g)}>Отменить решение</Button>
+              <AsyncButton onClick={() => undo(g)}>Отменить решение</AsyncButton>
             ) : (
               <Button onClick={() => open(g)}>Разобрать</Button>
             )}

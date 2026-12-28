@@ -15,7 +15,7 @@ import { boundaryIndex, FramePicker } from '@/entities/watch';
 import { PresetSection } from '@/features/recompress-presets';
 import { connectedClient, type LocalServiceSchemas as S, serviceErrorText } from '@/shared/api';
 import { errorText } from '@/shared/lib';
-import { OverrideField } from '@/shared/ui';
+import { AsyncButton, OverrideField } from '@/shared/ui';
 
 type Edit = S['Edit'];
 type Plan = S['EditPlan'];
@@ -239,28 +239,30 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
           onChange={(e) => update(e.target.value)}
         />
         {key === 'folder' && (
-          <Button
+          <AsyncButton
+            disabled={busy}
             onClick={() =>
-              void run(async () => {
+              run(async () => {
                 const picked = await pickFolder(label, patch.folder?.trim() || current || undefined);
                 if (picked) update(picked);
               })
             }
           >
             Выбрать…
-          </Button>
+          </AsyncButton>
         )}
         {key === 'source' && (
-          <Button
+          <AsyncButton
+            disabled={busy}
             onClick={() =>
-              void run(async () => {
+              run(async () => {
                 const picked = await choose();
                 if (picked) update(picked);
               })
             }
           >
             Выбрать оригинал…
-          </Button>
+          </AsyncButton>
         )}
       </OverrideField>
     );
@@ -321,16 +323,17 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
                   )}
                   {(item.original_required || !!sources[item.id]) && (
                     <Stack direction="row" spacing={1}>
-                      <Button
+                      <AsyncButton
+                        disabled={busy}
                         onClick={() =>
-                          void run(async () => {
+                          run(async () => {
                             const file = await choose();
                             if (file) setSources({ ...sources, [item.id]: file });
                           })
                         }
                       >
                         Выбрать оригинал…
-                      </Button>
+                      </AsyncButton>
                       <Typography>{sources[item.id] || 'Оставить как есть'}</Typography>
                       <Button onClick={() => setSources({ ...sources, [item.id]: '' })}>Оставить как есть</Button>
                     </Stack>
@@ -467,17 +470,17 @@ export function QueueEditor({ queue, target, close }: { queue: Queue; target: Ta
             Назад
           </Button>
         )}
-        <Button
+        <AsyncButton
           disabled={busy || !first || (!!plan && blocked.length === plan.items.length)}
           variant="contained"
-          onClick={() => void run(apply)}
+          onClick={() => run(apply)}
         >
           {plan
             ? blocked.length
               ? `Применить к ${plan.items.length - blocked.length} из ${plan.items.length}`
               : 'Применить'
             : 'Проверить изменения'}
-        </Button>
+        </AsyncButton>
       </DialogActions>
     </Dialog>
   );

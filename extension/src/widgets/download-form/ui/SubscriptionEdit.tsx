@@ -24,6 +24,7 @@ import {
 import { GroupSettings, GroupSettingsFooter, loadPresets, type Preset } from '@/features/recompress-presets';
 import { type RunPreset, useServiceTopic } from '@/shared/api';
 import { errorText } from '@/shared/lib';
+import { AsyncButton } from '@/shared/ui';
 import type { FormResult } from '../model/result';
 import { ChannelTarget } from './ChannelTarget';
 import { FiltersForm } from './FiltersForm';
@@ -211,9 +212,9 @@ function EditFields({
           paused={groupPaused}
           onPaused={setGroupPaused}
         >
-          <Button variant="contained" disabled={!folder || busy} onClick={() => void save()}>
+          <AsyncButton variant="contained" disabled={!folder || busy} onClick={() => save()}>
             Сохранить
-          </Button>
+          </AsyncButton>
           <Button color="warning" disabled={busy} onClick={() => setConfirming(true)}>
             Отписаться
           </Button>
@@ -228,9 +229,9 @@ function EditFields({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirming(false)}>Отмена</Button>
-          <Button color="warning" onClick={() => void leave()}>
+          <AsyncButton color="warning" onClick={() => leave()}>
             Отписаться
-          </Button>
+          </AsyncButton>
         </DialogActions>
       </Dialog>
     </Stack>

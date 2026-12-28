@@ -13,7 +13,7 @@ export function useSiteAccess(): [boolean | undefined, () => void] {
   useEffect(() => {
     void hasSiteAccess().then(setAccess);
   }, []);
-  const request = useCallback(() => void requestSiteAccess().then(setAccess), []);
+  const request = useCallback(() => requestSiteAccess().then(setAccess), []);
   return [access, request];
 }
 

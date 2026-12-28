@@ -1,6 +1,6 @@
-import Button from '@mui/material/Button';
 import Snackbar from '@mui/material/Snackbar';
 import { type ReactNode, useCallback, useState } from 'react';
+import { AsyncButton } from './AsyncButton';
 
 const UNDO_SECONDS = 10;
 
@@ -21,17 +21,17 @@ export function useUndo(onError: (e: unknown) => void): {
       onClose={(_, reason) => reason !== 'clickaway' && setOffer(null)}
       message={offer?.text}
       action={
-        <Button
+        <AsyncButton
           color="inherit"
           size="small"
           onClick={() => {
             const undo = offer?.undo;
             setOffer(null);
-            if (undo) void undo().catch(onError);
+            return undo?.().catch(onError);
           }}
         >
           Отменить
-        </Button>
+        </AsyncButton>
       }
     />
   );

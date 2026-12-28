@@ -23,6 +23,7 @@ import { browser } from '@/shared/browser';
 import { useSettings } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
+import { AsyncIconButton } from '@/shared/ui';
 import { DownloadForm } from '@/widgets/download-form';
 import { PopupTabAnalysis } from './PopupTabAnalysis';
 
@@ -110,52 +111,52 @@ function Popup({ initial }: { initial: PendingForm | null }) {
           </Tooltip>
         )}
         <Tooltip title="Поиск">
-          <IconButton onClick={() => openSection('search')}>
+          <AsyncIconButton onClick={() => openSection('search')}>
             <SearchIcon />
-          </IconButton>
+          </AsyncIconButton>
         </Tooltip>
         {connected && (
           <Tooltip title={decisions.downloads ? `Очередь скачивания (${decisions.downloads})` : 'Очередь скачивания'}>
-            <IconButton onClick={() => openSection('downloads')}>
+            <AsyncIconButton onClick={() => openSection('downloads')}>
               <Badge badgeContent={decisions.downloads} color="warning">
                 <DownloadingIcon />
               </Badge>
-            </IconButton>
+            </AsyncIconButton>
           </Tooltip>
         )}
         {connected && (
           <Tooltip title={decisions.recompress ? `Очередь сжатия (${decisions.recompress})` : 'Очередь сжатия'}>
-            <IconButton onClick={() => openSection('recompress')}>
+            <AsyncIconButton onClick={() => openSection('recompress')}>
               <Badge badgeContent={decisions.recompress} color="warning">
                 <CompressIcon />
               </Badge>
-            </IconButton>
+            </AsyncIconButton>
           </Tooltip>
         )}
         <Tooltip title="Сохранённые">
-          <IconButton onClick={() => openSection('saved')}>
+          <AsyncIconButton onClick={() => openSection('saved')}>
             <BookmarksOutlinedIcon />
-          </IconButton>
+          </AsyncIconButton>
         </Tooltip>
         <Tooltip title="Окна">
-          <IconButton onClick={() => openSection('windows')}>
+          <AsyncIconButton onClick={() => openSection('windows')}>
             <ViewQuiltOutlinedIcon />
-          </IconButton>
+          </AsyncIconButton>
         </Tooltip>
         <Tooltip title="Восстановление">
-          <IconButton onClick={() => openSection('recovery')}>
+          <AsyncIconButton onClick={() => openSection('recovery')}>
             <HistoryIcon />
-          </IconButton>
+          </AsyncIconButton>
         </Tooltip>
         <Tooltip title="Корзина">
-          <IconButton onClick={() => openSection('trash')}>
+          <AsyncIconButton onClick={() => openSection('trash')}>
             <DeleteOutlineIcon />
-          </IconButton>
+          </AsyncIconButton>
         </Tooltip>
         <Tooltip title="Настройки">
-          <IconButton onClick={() => openSection('settings')}>
+          <AsyncIconButton onClick={() => openSection('settings')}>
             <SettingsOutlinedIcon />
-          </IconButton>
+          </AsyncIconButton>
         </Tooltip>
       </Stack>
       <PopupSaveForm
@@ -175,5 +176,5 @@ function Popup({ initial }: { initial: PendingForm | null }) {
 }
 
 function openSection(section: string) {
-  void openNextTab({ url: `${browser.runtime.getURL('/app.html')}#${section}` });
+  return openNextTab({ url: `${browser.runtime.getURL('/app.html')}#${section}` });
 }

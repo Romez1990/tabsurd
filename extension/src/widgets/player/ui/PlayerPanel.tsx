@@ -42,7 +42,7 @@ import {
 import { restoreTrashedMoment } from '@/shared/api';
 import { displayPath, errorText, formatCount } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
-import { Thumbnail } from '@/shared/ui';
+import { AsyncButton, AsyncIconButton, Thumbnail } from '@/shared/ui';
 import { type Load, loaded, type SectionState, sectionState } from '../model/load';
 import { invalidText } from '../model/moments';
 import { clampPanelWidth } from '../model/panel';
@@ -92,7 +92,7 @@ export function PlayerPanel({
 
   const vlc = playing.source === 'vlc';
   const run = (action: () => Promise<unknown>, done?: string) =>
-    void action()
+    action()
       .then(() => {
         if (done) setNotice({ text: done });
         reload();
@@ -160,7 +160,7 @@ export function PlayerPanel({
                   onSeek={() => seek(moment.seconds)}
                   onRemove={() => {
                     if (!window.confirm(`Удалить момент ${moment.label}?`)) return;
-                    void removeMoment(fileId, moment.seconds)
+                    return removeMoment(fileId, moment.seconds)
                       .then((change) => {
                         reload();
                         setWarnings(change.warnings);
@@ -178,10 +178,10 @@ export function PlayerPanel({
               ))}
               {vlc && (
                 <Box>
-                  <Button
+                  <AsyncButton
                     size="small"
                     onClick={() =>
-                      void addMoment(fileId, playing.position)
+                      addMoment(fileId, playing.position)
                         .then((change) => {
                           reload();
                           setWarnings(change.warnings);
@@ -192,7 +192,7 @@ export function PlayerPanel({
                     }
                   >
                     Добавить текущий момент
-                  </Button>
+                  </AsyncButton>
                 </Box>
               )}
               <MomentWarnings warnings={warnings} onClose={() => setWarnings([])} />
@@ -236,12 +236,12 @@ export function PlayerPanel({
                     .join(' · ')}
                 </Typography>
                 {!reupload.main && fileId !== null && (
-                  <Button
+                  <AsyncButton
                     size="small"
                     onClick={() => run(() => makeMainReupload(fileId, reupload.site, reupload.video_id))}
                   >
                     Сделать главным
-                  </Button>
+                  </AsyncButton>
                 )}
               </Stack>
             ))
@@ -275,12 +275,12 @@ export function PlayerPanel({
                 </Typography>
                 {similar.file_id !== null && (
                   <>
-                    <Button size="small" onClick={() => run(() => playFile(similar.file_id as number))}>
+                    <AsyncButton size="small" onClick={() => run(() => playFile(similar.file_id as number))}>
                       Открыть
-                    </Button>
-                    <Button size="small" onClick={() => run(() => showFile(similar.file_id as number))}>
+                    </AsyncButton>
+                    <AsyncButton size="small" onClick={() => run(() => showFile(similar.file_id as number))}>
                       Показать в папке
-                    </Button>
+                    </AsyncButton>
                   </>
                 )}
               </Stack>
@@ -310,15 +310,15 @@ export function PlayerPanel({
         message={notice?.text}
         action={
           notice?.undo && (
-            <Button
+            <AsyncButton
               size="small"
               onClick={() => {
-                notice.undo?.();
                 setNotice(null);
+                return notice.undo?.();
               }}
             >
               Отменить
-            </Button>
+            </AsyncButton>
           )
         }
       />
@@ -463,25 +463,25 @@ function Actions({
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
         {vlc && (
           <Tooltip title="Повтор">
-            <IconButton
+            <AsyncIconButton
               aria-label="Повтор"
               aria-pressed={playing.loop}
               color={playing.loop ? 'primary' : 'default'}
               onClick={() => onLoop(!playing.loop)}
             >
               <RepeatOneIcon />
-            </IconButton>
+            </AsyncIconButton>
           </Tooltip>
         )}
         {fileId !== null && (
           <>
             <Tooltip title="Показать в папке">
-              <IconButton aria-label="Показать в папке" onClick={() => onShow(fileId)}>
+              <AsyncIconButton aria-label="Показать в папке" onClick={() => onShow(fileId)}>
                 <FolderOpenIcon />
-              </IconButton>
+              </AsyncIconButton>
             </Tooltip>
             <Tooltip title="В корзину">
-              <IconButton
+              <AsyncIconButton
                 aria-label="В корзину"
                 onClick={() => onTrash(fileId)}
                 sx={{
@@ -492,7 +492,7 @@ function Actions({
                 }}
               >
                 <DeleteIcon />
-              </IconButton>
+              </AsyncIconButton>
             </Tooltip>
           </>
         )}
@@ -564,11 +564,11 @@ function MomentLine({
         </Typography>
       </Tooltip>
       {wrong ? (
-        <Button size="small" color="error" onClick={onRemove}>
+        <AsyncButton size="small" color="error" onClick={onRemove}>
           Удалить
-        </Button>
+        </AsyncButton>
       ) : (
-        <IconButton
+        <AsyncIconButton
           size="small"
           aria-label="Удалить"
           className="moment-remove"
@@ -576,7 +576,7 @@ function MomentLine({
           onClick={onRemove}
         >
           <CloseIcon fontSize="small" />
-        </IconButton>
+        </AsyncIconButton>
       )}
     </Stack>
   );

@@ -11,7 +11,7 @@ import { seekTab, showTab, useTabOpen } from '@/features/watch-tracking';
 import { serviceOrigin } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { errorText } from '@/shared/lib';
-import { Thumbnail } from '@/shared/ui';
+import { AsyncIconButton, Thumbnail } from '@/shared/ui';
 import { usePlayerPanel } from '../model/panel';
 import { usePlaying } from '../model/playing';
 import type { PlayerControl } from './controls';
@@ -57,7 +57,7 @@ function ConnectedPlayer({ port }: { port: number }) {
         if (playing.source === 'vlc') void seekPlayer(seconds).catch(report);
         else if (isTabOpen && playing.tabId !== null) void seekTab(playing.tabId, seconds).catch(report);
       },
-      step: (direction) => void stepPlayer(direction).catch(report),
+      step: (direction) => stepPlayer(direction).catch(report),
     };
     const tabId = isTabOpen ? playing.tabId : null;
     return (
@@ -73,9 +73,9 @@ function ConnectedPlayer({ port }: { port: number }) {
         tabButton={
           tabId !== null && (
             <Tooltip title="Перейти к вкладке">
-              <IconButton aria-label="Перейти к вкладке" onClick={() => void showTab(tabId).catch(report)}>
+              <AsyncIconButton aria-label="Перейти к вкладке" onClick={() => showTab(tabId).catch(report)}>
                 <TabIcon />
-              </IconButton>
+              </AsyncIconButton>
             </Tooltip>
           )
         }

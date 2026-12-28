@@ -1,6 +1,5 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -27,7 +26,7 @@ import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-preset
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { errorText } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
-import { CheckRow, Thumbnail, useCheckList } from '@/shared/ui';
+import { AsyncButton, CheckRow, Thumbnail, useCheckList } from '@/shared/ui';
 import {
   applyMatch,
   canGo,
@@ -182,7 +181,7 @@ export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open:
               onChange={setOnChannels}
               canSearch={lookFor.length > 0 && onChannels.size > 0 && !busy && !picker.pending}
               onSearch={() =>
-                void run(async () => {
+                run(async () => {
                   const match = await matchOnChannels([...onChannels], lookFor);
                   setRows((current) => (current ? applyMatch(current, match) : current));
                   setChannelErrors(new Map(match.errors.map((item) => [item.url, item.error])));
@@ -210,11 +209,11 @@ export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open:
             </Box>
             {/* Off by default: the group goes at once unless the box is checked (downloads.md, section 3). */}
             <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
-              <Button
+              <AsyncButton
                 variant="contained"
                 disabled={!items || busy || picker.pending}
                 onClick={() =>
-                  void run(async () => {
+                  run(async () => {
                     if (!items) return;
                     await startRedownload(items, preset, { keepOriginal, thumbnailOnly, priority, paused });
                     setSelection({ folder: '' });
@@ -223,7 +222,7 @@ export function RedownloadForm({ open, onOpen }: { open: boolean; onOpen: (open:
                 }
               >
                 Скачать
-              </Button>
+              </AsyncButton>
             </GroupSettingsFooter>
           </>
         )}
@@ -284,9 +283,9 @@ function Channels({
         </Box>
       ))}
       <Box>
-        <Button size="small" variant="outlined" disabled={!canSearch} onClick={onSearch}>
+        <AsyncButton size="small" variant="outlined" disabled={!canSearch} onClick={onSearch}>
           Найти на каналах
-        </Button>
+        </AsyncButton>
       </Box>
     </Stack>
   );

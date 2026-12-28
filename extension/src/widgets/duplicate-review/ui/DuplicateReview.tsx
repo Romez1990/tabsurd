@@ -14,7 +14,7 @@ import Typography from '@mui/material/Typography';
 import { useContext, useEffect, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { errorText } from '@/shared/lib';
-import { OverrideField, Thumbnail } from '@/shared/ui';
+import { AsyncButton, OverrideField, Thumbnail } from '@/shared/ui';
 import {
   asDate,
   baseName,
@@ -267,27 +267,27 @@ export function DuplicateReview({
                               {job && i === 0 ? 'Загружен сейчас' : `Файл ${i + 1}`}
                             </Button>
                           </Stack>
-                          <Button
+                          <AsyncButton
                             aria-label={`Воспроизвести ${baseName(f.path)}`}
                             onClick={() =>
-                              void openReviewFile({ token: group.token, action: 'play', id: f.id }).catch((e) =>
+                              openReviewFile({ token: group.token, action: 'play', id: f.id }).catch((e) =>
                                 setError(errorText(e)),
                               )
                             }
                           >
                             <Thumbnail url={f.thumbnail} />
-                          </Button>
-                          <Button
+                          </AsyncButton>
+                          <AsyncButton
                             size="small"
                             startIcon={<PlayArrowIcon />}
                             onClick={() =>
-                              void openReviewFile({ token: group.token, action: 'play', id: f.id }).catch((e) =>
+                              openReviewFile({ token: group.token, action: 'play', id: f.id }).catch((e) =>
                                 setError(errorText(e)),
                               )
                             }
                           >
                             Воспроизвести
-                          </Button>
+                          </AsyncButton>
                           <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
                             {baseName(f.path)}
                           </Typography>
@@ -302,16 +302,16 @@ export function DuplicateReview({
                                   (link.mirrored ? ' · зеркально' : '')
                                 : 'Нет прямого совпадения'}
                           </Typography>
-                          <Button
+                          <AsyncButton
                             size="small"
                             onClick={() =>
-                              void openReviewFile({ token: group.token, action: 'show', id: f.id }).catch((e) =>
+                              openReviewFile({ token: group.token, action: 'show', id: f.id }).catch((e) =>
                                 setError(errorText(e)),
                               )
                             }
                           >
                             Показать в папке
-                          </Button>
+                          </AsyncButton>
                         </Stack>
                       </th>
                     );
@@ -363,15 +363,15 @@ export function DuplicateReview({
                               }}
                             />
                             {k === 'folder' && (
-                              <Button
+                              <AsyncButton
                                 onClick={() =>
-                                  void pickFolder('Выберите папку', folder)
+                                  pickFolder('Выберите папку', folder)
                                     .then((p) => p && change(k, p))
                                     .catch((e) => setError(errorText(e)))
                                 }
                               >
                                 …
-                              </Button>
+                              </AsyncButton>
                             )}
                           </OverrideField>
                         )}
@@ -450,21 +450,21 @@ export function DuplicateReview({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button disabled={busy} onClick={() => (job ? void submit('leave') : close())}>
+        <AsyncButton disabled={busy} onClick={() => (job ? submit('leave') : close())}>
           Пока что оставить
-        </Button>
+        </AsyncButton>
         {!exact && (
-          <Button disabled={busy || ids.length < 2} onClick={() => void submit('exclude')}>
+          <AsyncButton disabled={busy || ids.length < 2} onClick={() => submit('exclude')}>
             Не дубликаты
-          </Button>
+          </AsyncButton>
         )}
-        <Button
+        <AsyncButton
           variant="contained"
           disabled={busy || !available || ids.length < 2 || invalid}
-          onClick={() => void submit('merge')}
+          onClick={() => submit('merge')}
         >
           Объединить
-        </Button>
+        </AsyncButton>
       </DialogActions>
     </Dialog>
   );
@@ -505,17 +505,17 @@ export function QueueDuplicates({ job, message, exact }: { job: number; message:
   return (
     <>
       <Typography variant="caption">{exact ? 'Полное совпадение' : 'Совпадение по кадрам'}</Typography>
-      <Button size="small" disabled={busy} onClick={() => void open('merge')}>
+      <AsyncButton size="small" disabled={busy} onClick={() => open('merge')}>
         Объединить…
-      </Button>
+      </AsyncButton>
       {!exact && (
-        <Button size="small" disabled={busy} onClick={() => void open('exclude')}>
+        <AsyncButton size="small" disabled={busy} onClick={() => open('exclude')}>
           Не дубликаты
-        </Button>
+        </AsyncButton>
       )}
-      <Button size="small" disabled={busy} onClick={() => void open('leave')}>
+      <AsyncButton size="small" disabled={busy} onClick={() => open('leave')}>
         Пока что оставить
-      </Button>
+      </AsyncButton>
       {error && <Alert severity="error">{error}</Alert>}
       {group && <DuplicateReview group={group} job={job} close={() => set(undefined)} refresh={() => set(undefined)} />}
     </>

@@ -1,11 +1,11 @@
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import StopIcon from '@mui/icons-material/Stop';
-import Button from '@mui/material/Button';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useSiteAccess } from '@/shared/browser';
 import { formatDateTime } from '@/shared/lib';
+import { AsyncButton } from '@/shared/ui';
 import { sendCheckMessage } from '../model/control';
 import { useCheckState } from '../model/state';
 
@@ -19,9 +19,9 @@ export function BackgroundCheck() {
     return (
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <Typography variant="body2">Для проверки расширению нужен доступ к сайтам.</Typography>
-        <Button variant="outlined" onClick={requestAccess}>
+        <AsyncButton variant="outlined" onClick={requestAccess}>
           Разрешить
-        </Button>
+        </AsyncButton>
       </Stack>
     );
   }
@@ -30,22 +30,22 @@ export function BackgroundCheck() {
     <Stack spacing={1}>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         {state.running ? (
-          <Button
+          <AsyncButton
             variant="outlined"
             color="error"
             startIcon={<StopIcon />}
-            onClick={() => void sendCheckMessage({ type: 'tabsurd:check-stop' })}
+            onClick={() => sendCheckMessage({ type: 'tabsurd:check-stop' })}
           >
             Остановить
-          </Button>
+          </AsyncButton>
         ) : (
-          <Button
+          <AsyncButton
             variant="contained"
             startIcon={<PlayArrowIcon />}
-            onClick={() => void sendCheckMessage({ type: 'tabsurd:check-start' })}
+            onClick={() => sendCheckMessage({ type: 'tabsurd:check-start' })}
           >
             Запустить
-          </Button>
+          </AsyncButton>
         )}
         <Typography variant="body2" color="text.secondary">
           {state.running

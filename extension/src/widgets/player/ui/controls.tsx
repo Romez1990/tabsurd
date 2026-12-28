@@ -1,8 +1,8 @@
 import SkipNextIcon from '@mui/icons-material/SkipNext';
 import SkipPreviousIcon from '@mui/icons-material/SkipPrevious';
-import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import type { Playing } from '@/entities/watch';
+import { AsyncIconButton } from '@/shared/ui';
 
 /** What the mini player and the panel do with the video: the seek and the steps. */
 export interface PlayerControl {
@@ -24,16 +24,21 @@ export function StepButtons({
     <>
       <Tooltip title="Назад">
         <span>
-          <IconButton size="small" disabled={!playing.hasPrevious} onClick={() => onStep('previous')}>
+          <AsyncIconButton
+            size="small"
+            aria-label="Назад"
+            disabled={!playing.hasPrevious}
+            onClick={() => onStep('previous')}
+          >
             <SkipPreviousIcon fontSize="small" />
-          </IconButton>
+          </AsyncIconButton>
         </span>
       </Tooltip>
       <Tooltip title="Дальше">
         <span>
-          <IconButton size="small" disabled={!playing.hasNext} onClick={() => onStep('next')}>
+          <AsyncIconButton size="small" aria-label="Дальше" disabled={!playing.hasNext} onClick={() => onStep('next')}>
             <SkipNextIcon fontSize="small" />
-          </IconButton>
+          </AsyncIconButton>
         </span>
       </Tooltip>
     </>

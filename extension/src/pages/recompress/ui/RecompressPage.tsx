@@ -5,7 +5,6 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import LinearProgress from '@mui/material/LinearProgress';
@@ -76,7 +75,7 @@ import {
 import { type ListView, useSettings } from '@/shared/config';
 import { displayPath, errorText } from '@/shared/lib';
 import { type DragHandleProps, SortableItem, SortableList } from '@/shared/sortable';
-import { ServiceDown, useBrowserTabTitle } from '@/shared/ui';
+import { AsyncButton, ServiceDown, useBrowserTabTitle } from '@/shared/ui';
 import { QueueEditor } from '@/widgets/queue-editor';
 
 import { fileName, JOB_STATES, toQueueItemView } from '../model/queue-item-view';
@@ -116,7 +115,7 @@ export function RecompressPage() {
   const lastJump = useRef<Partial<Record<CounterKind, number>>>({});
   const { view, cardSize } = slice.prefs;
 
-  const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
+  const run: Run = (action) => action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: true, hold, run };
   const groupIds = groups.map((group) => group.id);
   // The window stops before the oldest files: the list on screen ends midway (docs/extension/queues.md, section 9).
@@ -326,7 +325,7 @@ function NewGroup({ run }: { run: Run }) {
 
         {check && <Summary files={chosen.map((path) => byPath.get(path) as FileCheck)} />}
         <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
-          <Button
+          <AsyncButton
             variant="contained"
             disabled={!check || busy || picker.pending || chosen.length === 0}
             onClick={() =>
@@ -345,7 +344,7 @@ function NewGroup({ run }: { run: Run }) {
             }
           >
             Сжать
-          </Button>
+          </AsyncButton>
         </GroupSettingsFooter>
       </Stack>
     </CreateQueueGroup>
@@ -562,13 +561,13 @@ function FileItem({
       decisions={
         file.state === 'decision_waiting' &&
         file.messages.some((message) => message.code === 'queue_files_missing' && !message.done) ? (
-          <Button size="small" onClick={() => act('original-done')}>
+          <AsyncButton size="small" onClick={() => act('original-done')}>
             Проверить файлы
-          </Button>
+          </AsyncButton>
         ) : file.state === 'original_waiting' ? (
-          <Button size="small" variant="contained" onClick={() => act('original-done')}>
+          <AsyncButton size="small" variant="contained" onClick={() => act('original-done')}>
             Готово
-          </Button>
+          </AsyncButton>
         ) : undefined
       }
     />

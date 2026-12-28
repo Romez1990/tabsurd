@@ -1,7 +1,7 @@
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import { useState } from 'react';
 import { useSettings } from '@/shared/config';
+import { AsyncButton } from '@/shared/ui';
 import { reindexErrorText, reindexModels } from '../model/reindex';
 
 /**
@@ -17,8 +17,9 @@ export function ReindexModels() {
   const reindex = async () => {
     setBusy(true);
     setError(undefined);
-    const result = await reindexModels(settings.localServicePort, settings.localServiceKey);
-    setBusy(false);
+    const result = await reindexModels(settings.localServicePort, settings.localServiceKey).finally(() =>
+      setBusy(false),
+    );
     setError(reindexErrorText(result, settings.localServicePort));
   };
 
@@ -38,9 +39,9 @@ export function ReindexModelsButton({
   return (
     <>
       {error && <Alert severity="error">{error}</Alert>}
-      <Button variant="outlined" disabled={busy} onClick={onReindex}>
+      <AsyncButton variant="outlined" disabled={busy} sx={{ minWidth: '19ch' }} onClick={onReindex}>
         {busy ? 'Обновляется…' : 'Обновить модели'}
-      </Button>
+      </AsyncButton>
     </>
   );
 }

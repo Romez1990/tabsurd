@@ -1,6 +1,5 @@
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Alert from '@mui/material/Alert';
-import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
@@ -9,6 +8,7 @@ import Tooltip from '@mui/material/Tooltip';
 import { type ClosedTab, deleteClosedTab } from '@/entities/closed-tab';
 import { formatDateTime } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
+import { AsyncIconButton } from '@/shared/ui';
 import type { RunAction } from './RecoveryPage';
 
 /** Tabs closed one by one; kept for 30 days. */
@@ -23,7 +23,7 @@ export function ClosedTabsList({ tabs, run }: { tabs: ClosedTab[]; run: RunActio
             divider
             secondaryAction={
               <Tooltip title="Открыть и убрать из списка">
-                <IconButton
+                <AsyncIconButton
                   edge="end"
                   onClick={() =>
                     run(async () => {
@@ -33,7 +33,7 @@ export function ClosedTabsList({ tabs, run }: { tabs: ClosedTab[]; run: RunActio
                   }
                 >
                   <OpenInNewIcon />
-                </IconButton>
+                </AsyncIconButton>
               </Tooltip>
             }
           >

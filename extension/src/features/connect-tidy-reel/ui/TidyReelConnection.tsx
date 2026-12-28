@@ -1,11 +1,11 @@
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import { type PrimeTimeStatus, usePrimeTimeStatus, useServerStatus } from '@/shared/api';
 import { useSettings } from '@/shared/config';
+import { AsyncButton } from '@/shared/ui';
 import { type ConnectionStatus, checkConnection, connectTidyReel, disconnectTidyReel } from '../model/connection';
 
 type Message = { severity: 'success' | 'info' | 'warning' | 'error'; text: string };
@@ -69,8 +69,7 @@ export function TidyReelConnection({ disabled = false }: { disabled?: boolean })
   const connect = async () => {
     setBusy(true);
     setMessage(undefined);
-    const result = await connectTidyReel(portNumber);
-    setBusy(false);
+    const result = await connectTidyReel(portNumber).finally(() => setBusy(false));
     if (result.ok) return;
     if (result.reason === 'taken') {
       setMessage({ severity: 'warning', text: `В Tidy Reel уже подключён профиль «${result.name}». ${MENU_HINT}` });
@@ -87,8 +86,7 @@ export function TidyReelConnection({ disabled = false }: { disabled?: boolean })
   const disconnect = async () => {
     setBusy(true);
     setMessage(undefined);
-    const forgotten = await disconnectTidyReel();
-    setBusy(false);
+    const forgotten = await disconnectTidyReel().finally(() => setBusy(false));
     if (!forgotten) {
       setMessage({
         severity: 'warning',
@@ -133,13 +131,13 @@ export function TidyReelConnection({ disabled = false }: { disabled?: boolean })
           sx={{ width: 120 }}
         />
         {connected ? (
-          <Button variant="outlined" color="warning" disabled={busy} onClick={() => void disconnect()}>
+          <AsyncButton variant="outlined" color="warning" disabled={busy} onClick={() => disconnect()}>
             Отключиться от Tidy Reel
-          </Button>
+          </AsyncButton>
         ) : (
-          <Button variant="contained" disabled={disabled || busy || !portValid} onClick={() => void connect()}>
+          <AsyncButton variant="contained" disabled={disabled || busy || !portValid} onClick={() => connect()}>
             Подключить
-          </Button>
+          </AsyncButton>
         )}
       </Stack>
     </Stack>

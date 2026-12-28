@@ -1,8 +1,8 @@
-import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { AsyncButton } from './AsyncButton';
 import { InHeader } from './header-slot';
 import { SAVING_GRACE_MS, SAVING_IDLE, type SavingState, savingBusy, savingReducer } from './saving-guard';
 
@@ -55,11 +55,13 @@ export function useSavingGuard(): SavingGuard {
   }, []);
 
   const retry = useCallback(() => {
-    for (const key of state.failed) {
-      const run = lastSaves.current.get(key);
-      // A failed retry brings the mark back; the page told the user its error on the first try.
-      if (run) void track(key, run).catch(() => undefined);
-    }
+    return Promise.all(
+      [...state.failed].map((key) => {
+        const run = lastSaves.current.get(key);
+        // A failed retry brings the mark back; the page told the user its error on the first try.
+        return run && track(key, run).catch(() => undefined);
+      }),
+    );
   }, [state.failed, track]);
 
   return {
@@ -77,9 +79,9 @@ function SavingIndicator({ state, onRetry }: { state: SavingState; onRetry: () =
     return (
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Typography color="error">Не сохранено</Typography>
-        <Button size="small" onClick={onRetry}>
+        <AsyncButton size="small" onClick={onRetry}>
           Повторить
-        </Button>
+        </AsyncButton>
       </Stack>
     );
   if (state.phase === 'saving' || state.phase === 'saved')

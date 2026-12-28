@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState } from 'react';
 import { ServerUnreachableError, useServerStatus } from '@/shared/api';
 import { errorText } from '@/shared/lib';
+import { AsyncButton } from '@/shared/ui';
 import { deletePreset, listPresets, type Preset, PresetsUnavailableError, savePreset } from '../api/presets';
 import { mergedFields, type PresetFields, trimError } from '../model/fields';
 import { PresetFieldsEditor } from './PresetFieldsEditor';
@@ -138,13 +139,13 @@ export function RecompressPresets() {
                 onChange={(fields) => update(draft, { fields })}
               />
               <Stack direction="row" spacing={1}>
-                <Button variant="contained" disabled={!draft.name.trim()} onClick={() => void save(draft)}>
+                <AsyncButton variant="contained" disabled={!draft.name.trim()} onClick={() => save(draft)}>
                   Сохранить
-                </Button>
+                </AsyncButton>
                 {!draft.isDefault && (
-                  <Button color="warning" onClick={() => void remove(draft)}>
+                  <AsyncButton color="warning" onClick={() => remove(draft)}>
                     Удалить
-                  </Button>
+                  </AsyncButton>
                 )}
               </Stack>
             </Stack>

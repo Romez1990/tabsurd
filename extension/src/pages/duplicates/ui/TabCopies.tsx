@@ -2,7 +2,6 @@ import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -10,9 +9,10 @@ import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState } from 'react';
 import { getSaved, isLiveTab, listSaved, savedItemPageUrl, trashSavedTabAt } from '@/entities/saved';
 import { browser } from '@/shared/browser';
-import { errorText, type Hotkey, hotkeyTitle } from '@/shared/lib';
+import { errorText, type Hotkey, hotkeyTitle, singleFlight } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
 import {
+  AsyncButton,
   Favicon,
   LIST_ITEM_ATTRIBUTE,
   SELECTED_ROW_SX,
@@ -154,17 +154,17 @@ export function TabCopies() {
                   <Typography variant="body2" color="text.secondary" noWrap sx={{ flex: 1 }} title={copy.url}>
                     {copy.url}
                   </Typography>
-                  <Button
+                  <AsyncButton
                     size="small"
-                    onClick={() => void goTo(copy, false)}
+                    onClick={() => goTo(copy, false)}
                     onAuxClick={(e) => e.button === 1 && void goTo(copy, true)}
                   >
                     Перейти
-                  </Button>
+                  </AsyncButton>
                   <Tooltip title={hotkeyTitle(copy.kind === 'open' ? 'Закрыть' : 'Удалить из сохранённых', 'Del')}>
-                    <Button size="small" color="warning" onClick={() => void remove(copy)}>
+                    <AsyncButton size="small" color="warning" onClick={() => remove(copy)}>
                       {copy.kind === 'open' ? 'Закрыть' : 'Удалить из сохранённых'}
-                    </Button>
+                    </AsyncButton>
                   </Tooltip>
                 </Stack>
               ))}
@@ -189,7 +189,7 @@ async function loadDuplicates(live: boolean, saved: boolean): Promise<Duplicate[
 }
 
 /** Closes an open tab or puts a saved one in the trash; returns how to take the saved one back. */
-async function removeCopy(copy: Copy): Promise<(() => Promise<void>) | null> {
+const removeCopy = singleFlight(async (copy: Copy): Promise<(() => Promise<void>) | null> => {
   if (copy.kind === 'open') {
     await browser.tabs.remove(copy.tabId);
     return null;
@@ -203,16 +203,16 @@ async function removeCopy(copy: Copy): Promise<(() => Promise<void>) | null> {
       : item.window.tabs.findIndex((t) => isLiveTab(t) && t.url === copy.url);
   if (index < 0) return null;
   return trashSavedTabAt(item.id, index, Date.now());
-}
+});
 
-async function goTo(copy: Copy, background: boolean): Promise<void> {
+const goTo = singleFlight(async (copy: Copy, background: boolean): Promise<void> => {
   if (copy.kind === 'open') {
     await browser.tabs.update(copy.tabId, { active: true });
     await browser.windows.update(copy.windowId, { focused: true });
   } else {
     await openNextTab({ url: savedItemPageUrl(copy.savedId, copy.url), active: !background });
   }
-}
+});
 
 function copyKey(copy: Copy): string {
   return copy.kind === 'open' ? `o${copy.tabId}` : `s${copy.savedId}:${copy.index}`;

@@ -2,7 +2,6 @@ import FolderOpenOutlined from '@mui/icons-material/FolderOpenOutlined';
 import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
 import PlayCircleOutlined from '@mui/icons-material/PlayCircleOutlined';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
@@ -18,7 +17,7 @@ import type { ItemAction } from '@/shared/api';
 import type { ListView } from '@/shared/config';
 import { hotkeyTitle } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
-import { LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
+import { AsyncButton, AsyncIconButton, LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
 import { progressText } from '../model/format';
 import { MessageKindIcon, MessageLine, type QueueMessage } from './MessageLine';
@@ -175,20 +174,20 @@ function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActi
           {move?.trash && <QueueTrashButton onTrash={move.trash} />}
           {item.isLive && (
             <Tooltip title={withKey(item.isPaused ? 'Продолжить' : 'Пауза', keys?.pause)}>
-              <IconButton
+              <AsyncIconButton
                 size="small"
                 aria-label={item.isPaused ? 'Продолжить' : 'Пауза'}
                 onClick={() => onAction(item.isPaused ? 'resume' : 'pause')}
               >
                 {item.isPaused ? <PlayCircleOutlined fontSize="small" /> : <PauseCircleOutlined fontSize="small" />}
-              </IconButton>
+              </AsyncIconButton>
             </Tooltip>
           )}
           {item.canShowInFolder && (
             <Tooltip title="Показать в папке">
-              <IconButton size="small" aria-label="Показать в папке" onClick={() => onAction(item.showAction)}>
+              <AsyncIconButton size="small" aria-label="Показать в папке" onClick={() => onAction(item.showAction)}>
                 <FolderOpenOutlined fontSize="small" />
-              </IconButton>
+              </AsyncIconButton>
             </Tooltip>
           )}
         </Stack>
@@ -196,9 +195,9 @@ function QueueRow({ item, target, keys, onAction, onRead, decisions, messageActi
           {decisions}
           {item.canRetry && (
             <Tooltip title={withKey('Повторить', keys?.retry)}>
-              <Button size="small" onClick={() => onAction('retry')}>
+              <AsyncButton size="small" onClick={() => onAction('retry')}>
                 Повторить
-              </Button>
+              </AsyncButton>
             </Tooltip>
           )}
         </Stack>
@@ -314,9 +313,9 @@ function MessageBadge({
           {decisions && <Stack direction="row">{decisions}</Stack>}
           {open.some((m) => m.kind === 'error') && (
             <Stack direction="row">
-              <Button size="small" onClick={() => onAction('retry')}>
+              <AsyncButton size="small" onClick={() => onAction('retry')}>
                 Повторить
-              </Button>
+              </AsyncButton>
             </Stack>
           )}
         </Stack>

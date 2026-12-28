@@ -10,6 +10,7 @@ export {
   useHotkeys,
 } from './hotkeys';
 export { displayPath } from './path';
+export { singleFlight } from './single-flight';
 export { runBySite, SiteSkippedError, siteFetch } from './site-fetch';
 export {
   type Condition,

@@ -1,5 +1,5 @@
-import Button from '@mui/material/Button';
 import { chooseCompressedCopy, continueTransfer, type QueueName } from '@/shared/api';
+import { AsyncButton } from '@/shared/ui';
 import type { QueueMessage } from './MessageLine';
 
 /** Actions available for an occupied compression path (docs/extension/queues.md, section 5). */
@@ -22,29 +22,30 @@ export function CopyDecisionActions({
       run(() => continueTransfer(queue, id, message.id, action, path));
     if (!data?.missing)
       return (
-        <Button size="small" onClick={() => send('continue')}>
+        <AsyncButton size="small" onClick={() => send('continue')}>
           Продолжить
-        </Button>
+        </AsyncButton>
       );
     return (
       <>
         {candidate ? (
-          <Button
+          <AsyncButton
             size="small"
             onClick={() => {
-              if (window.confirm(`Переместить в корзину?\n${candidate}`)) send('approve', candidate);
+              if (window.confirm(`Переместить в корзину?\n${candidate}`)) return send('approve', candidate);
+              return;
             }}
           >
             Переместить в корзину
-          </Button>
+          </AsyncButton>
         ) : (
-          <Button size="small" onClick={() => send('deleted')}>
+          <AsyncButton size="small" onClick={() => send('deleted')}>
             Файл удалён
-          </Button>
+          </AsyncButton>
         )}
-        <Button size="small" onClick={() => send('locate')}>
+        <AsyncButton size="small" onClick={() => send('locate')}>
           Указать новый путь
-        </Button>
+        </AsyncButton>
       </>
     );
   }
@@ -60,12 +61,12 @@ export function CopyDecisionActions({
   };
   return (
     <>
-      <Button size="small" onClick={() => choose(true)}>
+      <AsyncButton size="small" onClick={() => choose(true)}>
         Использовать этот файл
-      </Button>
-      <Button size="small" onClick={() => choose(false)}>
+      </AsyncButton>
+      <AsyncButton size="small" onClick={() => choose(false)}>
         В корзину и перекодировать
-      </Button>
+      </AsyncButton>
     </>
   );
 }

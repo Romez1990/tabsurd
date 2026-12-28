@@ -1,6 +1,5 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
@@ -26,6 +25,7 @@ import {
 import type { Browser } from '@/shared/browser';
 import { getSettings } from '@/shared/config';
 import { errorText } from '@/shared/lib';
+import { AsyncButton } from '@/shared/ui';
 
 export function PopupTabAnalysis({
   tabs,
@@ -159,17 +159,20 @@ function TabAnalysis({
             !busy &&
             online &&
             isHttp && (
-              <Button
+              <AsyncButton
                 size="small"
                 color="inherit"
                 onClick={() => {
                   if (error) setAttempt((value) => value + 1);
                   if (statusError)
-                    void requestVisiblePageStatus(url).catch((failure: unknown) => setStatusError(errorText(failure)));
+                    return requestVisiblePageStatus(url).catch((failure: unknown) =>
+                      setStatusError(errorText(failure)),
+                    );
+                  return;
                 }}
               >
                 Повторить
-              </Button>
+              </AsyncButton>
             )
           }
         >

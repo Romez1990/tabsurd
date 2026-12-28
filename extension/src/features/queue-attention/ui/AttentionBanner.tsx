@@ -3,6 +3,7 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import { muteAttention, useAttention } from '@/entities/queue';
 import { muteServerCase, SERVER_CASE_TEXT, useServerCases } from '@/shared/api';
+import { AsyncButton } from '@/shared/ui';
 import { useBackupWarning } from '../model/use-backup-warning';
 
 /** Extension page section by the queue of the case. */
@@ -29,7 +30,7 @@ export function AttentionBanner({ onOpen, dense = false }: { onOpen: (section: s
       sx={dense ? { py: 0 } : undefined}
       action={
         loud && (
-          <Button
+          <AsyncButton
             color="inherit"
             size="small"
             onClick={muteCases(
@@ -38,7 +39,7 @@ export function AttentionBanner({ onOpen, dense = false }: { onOpen: (section: s
             )}
           >
             Заглушить
-          </Button>
+          </AsyncButton>
         )
       }
     >
@@ -47,9 +48,9 @@ export function AttentionBanner({ onOpen, dense = false }: { onOpen: (section: s
         {backup && (
           <span>
             {backup.text}{' '}
-            <Button size="small" disabled={backup.busy} onClick={backup.retry}>
+            <AsyncButton size="small" disabled={backup.busy} onClick={backup.retry}>
               Повторить сейчас
-            </Button>
+            </AsyncButton>
           </span>
         )}
         {cases.map((c) => (
@@ -69,13 +70,13 @@ export function AttentionBanner({ onOpen, dense = false }: { onOpen: (section: s
           <span key={c.server}>
             {SERVER_CASE_TEXT[c.server]}{' '}
             {!c.muted && (
-              <Button
+              <AsyncButton
                 size="small"
                 sx={{ p: 0, minWidth: 0, verticalAlign: 'baseline' }}
-                onClick={() => void muteServerCase(c.server)}
+                onClick={() => muteServerCase(c.server)}
               >
                 Заглушить
-              </Button>
+              </AsyncButton>
             )}
           </span>
         ))}
@@ -87,7 +88,9 @@ export function AttentionBanner({ onOpen, dense = false }: { onOpen: (section: s
 /** The common "Mute" mutes the queue cases through the service and the server cases where they are kept. */
 function muteCases(queues: boolean, servers: { server: 'local' | 'sync'; muted: boolean }[]): () => void {
   return () => {
-    if (queues) void muteAttention();
-    for (const c of servers) if (!c.muted) void muteServerCase(c.server);
+    return Promise.all([
+      queues && muteAttention(),
+      ...servers.filter((c) => !c.muted).map((c) => muteServerCase(c.server)),
+    ]);
   };
 }

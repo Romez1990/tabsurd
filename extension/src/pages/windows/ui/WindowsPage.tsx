@@ -3,8 +3,6 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
-import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -18,7 +16,7 @@ import { browser } from '@/shared/browser';
 import { type Settings, updateSettings, useSettings } from '@/shared/config';
 import { errorText } from '@/shared/lib';
 import { DragHandle, type DragHandleProps, SortableItem, SortableList, type SortableMove } from '@/shared/sortable';
-import { groupColor, KeepLockButton, useSavingGuard } from '@/shared/ui';
+import { AsyncButton, AsyncIconButton, groupColor, KeepLockButton, useSavingGuard } from '@/shared/ui';
 
 /**
  * "Windows" (docs/extension/pages/windows.md, section 1): window names, order by dragging (windows are recreated
@@ -66,7 +64,6 @@ export function WindowsPage() {
         Порядок — как в списке окон на панели задач Windows. Перетащите окна в нужный порядок и нажмите «Применить»:
         окна, порядок которых изменился, пересоздадутся.
       </Typography>
-      {busy && <LinearProgress />}
       {error && <Alert severity="error">{error}</Alert>}
       <SortableList ids={shown.map((w) => w.id)} disabled={busy} onMove={move}>
         <Stack spacing={1}>
@@ -105,9 +102,9 @@ export function WindowsPage() {
             <Button disabled={busy} onClick={() => setDraft(null)}>
               Отменить
             </Button>
-            <Button variant="contained" disabled={busy} onClick={() => void apply()}>
+            <AsyncButton variant="contained" disabled={busy} onClick={() => apply()}>
               Применить
-            </Button>
+            </AsyncButton>
           </Stack>
         </Paper>
       )}
@@ -170,11 +167,11 @@ function WindowCard({
           </Typography>
         </Box>
         <Tooltip title="Перейти в окно">
-          <IconButton onClick={() => void browser.windows.update(window.id, { focused: true })}>
+          <AsyncIconButton onClick={() => browser.windows.update(window.id, { focused: true })}>
             <OpenInBrowserIcon />
-          </IconButton>
+          </AsyncIconButton>
         </Tooltip>
-        <KeepLockButton kept={kept} onToggle={() => void toggleKeep()} disabled={!uid} />
+        <KeepLockButton kept={kept} onToggle={toggleKeep} disabled={!uid} />
         <SaveCloseButton windowId={window.id} onDone={onChanged} />
       </Stack>
       {window.groups.length > 0 && (

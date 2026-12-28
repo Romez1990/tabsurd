@@ -3,12 +3,12 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import ButtonBase from '@mui/material/ButtonBase';
 import Collapse from '@mui/material/Collapse';
-import IconButton from '@mui/material/IconButton';
 import Link from '@mui/material/Link';
 import Tooltip from '@mui/material/Tooltip';
 import { useState } from 'react';
 import { displayPath } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
+import { AsyncIconButton } from '@/shared/ui';
 
 /** What a row and a card of a video of the archive have in common (docs/extension/pages/search.md, section 3). */
 
@@ -78,7 +78,7 @@ export function Shortcuts({ paths, onShow }: { paths: readonly string[]; onShow:
 export function VideoPageButton({ url, overlay = false }: { url: string; overlay?: boolean }) {
   return (
     <Tooltip title="Открыть страницу видео">
-      <IconButton
+      <AsyncIconButton
         size="small"
         aria-label="Открыть страницу видео"
         sx={
@@ -96,7 +96,7 @@ export function VideoPageButton({ url, overlay = false }: { url: string; overlay
         }
         onClick={(e) => {
           e.stopPropagation();
-          void openNextTab({ url, active: true });
+          return openNextTab({ url, active: true });
         }}
         onAuxClick={(e) => {
           e.stopPropagation();
@@ -104,7 +104,7 @@ export function VideoPageButton({ url, overlay = false }: { url: string; overlay
         }}
       >
         <OpenInNewIcon fontSize="small" />
-      </IconButton>
+      </AsyncIconButton>
     </Tooltip>
   );
 }

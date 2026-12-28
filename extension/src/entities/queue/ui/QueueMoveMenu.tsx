@@ -1,12 +1,12 @@
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import DeleteOutline from '@mui/icons-material/DeleteOutlined';
 import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Tooltip from '@mui/material/Tooltip';
 import { type MouseEvent, type ReactNode, useEffect, useState } from 'react';
 import { connectedClient, type LocalServiceSchemas } from '@/shared/api';
+import { AsyncIconButton } from '@/shared/ui';
 import { QUEUE_FILTERS } from '../model/address';
 import { pauseLabel } from '../model/format';
 import { useSelection } from './Queue';
@@ -167,16 +167,16 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
 export function QueueTrashButton({ onTrash }: { onTrash: () => void }) {
   return (
     <Tooltip title="В корзину">
-      <IconButton
+      <AsyncIconButton
         size="small"
         aria-label="В корзину"
         onClick={(event) => {
           event.stopPropagation();
-          onTrash();
+          return onTrash();
         }}
       >
         <DeleteOutline fontSize="small" />
-      </IconButton>
+      </AsyncIconButton>
     </Tooltip>
   );
 }

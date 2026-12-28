@@ -18,6 +18,7 @@ export function ChannelActions({
   onlyNew,
   onOnlyNew,
   disabled,
+  submission,
   onSubmit,
 }: {
   mode: ChannelMode;
@@ -25,6 +26,7 @@ export function ChannelActions({
   onlyNew: boolean;
   onOnlyNew: (onlyNew: boolean) => void;
   disabled: boolean;
+  submission: { pending: boolean; slow: boolean };
   onSubmit: () => void;
 }) {
   return (
@@ -38,7 +40,13 @@ export function ChannelActions({
         <ToggleButton value="download">Скачать</ToggleButton>
         <ToggleButton value="subscribe">Подписаться</ToggleButton>
       </ToggleButtonGroup>
-      <Button variant="contained" disabled={disabled} onClick={onSubmit}>
+      <Button
+        aria-busy={submission.pending}
+        loading={submission.slow}
+        variant="contained"
+        disabled={disabled}
+        onClick={onSubmit}
+      >
         {mode === 'download' ? 'Скачать канал' : 'Подписаться'}
       </Button>
       {mode === 'subscribe' && (

@@ -4,7 +4,6 @@ import RestoreIcon from '@mui/icons-material/Restore';
 import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
@@ -13,7 +12,7 @@ import { useState } from 'react';
 import { countTabs, type Snapshot, type SnapshotWindow } from '@/entities/snapshot';
 import { restoreTabs, restoreWindows } from '@/features/restore-windows';
 import { formatDateTime } from '@/shared/lib';
-import { CheckRow, groupColor, useCheckList } from '@/shared/ui';
+import { AsyncButton, CheckRow, groupColor, useCheckList } from '@/shared/ui';
 import type { RunAction } from './RecoveryPage';
 
 export function SnapshotDetails({ snapshot, run }: { snapshot: Snapshot; run: RunAction }) {
@@ -26,13 +25,13 @@ export function SnapshotDetails({ snapshot, run }: { snapshot: Snapshot; run: Ru
             окон: {snapshot.windows.length} · вкладок: {countTabs(snapshot.windows)}
           </Typography>
         </div>
-        <Button
+        <AsyncButton
           variant="contained"
           startIcon={<RestoreIcon />}
           onClick={() => run(() => restoreWindows(snapshot.windows), 'Все окна снимка открыты.')}
         >
           Восстановить всё
-        </Button>
+        </AsyncButton>
       </Stack>
       <div>
         {snapshot.windows.map((w, i) => (
@@ -63,15 +62,15 @@ function WindowAccordion({ index, window, run }: { index: number; window: Snapsh
       </AccordionSummary>
       <AccordionDetails>
         <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
-          <Button
+          <AsyncButton
             variant="outlined"
             size="small"
             startIcon={<RestoreIcon />}
             onClick={() => run(() => restoreWindows([window]), 'Окно открыто.')}
           >
             Восстановить окно
-          </Button>
-          <Button
+          </AsyncButton>
+          <AsyncButton
             size="small"
             disabled={checked.size === 0}
             onClick={() =>
@@ -86,7 +85,7 @@ function WindowAccordion({ index, window, run }: { index: number; window: Snapsh
             }
           >
             Восстановить выбранные ({checked.size})
-          </Button>
+          </AsyncButton>
         </Stack>
         <Stack>
           {window.tabs.map((t, i) => {

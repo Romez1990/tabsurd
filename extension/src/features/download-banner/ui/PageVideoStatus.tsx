@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import { type Check, type KnownDownload, showChannelFolder, showKnownDownload } from '@/entities/download';
 import { displayPath, errorText } from '@/shared/lib';
 import { videoStatusLabel } from '@/shared/page-status';
+import { AsyncButton } from '@/shared/ui';
 
 /** Shared download state and folder actions for the popup and site banner (site_page.md, section 3). */
 export function PageVideoStatus({
@@ -26,7 +27,7 @@ export function PageVideoStatus({
   const stage = status.queue_stage;
   const downloaded = status.downloaded;
   const channelUrl = check?.video.channel_url;
-  const run = (action: Promise<void>) => void action.catch((error: unknown) => onError(errorText(error)));
+  const run = (action: Promise<void>) => action.catch((error: unknown) => onError(errorText(error)));
   const label = videoStatusLabel(status);
   const inQueue = label === 'В очереди' || label === 'В очереди сжатия';
   return (
@@ -52,13 +53,13 @@ export function PageVideoStatus({
           </Typography>
         )}
         {downloaded && (
-          <Button
+          <AsyncButton
             size="small"
             startIcon={<FolderOpenIcon sx={{ color: 'white' }} />}
             onClick={() => run(showKnownDownload(url))}
           >
             Показать видео
-          </Button>
+          </AsyncButton>
         )}
         {!label && check && onOpen && (
           <Button size="small" variant="contained" onClick={onOpen}>
@@ -69,7 +70,7 @@ export function PageVideoStatus({
       {!downloaded && check && channelUrl && check.channel_folders.length > 0 && (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           {check.channel_folders.map((folder) => (
-            <Button
+            <AsyncButton
               key={folder}
               size="small"
               title={displayPath(folder)}
@@ -77,7 +78,7 @@ export function PageVideoStatus({
               onClick={() => run(showChannelFolder(channelUrl, folder))}
             >
               Показать канал
-            </Button>
+            </AsyncButton>
           ))}
         </Stack>
       )}

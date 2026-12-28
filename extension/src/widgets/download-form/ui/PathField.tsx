@@ -2,7 +2,6 @@ import Add from '@mui/icons-material/Add';
 import ErrorOutline from '@mui/icons-material/ErrorOutlineOutlined';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
@@ -11,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type FolderHint, type FolderKind, folderHints, pickFolder } from '@/entities/download';
 import { errorText } from '@/shared/lib';
+import { AsyncButton } from '@/shared/ui';
 import { fixTypedPath, hasNewPart, isDrivePath, newNameProblem, PathKnowledge } from '../model/model-path';
 import { pathCompletion } from '../model/path-completion';
 
@@ -123,6 +123,7 @@ export function PathField({
   }, [full, insideModel, knowledge, drivePath]);
 
   async function pick() {
+    setError('');
     try {
       const chosen = await pickFolder(PICK_TITLE, pickInitial);
       if (chosen) onPicked(chosen);
@@ -221,9 +222,9 @@ export function PathField({
             />
           )}
         />
-        <Button size="small" sx={{ whiteSpace: 'nowrap', mt: 0.5 }} onClick={() => void pick()}>
+        <AsyncButton size="small" sx={{ whiteSpace: 'nowrap', mt: 0.5 }} onClick={() => pick()}>
           {PICK_TITLE}
-        </Button>
+        </AsyncButton>
       </Stack>
       <Box sx={{ minHeight: 24 }}>
         {willCreate && (

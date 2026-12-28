@@ -8,6 +8,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { folderTrail, ROOT_FOLDER_ID, type SavedFolder, SavedFolderTree, watchSavedFolders } from '@/entities/saved';
 import type { Browser } from '@/shared/browser';
 import { errorText } from '@/shared/lib';
+import { usePendingAction } from '@/shared/ui';
 import {
   getPopupCheckScope,
   loadPopupSaveTarget,
@@ -34,7 +35,7 @@ export function PopupSaveForm({
       .join(' / ') || 'Корень';
   const [checkRequested, setCheckRequested] = useState(false);
   const scope = target && getPopupCheckScope(target, checkRequested);
-  const [busy, setBusy] = useState(false);
+  const { pending: busy, slow, run } = usePendingAction();
   const [error, setError] = useState<string>();
 
   useEffect(() => {
@@ -50,17 +51,16 @@ export function PopupSaveForm({
       setCheckRequested(true);
       return;
     }
-    setBusy(true);
-    setError(undefined);
-    try {
-      await saveAndClosePopupTabs(target, name, folderId);
-      onDone();
-    } catch (e) {
-      if (e instanceof PopupTabsCloseError) setTarget(null);
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+    return run(async () => {
+      setError(undefined);
+      try {
+        await saveAndClosePopupTabs(target, name, folderId);
+        onDone();
+      } catch (e) {
+        if (e instanceof PopupTabsCloseError) setTarget(null);
+        setError(errorText(e));
+      }
+    });
   }
 
   return (
@@ -117,7 +117,14 @@ export function PopupSaveForm({
             />
           )}
         </Popover>
-        <Button disabled={!target || busy} type="submit" variant="contained" sx={{ alignSelf: 'flex-end' }}>
+        <Button
+          disabled={!target || busy}
+          type="submit"
+          loading={slow}
+          aria-busy={busy}
+          variant="contained"
+          sx={{ alignSelf: 'flex-end' }}
+        >
           {scope?.canSave ? 'Сохранить и закрыть' : 'Проверить'}
         </Button>
         {error && <Alert severity="error">{error}</Alert>}

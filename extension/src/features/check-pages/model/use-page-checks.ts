@@ -44,7 +44,7 @@ export function usePageChecks(
   const recheck = useCallback(
     (url: string) => {
       if (!access) return;
-      void checkPage(url, new AbortController().signal).then(({ check, title }) => apply(check, title ?? ''));
+      return checkPage(url, new AbortController().signal).then(({ check, title }) => apply(check, title ?? ''));
     },
     [access, apply],
   );

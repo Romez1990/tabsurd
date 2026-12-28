@@ -1,7 +1,6 @@
 import DownloadIcon from '@mui/icons-material/Download';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -23,7 +22,7 @@ import { serviceOrigin } from '@/shared/api';
 import { useSettings } from '@/shared/config';
 import { displayPath, errorText, formatCount } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
-import { Thumbnail } from '@/shared/ui';
+import { AsyncIconButton, Thumbnail } from '@/shared/ui';
 
 /**
  * One video of the viewing pages (docs/extension/pages/videos.md, section 1): the preview, the title, where it is,
@@ -96,32 +95,32 @@ export function VideoRow({
         </Box>
         {withDownload && video.url && (
           <Tooltip title="Скачать">
-            <IconButton
+            <AsyncIconButton
               size="small"
               aria-label="Скачать"
               onClick={(e) => {
                 e.stopPropagation();
-                void requestDownloadForm(video.url as string).then(
+                return requestDownloadForm(video.url as string).then(
                   (opened) => opened || onMessage('Не открылось: нажмите Alt+Shift+D на странице видео'),
                 );
               }}
             >
               <DownloadIcon fontSize="small" />
-            </IconButton>
+            </AsyncIconButton>
           </Tooltip>
         )}
         {video.url && (
           <Tooltip title="Открыть страницу видео">
-            <IconButton
+            <AsyncIconButton
               size="small"
               aria-label="Открыть страницу видео"
               onClick={(e) => {
                 e.stopPropagation();
-                void openNextTab({ url: video.url as string });
+                return openNextTab({ url: video.url as string });
               }}
             >
               <OpenInNewIcon fontSize="small" />
-            </IconButton>
+            </AsyncIconButton>
           </Tooltip>
         )}
       </Stack>

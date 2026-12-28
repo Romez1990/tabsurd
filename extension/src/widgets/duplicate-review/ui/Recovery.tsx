@@ -1,10 +1,10 @@
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { createContext, type ReactNode, useState } from 'react';
 import { useServiceTopic } from '@/shared/api';
 import { errorText } from '@/shared/lib';
+import { AsyncButton } from '@/shared/ui';
 import { type RecoveryAction, resumeMerge, type StoppedMerge } from '../api/files';
 
 export const Pending = createContext<StoppedMerge[]>([]);
@@ -37,22 +37,22 @@ export function Recovery({ item }: { item: StoppedMerge }) {
       <Stack direction="row" sx={{ flexWrap: 'wrap' }}>
         {item.missing && (
           <>
-            <Button disabled={busy} onClick={() => void send('deleted', item.missing ?? '')}>
+            <AsyncButton disabled={busy} onClick={() => send('deleted', item.missing ?? '')}>
               Файл удалён
-            </Button>
-            <Button disabled={busy} onClick={() => void send('locate')}>
+            </AsyncButton>
+            <AsyncButton disabled={busy} onClick={() => send('locate')}>
               Указать новый путь
-            </Button>
+            </AsyncButton>
           </>
         )}
         {item.candidate && (
-          <Button disabled={busy} color="error" onClick={() => void send('approve', item.candidate ?? '')}>
+          <AsyncButton disabled={busy} color="error" onClick={() => send('approve', item.candidate ?? '')}>
             Переместить в корзину
-          </Button>
+          </AsyncButton>
         )}
-        <Button disabled={busy} onClick={() => void send('continue')}>
+        <AsyncButton disabled={busy} onClick={() => send('continue')}>
           Продолжить
-        </Button>
+        </AsyncButton>
       </Stack>
       {error && error !== item.error && <Alert severity="error">{error}</Alert>}
     </Stack>

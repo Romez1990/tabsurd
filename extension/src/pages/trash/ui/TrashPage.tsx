@@ -1,5 +1,4 @@
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -23,8 +22,9 @@ import {
   useServiceTopic,
 } from '@/shared/api';
 import { useSettings } from '@/shared/config';
-import { errorText, formatDateTime, type Hotkey, hotkeyTitle } from '@/shared/lib';
+import { errorText, formatDateTime, type Hotkey, hotkeyTitle, singleFlight } from '@/shared/lib';
 import {
+  AsyncButton,
   LIST_ITEM_ATTRIBUTE,
   SELECTED_ROW_SX,
   ServiceDown,
@@ -112,9 +112,9 @@ export function TrashPage() {
                 </Typography>
               </Stack>
               <Tooltip title={hotkeyTitle('Восстановить', 'Enter')}>
-                <Button size="small" onClick={() => void restore(entry)}>
+                <AsyncButton size="small" onClick={() => restore(entry)}>
                   {entry.kind === 'group' ? 'Восстановить группу' : 'Восстановить'}
-                </Button>
+                </AsyncButton>
               </Tooltip>
             </Stack>
             {entry.kind === 'group' && entry.jobs.length > 0 && (
@@ -125,20 +125,20 @@ export function TrashPage() {
                       {job.title}
                     </Typography>
                     {job.reupload_of != null && (
-                      <Button
+                      <AsyncButton
                         size="small"
                         onClick={() =>
-                          void playQueueItem('downloads', job.reupload_of!, 'compressed').catch((e) =>
+                          playQueueItem('downloads', job.reupload_of!, 'compressed').catch((e) =>
                             setError(errorText(e)),
                           )
                         }
                       >
                         Открыть видео № {job.reupload_of}
-                      </Button>
+                      </AsyncButton>
                     )}
-                    <Button size="small" onClick={() => void restoreJob(entry.queue, job.id)}>
+                    <AsyncButton size="small" onClick={() => restoreJob(entry.queue, job.id)}>
                       Восстановить
-                    </Button>
+                    </AsyncButton>
                   </Stack>
                 ))}
               </Stack>
@@ -154,7 +154,7 @@ export function TrashPage() {
 }
 
 /** Brings the entry back to where it was deleted from. */
-async function restoreEntry(entry: TrashEntry): Promise<void> {
+const restoreEntry = singleFlight(async (entry: TrashEntry): Promise<void> => {
   if (entry.kind === 'saved') return restoreSavedItem(entry.id);
   if (entry.kind === 'group') return restoreTrashedGroup(entry.queue, entry.id);
   if (entry.kind === 'subscription') return restoreTrashedSubscription(entry.id);
@@ -165,4 +165,4 @@ async function restoreEntry(entry: TrashEntry): Promise<void> {
   }
   const item = await getSaved(entry.id);
   if (item) await addSaved(restoreSavedTab(item, entry.index));
-}
+});

@@ -1,3 +1,5 @@
+import { bindButton } from '@/shared/ui/banner-button';
+
 type Mode = 'download' | 'subscribe' | 'edit';
 
 /** The state and action of each side of the channel button group. */
@@ -35,6 +37,6 @@ function channelButton(label: string, success: boolean, open: () => void): HTMLB
   button.type = 'button';
   button.textContent = label;
   button.className = success ? 'primary success' : 'primary';
-  button.onclick = open;
+  bindButton(button, open);
   return button;
 }

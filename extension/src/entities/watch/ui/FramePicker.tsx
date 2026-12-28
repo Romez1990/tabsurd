@@ -15,9 +15,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-
 import { displayPath, errorText } from '@/shared/lib';
-import { CheckRow, useCheckList } from '@/shared/ui';
+import { AsyncButton, CheckRow, useCheckList } from '@/shared/ui';
 import { chooseFrame, type FrameVersion, frameInfo, frameUrl } from '../api/player';
 
 import { chosenIndex, previewIndex, previewTime } from '../model/preview-index';
@@ -117,7 +116,7 @@ export function FramePicker({
     [picture],
   );
   const run = (action: () => Promise<void>) =>
-    void action()
+    action()
       .then(() => {
         onSaved?.();
         onClose();
@@ -135,7 +134,7 @@ export function FramePicker({
       setApplyTo(new Set(info.versions.map((version) => version.id)));
       return;
     }
-    run(() => chooseFrame(fileId, index, [...(applyTo ?? [])]));
+    return run(() => chooseFrame(fileId, index, [...(applyTo ?? [])]));
   };
   return (
     <Dialog
@@ -172,9 +171,9 @@ export function FramePicker({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Отмена</Button>
-        <Button variant="contained" disabled={!ready} onClick={save}>
+        <AsyncButton variant="contained" disabled={!ready} onClick={save}>
           {selection ? 'Выбрать' : 'Сохранить'}
-        </Button>
+        </AsyncButton>
       </DialogActions>
     </Dialog>
   );

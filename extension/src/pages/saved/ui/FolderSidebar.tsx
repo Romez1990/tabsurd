@@ -17,7 +17,7 @@ import {
   SavedFolderTree,
   saveFolder,
 } from '@/entities/saved';
-import { useSavingGuard } from '@/shared/ui';
+import { usePendingAction, useSavingGuard } from '@/shared/ui';
 
 interface Props {
   folders: readonly SavedFolder[];
@@ -44,6 +44,7 @@ export function FolderSidebar({
   const guard = useSavingGuard();
   const active = folders.find((folder) => folder.id === menu?.id);
 
+  const saving = usePendingAction();
   async function save() {
     if (!editor?.name.trim()) return;
     try {
@@ -118,7 +119,7 @@ export function FolderSidebar({
           component="form"
           onSubmit={(event) => {
             event.preventDefault();
-            void save();
+            void saving.run(save);
           }}
         >
           <DialogTitle>{editor?.id ? 'Переименовать папку' : 'Создать подпапку'}</DialogTitle>
@@ -134,7 +135,12 @@ export function FolderSidebar({
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setEditor(undefined)}>Отмена</Button>
-            <Button type="submit" disabled={!editor?.name.trim()}>
+            <Button
+              type="submit"
+              loading={saving.slow}
+              aria-busy={saving.pending}
+              disabled={saving.pending || !editor?.name.trim()}
+            >
               Сохранить
             </Button>
           </DialogActions>

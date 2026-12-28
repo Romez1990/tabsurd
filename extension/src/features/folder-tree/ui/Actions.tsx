@@ -40,7 +40,8 @@ export function useFolderPicker(title: string, folder: string, disabled: boolean
           size="small"
           onClick={choose}
           disabled={disabled || command.pending}
-          startIcon={command.slow && <CircularProgress size={16} />}
+          aria-busy={command.pending}
+          loading={command.slow}
         >
           Выбрать папку…
         </Button>
@@ -69,6 +70,7 @@ export function FileActions({ file, commands }: { file: TreeFile; commands: Comm
                 size="small"
                 aria-label={title}
                 disabled={!file.token || command.pending}
+                aria-busy={command.pending}
                 onClick={command.run}
               >
                 {command.slow ? <CircularProgress size={20} /> : icon}

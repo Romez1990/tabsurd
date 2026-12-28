@@ -17,6 +17,7 @@ import { type AttentionSnapshot, watchAttention } from '@/shared/queue-attention
 import { SERVER_CASE_TEXT, type ServerCase, watchServerCases } from '@/shared/server-state';
 import { type DownloadFrameMessage, OPEN_FORM_MESSAGE } from '@/shared/site-banner-messages';
 import { openNextTab } from '@/shared/tab-opening';
+import { bindButton } from '@/shared/ui/banner-button';
 import { formatInterest, openedText, profileText, vlcText } from '@/shared/watch-format';
 import { renderChannelButtons } from './channel-buttons';
 
@@ -61,12 +62,12 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     schedule();
   };
   const action = (request: BannerAction, refresh = false) => {
-    void runBannerAction(request)
+    return runBannerAction(request)
       .then(() => (refresh ? requestVisiblePageStatus(url) : undefined))
       .catch(showError);
   };
   const openForm = (mode: FormMode) => {
-    void browser.runtime
+    return browser.runtime
       .sendMessage({ type: OPEN_FORM_MESSAGE, url, kind, mode })
       .then((opened) => {
         hintText = opened ? '' : 'Не открылось: нажмите Alt+Shift+D';
@@ -155,8 +156,10 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       items.push(
         message,
         button('Повторить', () => {
-          if (checkError) void requestPageCheck(tabId, url, true).catch(showError);
-          if (state?.error) void requestVisiblePageStatus(url).catch(showError);
+          return Promise.all([
+            checkError && requestPageCheck(tabId, url, true).catch(showError),
+            state?.error && requestVisiblePageStatus(url).catch(showError),
+          ]);
         }),
       );
     }
@@ -181,7 +184,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       const link = videoJobLink(status);
       const text = link
         ? button(caption, () => {
-            void openNextTab({ url: browser.runtime.getURL('/app.html') + link }).catch(showError);
+            return openNextTab({ url: browser.runtime.getURL('/app.html') + link }).catch(showError);
           })
         : document.createElement('span');
       text.textContent = caption;
@@ -212,7 +215,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
       row.append(
         item.text,
         button('Открыть очередь', () => {
-          void openNextTab({ url: `${browser.runtime.getURL('/app.html')}#${section}` }).catch(showError);
+          return openNextTab({ url: `${browser.runtime.getURL('/app.html')}#${section}` }).catch(showError);
         }),
       );
       return row;
@@ -227,8 +230,12 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     if (loud || servers.some((item) => !item.muted)) {
       rows.push(
         button('Заглушить', () => {
-          if (loud) action({ kind: 'mute-queue' });
-          for (const item of servers) if (!item.muted) action({ kind: 'mute-server', server: item.server });
+          return Promise.all([
+            loud && action({ kind: 'mute-queue' }),
+            ...servers
+              .filter((item) => !item.muted)
+              .map((item) => action({ kind: 'mute-server', server: item.server })),
+          ]);
         }),
       );
     }
@@ -245,7 +252,7 @@ export function mountDownloadBannerPage(root: HTMLElement): void {
     if (state?.watchError)
       infoLine.append(
         state.watchError,
-        button('Повторить', () => void requestVisiblePageStatus(url).catch(showError)),
+        button('Повторить', () => requestVisiblePageStatus(url).catch(showError)),
       );
     if (!info) return infoLine.hasChildNodes() ? items : [];
     if (info.video_id !== null) {
@@ -354,7 +361,7 @@ function button(label: string, run: () => void): HTMLButtonElement {
   const node = document.createElement('button');
   node.type = 'button';
   node.textContent = label;
-  node.onclick = run;
+  bindButton(node, run);
   return node;
 }
 

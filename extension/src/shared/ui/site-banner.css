@@ -52,3 +52,15 @@ button:hover {
   color: var(--banner-text);
   min-width: 32px;
 }
+
+button[aria-busy="true"] {
+  cursor: wait;
+  animation: waiting 600ms ease 200ms infinite alternate;
+}
+
+@keyframes waiting {
+  to {
+    box-shadow: inset 0 -3px currentColor;
+    opacity: 0.6;
+  }
+}

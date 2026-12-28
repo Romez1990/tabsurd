@@ -1,10 +1,10 @@
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { useEffect, useState } from 'react';
 import { createModel, type LibraryRoot, libraryRoots } from '@/entities/download';
 import { errorText } from '@/shared/lib';
+import { AsyncButton } from '@/shared/ui';
 import { absolutePath, libraryPath } from '../model/model-path';
 import { PathField } from './PathField';
 
@@ -62,9 +62,9 @@ export function CreateModel({
           onChange={(e) => setName(e.target.value)}
           sx={{ flex: 1 }}
         />
-        <Button disabled={!place.trim() || !name.trim() || Boolean(problem)} onClick={() => void create()}>
+        <AsyncButton disabled={!place.trim() || !name.trim() || Boolean(problem)} onClick={() => create()}>
           Создать
-        </Button>
+        </AsyncButton>
       </Stack>
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>

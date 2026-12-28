@@ -3,6 +3,11 @@ import { groupColor } from '@/shared/group-colors';
 import { savedItemPageUrl } from '@/shared/saved-item-link';
 import type { BannerFrameMessage } from '@/shared/site-banner-messages';
 import { openNextTab } from '@/shared/tab-opening';
+import { bindButton } from '@/shared/ui/banner-button';
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
+  return Object.assign(document.createElement(tag), { textContent: text, className });
+}
 
 const dateTime = new Intl.DateTimeFormat('ru', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -10,37 +15,31 @@ const dateTime = new Intl.DateTimeFormat('ru', { dateStyle: 'short', timeStyle: 
 export function mountSavedBannerPage(root: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   const matches = readMatches(params.get('matches'));
+  const dismiss = () => post({ tabsurd: 'banner-close' });
   if (!matches.length) {
-    post({ tabsurd: 'banner-close' });
+    dismiss();
     return;
   }
-  const header = document.createElement('header');
-  const title = document.createElement('strong');
-  title.textContent = 'Уже сохранено';
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'close';
-  close.textContent = '×';
-  close.setAttribute('aria-label', 'Закрыть');
-  close.onclick = () => post({ tabsurd: 'banner-close' });
-  header.append(title, close);
+  const header = element('header');
+  const close = element('button', '×', 'close');
+  close.ariaLabel = 'Закрыть';
+  close.onclick = dismiss;
+  header.append(element('strong', 'Уже сохранено'), close);
 
-  const list = document.createElement('ul');
+  const list = element('ul');
   for (const match of matches) {
-    const row = document.createElement('li');
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.className = 'saved-link';
-    link.textContent = match.title || 'Без названия';
-    link.onclick = () => {
-      void openNextTab({ url: savedItemPageUrl(match.id, params.get('url') ?? '') }).catch(console.error);
-    };
+    const row = element('li');
+    const link = element('button', match.title || 'Без названия', 'saved-link');
+    bindButton(link, () =>
+      openNextTab({ url: savedItemPageUrl(match.id, params.get('url') ?? '') }).catch(console.error),
+    );
 
-    const details = document.createElement('span');
-    details.textContent = `${match.kind === 'window' ? 'окно' : 'группа'} · ${match.tabs} · ${dateTime.format(match.savedAt)}`;
+    const details = element(
+      'span',
+      `${match.kind === 'window' ? 'окно' : 'группа'} · ${match.tabs} · ${dateTime.format(match.savedAt)}`,
+    );
     if (match.color) {
-      const color = document.createElement('span');
-      color.className = 'group-color';
+      const color = element('span', '', 'group-color');
       color.style.backgroundColor = groupColor(match.color);
       row.append(color);
     }
@@ -66,13 +65,13 @@ function readMatches(value: string | null): SavedMatch[] {
 
 function isSavedMatch(value: unknown): value is SavedMatch {
   if (!value || typeof value !== 'object') return false;
-  const match = value as Partial<SavedMatch>;
+  const { id, title, kind, tabs, savedAt } = value as Partial<SavedMatch>;
   return (
-    typeof match.id === 'string' &&
-    typeof match.title === 'string' &&
-    (match.kind === 'window' || match.kind === 'group') &&
-    Number.isFinite(match.tabs) &&
-    Number.isFinite(match.savedAt)
+    typeof id === 'string' &&
+    typeof title === 'string' &&
+    (kind === 'window' || kind === 'group') &&
+    Number.isFinite(tabs) &&
+    Number.isFinite(savedAt)
   );
 }
 

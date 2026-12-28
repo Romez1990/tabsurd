@@ -4,7 +4,6 @@ import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -13,6 +12,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import type { LocalServiceSchemas } from '@/shared/api';
+import { AsyncIconButton, usePendingAction } from '@/shared/ui';
 import { FILTER_TITLES, QUEUE_FILTERS, type QueueFilter } from '../model/address';
 
 /** Components shared by "Download queue" and "Compression queue" (docs/extension/queues.md, section 1). */
@@ -81,9 +81,33 @@ export function QueueCounters({
   return (
     <Stack direction="row" spacing={1} sx={{ alignSelf: 'flex-end' }}>
       {shown.map((c) => (
-        <Chip key={c.kind} color={c.color} label={`${c.label}: ${counters[c.field]}`} onClick={() => onJump(c.kind)} />
+        <Counter key={c.kind} counter={c} value={counters[c.field]} onJump={onJump} />
       ))}
     </Stack>
+  );
+}
+
+function Counter({
+  counter,
+  value,
+  onJump,
+}: {
+  counter: (typeof COUNTERS)[number];
+  value: number;
+  onJump: (kind: CounterKind) => void;
+}) {
+  const { pending, slow, run } = usePendingAction();
+  return (
+    <Chip
+      color={counter.color}
+      label={`${counter.label}: ${value}`}
+      disabled={pending}
+      aria-busy={pending}
+      onClick={() => run(() => onJump(counter.kind))}
+      sx={{ position: 'relative' }}
+      slotProps={{ label: { sx: { opacity: slow ? 0 : 1 } } }}
+      {...(slow && { icon: <CircularProgress color="inherit" size={16} sx={{ position: 'absolute' }} /> })}
+    />
   );
 }
 
@@ -195,9 +219,9 @@ export function PauseButton({ paused, onClick }: { paused: boolean; onClick: () 
   const label = paused ? 'Продолжить' : 'Пауза';
   return (
     <Tooltip title={label}>
-      <IconButton size="small" aria-label={label} onClick={onClick}>
+      <AsyncIconButton size="small" aria-label={label} onClick={onClick}>
         {paused ? <Play /> : <Pause />}
-      </IconButton>
+      </AsyncIconButton>
     </Tooltip>
   );
 }

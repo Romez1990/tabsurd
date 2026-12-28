@@ -1,6 +1,6 @@
 import Chip from '@mui/material/Chip';
 import Tooltip from '@mui/material/Tooltip';
-import { useState } from 'react';
+import { usePendingAction } from '@/shared/ui';
 import { type PageCheck, statusBadge } from '../model/page-status';
 
 /**
@@ -8,23 +8,24 @@ import { type PageCheck, statusBadge } from '../model/page-status';
  * The badge sits inside the link row, so the click does not reach the link.
  */
 export function PageStatus({ check, onRecheck }: { check: PageCheck | undefined; onRecheck: () => void }) {
-  const [busy, setBusy] = useState<number>();
+  const { run, pending, slow } = usePendingAction();
   const badge = statusBadge(check);
   if (!badge) return null;
-  const checking = busy !== undefined && busy === check?.at;
+
   return (
-    <Tooltip title={checking ? 'Проверяю…' : `${badge.hint} Нажмите, чтобы проверить снова.`}>
+    <Tooltip title={slow ? 'Проверяю…' : `${badge.hint} Нажмите, чтобы проверить снова.`}>
       <Chip
         size="small"
+        disabled={pending}
+        aria-busy={pending}
         label={badge.label}
         color={badge.color}
-        variant={checking ? 'outlined' : 'filled'}
+        variant={slow ? 'outlined' : 'filled'}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          setBusy(check?.at);
-          onRecheck();
+          return run(onRecheck);
         }}
         sx={{ height: 18, fontSize: '0.7rem', mr: 1, flexShrink: 0, '& .MuiChip-label': { px: 0.75 } }}
       />

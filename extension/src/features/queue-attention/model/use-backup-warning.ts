@@ -16,7 +16,7 @@ export function useBackupWarning() {
     busy: busy || state.downloadId !== undefined,
     retry: () => {
       setBusy(true);
-      void requestBackup(RETRY_BACKUP)
+      return requestBackup(RETRY_BACKUP)
         .catch(console.error)
         .finally(() => setBusy(false));
     },

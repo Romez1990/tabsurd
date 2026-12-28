@@ -1,3 +1,4 @@
+import { singleFlight } from '@/shared/lib';
 import { connectedClient, serviceErrorText } from './connected';
 import { playbackQuery } from './playback';
 import type { components } from './schema';
@@ -21,16 +22,23 @@ export type ItemAction = 'pause' | 'resume' | 'cancel' | 'retry' | 'show' | 'sho
 export type ItemFile = 'original' | 'compressed';
 
 /** Opens the file of an item in VLC, without a play queue: what a click on its row does. */
-export async function playQueueItem(queue: QueueName, id: number, which: ItemFile): Promise<void> {
+export const playQueueItem = singleFlight(async function playQueueItem(
+  queue: QueueName,
+  id: number,
+  which: ItemFile,
+): Promise<void> {
   done(
     await (await client()).POST('/api/{queue}/jobs/{job_id}/play', {
       params: { path: { queue, job_id: id }, query: { which, ...(await playbackQuery()) } },
     }),
   );
-}
+});
 
 /** «Готово» at a file waiting for it: the original goes to the Recycle Bin, the copy takes its name. */
-export async function doneKeptOriginal(queue: QueueName, id: number): Promise<void> {
+export const doneKeptOriginal = singleFlight(async function doneKeptOriginal(
+  queue: QueueName,
+  id: number,
+): Promise<void> {
   const api = await client();
   const params = { path: { job_id: id } };
   if (queue === 'recompress') {
@@ -56,10 +64,10 @@ export async function doneKeptOriginal(queue: QueueName, id: number): Promise<vo
   if (retry.response.status === 428)
     throw new Error('Список файлов изменился. Проверьте файлы и снова нажмите «Готово».');
   done(retry);
-}
+});
 
 /** Send the user's decision for the copy shown in the message (recompress.md, section 6.7). */
-export async function chooseCompressedCopy(
+export const chooseCompressedCopy = singleFlight(async function chooseCompressedCopy(
   queue: QueueName,
   id: number,
   messageId: number,
@@ -71,14 +79,21 @@ export async function chooseCompressedCopy(
       body: { message_id: messageId, use_copy: useCopy },
     }),
   );
-}
+});
 
 /** Pause the whole queue or go on. */
-export async function setQueuePause(queue: QueueName, paused: boolean): Promise<void> {
+export const setQueuePause = singleFlight(async function setQueuePause(
+  queue: QueueName,
+  paused: boolean,
+): Promise<void> {
   done(await (await client()).PUT('/api/{queue}/pause', { params: { path: { queue } }, body: { paused } }));
-}
+});
 
-export async function queueGroupAction(queue: QueueName, id: number, action: GroupAction): Promise<void> {
+export const queueGroupAction = singleFlight(async function queueGroupAction(
+  queue: QueueName,
+  id: number,
+  action: GroupAction,
+): Promise<void> {
   const c = await client();
   const params = { path: { queue, group_id: id } };
   if (action === 'pause' || action === 'resume')
@@ -91,27 +106,43 @@ export async function queueGroupAction(queue: QueueName, id: number, action: Gro
     return done(await c.POST('/api/{queue}/groups/{group_id}/cancel', { params, body: { confirmation } }));
   }
   done(await c.DELETE('/api/{queue}/groups/{group_id}', { params }));
-}
+});
 
 /** Set a group's priority without moving it in the list. */
-export async function setQueueGroupPriority(queue: QueueName, id: number, priority: number): Promise<void> {
+export const setQueueGroupPriority = singleFlight(async function setQueueGroupPriority(
+  queue: QueueName,
+  id: number,
+  priority: number,
+): Promise<void> {
   const params = { path: { queue, group_id: id } };
   done(await (await client()).PUT('/api/{queue}/groups/{group_id}/priority', { params, body: { priority } }));
-}
+});
 
 /** Puts a group after another one (docs/extension/queues.md, section 9); the subscribers get a snapshot. */
-export async function moveQueueGroup(queue: QueueName, id: number, after: QueueAfter): Promise<void> {
+export const moveQueueGroup = singleFlight(async function moveQueueGroup(
+  queue: QueueName,
+  id: number,
+  after: QueueAfter,
+): Promise<void> {
   const params = { path: { queue, group_id: id } };
   done(await (await client()).POST('/api/{queue}/groups/{group_id}/move', { params, body: { after } }));
-}
+});
 
 /** Puts an item after another one of its group; an item of another group is refused. */
-export async function moveQueueItem(queue: QueueName, id: number, after: QueueAfter): Promise<void> {
+export const moveQueueItem = singleFlight(async function moveQueueItem(
+  queue: QueueName,
+  id: number,
+  after: QueueAfter,
+): Promise<void> {
   const params = { path: { queue, job_id: id } };
   done(await (await client()).POST('/api/{queue}/jobs/{job_id}/move', { params, body: { after } }));
-}
+});
 
-export async function queueItemAction(queue: QueueName, id: number, action: ItemAction): Promise<void> {
+export const queueItemAction = singleFlight(async function queueItemAction(
+  queue: QueueName,
+  id: number,
+  action: ItemAction,
+): Promise<void> {
   const c = await client();
   const path = { queue, job_id: id };
   if (action === 'pause' || action === 'resume')
@@ -133,7 +164,7 @@ export async function queueItemAction(queue: QueueName, id: number, action: Item
     return done(await c.POST('/api/{queue}/jobs/{job_id}/cancel', { params, body: { confirmation } }));
   }
   done(await c.POST('/api/{queue}/jobs/{job_id}/retry', { params: { path } }));
-}
+});
 
 function confirmCancellation(
   preview: components['schemas']['CancelPreviewModel'] | undefined,
@@ -154,12 +185,12 @@ function done(result: { error?: unknown; response: Response }): void {
   if (!result.response.ok) throw new Error(serviceErrorText(result.response.status, result.error));
 }
 
-export async function continueTransfer(
+export const continueTransfer = singleFlight(async function continueTransfer(
   queue: QueueName,
   id: number,
   messageId: number,
   action: components['schemas']['TransferDecision']['action'],
-  path = '',
+  path: string = '',
 ) {
   const c = await client();
   if (action === 'locate') {
@@ -174,4 +205,4 @@ export async function continueTransfer(
       body: { message_id: messageId, action, path },
     }),
   );
-}
+});

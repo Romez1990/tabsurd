@@ -30,6 +30,7 @@ import { DEFAULT_QUEUE_PRIORITY } from '@/entities/queue';
 import { GroupSettings, GroupSettingsFooter } from '@/features/recompress-presets';
 import { NO_RUN_PRESET, type RunPreset } from '@/shared/api';
 import { displayPath, errorText } from '@/shared/lib';
+import { AsyncButton, usePendingAction } from '@/shared/ui';
 import { isChannelEmpty, type PreparedForm, prepareForm } from '../model/prepare';
 import type { FormResult } from '../model/result';
 import { ChannelActions, type ChannelMode } from './ChannelActions';
@@ -211,49 +212,51 @@ function NewDownload({
     setInsideModel(pick.insideModel);
   }, []);
 
-  async function submit() {
-    if (!folder) return;
-    setError('');
-    setBusy(true);
-    try {
-      const options = {
-        keepOriginal,
-        paused,
-        priority,
-        musicOnly: filters.music_only,
-        keepNoMusic: filters.music_only && filters.keep_no_music,
-        insideModel,
-      };
-      if (kind === 'video') {
-        if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
-        await enqueueVideo(url, folder, (check as Check).video.title, preset, {
-          ...options,
-          lookup: check as Check,
-          ...(prepared?.defaults ? { appendTo: prepared.defaults.job_id } : {}),
-        });
-        // The folder is queued: failing to remember it must not look like a failed download.
-        await rememberFolder(folder, folderModel).catch((e: unknown) => console.error(e));
-        onDone({ action: 'video', folder });
-        return;
+  const submission = usePendingAction();
+  const submit = () =>
+    submission.run(async () => {
+      if (!folder) return;
+      setError('');
+      setBusy(true);
+      try {
+        const options = {
+          keepOriginal,
+          paused,
+          priority,
+          musicOnly: filters.music_only,
+          keepNoMusic: filters.music_only && filters.keep_no_music,
+          insideModel,
+        };
+        if (kind === 'video') {
+          if (linkTo) await linkModel(linkTo, (check as Check).video.channel_url ?? url);
+          await enqueueVideo(url, folder, (check as Check).video.title, preset, {
+            ...options,
+            lookup: check as Check,
+            ...(prepared?.defaults ? { appendTo: prepared.defaults.job_id } : {}),
+          });
+          // The folder is queued: failing to remember it must not look like a failed download.
+          await rememberFolder(folder, folderModel).catch((e: unknown) => console.error(e));
+          onDone({ action: 'video', folder });
+          return;
+        }
+        // Use the canonical link for the model. The service checks both addresses when subscribing.
+        const channelUrl = (check as ChannelCheck).channel_url ?? url;
+        if (linkTo) await linkModel(linkTo, channelUrl);
+        // Both modes send the common settings; a subscription keeps them for every new group (section 0.1).
+        if (mode === 'download') await enqueueChannel(url, folder, filters, preset, options);
+        else await subscribe(url, folder, filters, preset, onlyNew, { ...options, groupPaused: paused });
+        onDone({ action: mode === 'download' ? 'channel' : 'subscribed' });
+      } catch (e) {
+        setError(errorText(e));
+      } finally {
+        setBusy(false);
       }
-      // Use the canonical link for the model. The service checks both addresses when subscribing.
-      const channelUrl = (check as ChannelCheck).channel_url ?? url;
-      if (linkTo) await linkModel(linkTo, channelUrl);
-      // Both modes send the common settings; a subscription keeps them for every new group (section 0.1).
-      if (mode === 'download') await enqueueChannel(url, folder, filters, preset, options);
-      else await subscribe(url, folder, filters, preset, onlyNew, { ...options, groupPaused: paused });
-      onDone({ action: mode === 'download' ? 'channel' : 'subscribed' });
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+    });
 
   const video = check && 'video' in check ? check : null;
   const channel = check && 'videos' in check ? (counts ?? check) : null;
   // No need to wait for the count of a download: the group is queued showing "counting…".
-  const canSubmit = Boolean(check && folder) && !busy && !(mode === 'download' && empty);
+  const canSubmit = Boolean(check && folder) && !busy && !submission.pending && !(mode === 'download' && empty);
   // Enter queues what is in the form (in a text field only: a focused button handles Enter itself); Esc closes the popup.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -271,7 +274,18 @@ function NewDownload({
   if (!prepared && !error) return <LinearProgress />;
 
   return (
-    <Stack sx={{ height: '100%', minHeight: 0 }}>
+    <Stack sx={{ height: '100%', minHeight: 0, position: 'relative' }}>
+      {busy && !submission.pending && (
+        <LinearProgress
+          sx={{
+            position: 'absolute',
+            inset: '0 0 auto',
+            opacity: 0,
+            animation: 'reveal 0s 200ms forwards',
+            '@keyframes reveal': { to: { opacity: 1 } },
+          }}
+        />
+      )}
       <Stack spacing={2} useFlexGap sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <Typography variant="subtitle1" sx={{ flex: 1 }} noWrap title={url}>
@@ -290,11 +304,11 @@ function NewDownload({
             <ToggleButton value="video">Видео</ToggleButton>
             <ToggleButton value="channel">Канал</ToggleButton>
           </ToggleButtonGroup>
-          <Button size="small" onClick={() => void requestCookieAccess(url).then(() => load())}>
+          <AsyncButton size="small" onClick={() => requestCookieAccess(url).then(() => load())}>
             Разрешить куки сайта
-          </Button>
+          </AsyncButton>
         </Stack>
-        {busy && <LinearProgress />}
+
         {video && (
           <Paper variant="outlined" sx={{ p: 1.5 }}>
             <Typography>{video.video.title}</Typography>
@@ -418,13 +432,19 @@ function NewDownload({
             onKeepOriginal={setKeepOriginal}
           />
         )}
-        <FormError message={error} onRetry={!busy && !check ? () => void load() : undefined} />
+        <FormError message={error} onRetry={!busy && !check ? () => load() : undefined} />
       </Stack>
       {check && (
         <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2, py: 1 }}>
           {video && (
             <GroupSettingsFooter priority={priority} onPriority={setPriority} paused={paused} onPaused={setPaused}>
-              <Button variant="contained" disabled={!folder || busy} onClick={() => void submit()}>
+              <Button
+                loading={submission.slow}
+                aria-busy={submission.pending}
+                variant="contained"
+                disabled={!folder || busy || submission.pending}
+                onClick={() => submit()}
+              >
                 {video.downloaded ? 'Скачать ещё раз' : 'Скачать'}
               </Button>
               {!folder && <NeedFolder text="Выберите папку" />}
@@ -441,7 +461,8 @@ function NewDownload({
                 onlyNew={onlyNew}
                 onOnlyNew={setOnlyNew}
                 disabled={!canSubmit}
-                onSubmit={() => void submit()}
+                submission={submission}
+                onSubmit={submit}
               />
               {!folder && <NeedFolder text="Выберите или создайте модель" />}
             </GroupSettingsFooter>

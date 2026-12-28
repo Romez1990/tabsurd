@@ -6,7 +6,6 @@ import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -29,6 +28,7 @@ import {
   SearchSyntaxError,
 } from '@/shared/lib';
 import {
+  AsyncIconButton,
   SMART_SEARCH_HINT,
   SmartHint,
   selectionHotkeys,
@@ -173,7 +173,8 @@ export function SearchPage() {
 
   /** Filters and sorting run the search at once only if the text has not changed since the last search. */
   function rerun(options: Partial<Pick<SearchState, 'sort' | 'sources' | 'direction'>>) {
-    if (ran?.query != null && input === ran.query) void run(ran.query, options);
+    if (ran?.query != null && input === ran.query) return run(ran.query, options);
+    return;
   }
 
   const {
@@ -254,16 +255,16 @@ export function SearchPage() {
           renderOption={({ key, ...props }, option) => (
             <Box component="li" key={key} {...props} sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>{option}</span>
-              <IconButton
+              <AsyncIconButton
                 size="small"
                 aria-label="Забыть запрос"
                 onClick={(e) => {
                   e.stopPropagation();
-                  void forgetSearch(option).then(setHistory);
+                  return forgetSearch(option).then(setHistory);
                 }}
               >
                 <CloseIcon fontSize="small" />
-              </IconButton>
+              </AsyncIconButton>
             </Box>
           )}
           renderInput={(params) => (
@@ -323,18 +324,18 @@ export function SearchPage() {
               </ToggleButton>
             ))}
         </ToggleButtonGroup>
-        <IconButton
+        <AsyncIconButton
           size="small"
           aria-label={direction === 'desc' ? 'По убыванию' : 'По возрастанию'}
           title={direction === 'desc' ? 'По убыванию' : 'По возрастанию'}
           onClick={() => {
             const next = direction === 'desc' ? 'asc' : 'desc';
             setDirection(next);
-            rerun({ direction: next });
+            return rerun({ direction: next });
           }}
         >
           {direction === 'desc' ? <ArrowDownwardIcon /> : <ArrowUpwardIcon />}
-        </IconButton>
+        </AsyncIconButton>
       </Stack>
       {!connected && (
         <Typography variant="body2" color="text.secondary">

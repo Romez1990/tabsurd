@@ -3,7 +3,6 @@ import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -14,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { findExistingSavedIds, listSaved, liveTabs, matchesQuery, type SavedItem, savedTitle } from '@/entities/saved';
 import { EXPORT_BACKUP, requestBackup } from '@/shared/backup';
 import { errorText, formatDateTime } from '@/shared/lib';
-import { CheckAllRow, CheckRow, useCheckList } from '@/shared/ui';
+import { AsyncButton, CheckAllRow, CheckRow, useCheckList } from '@/shared/ui';
 import { applyBackup, collectBackup, type ImportResult } from '../api/transfer';
 import { BACKUP_SECTIONS, type BackupSection, createBackupFile, parseBackupFile } from '../model/backup-file';
 import {
@@ -97,13 +96,13 @@ function ExportForm({ onStatus }: FormProps) {
       />
       {sections.has('saved') && <SavedPicker rows={rows} marked={savedIds} onChange={setSavedIds} />}
       <Box>
-        <Button
+        <AsyncButton
           startIcon={<FileDownloadOutlinedIcon />}
-          onClick={() => void exportChosen()}
+          onClick={() => exportChosen()}
           disabled={sections.size === 0}
         >
           Экспорт
-        </Button>
+        </AsyncButton>
       </Box>
     </Stack>
   );
@@ -126,6 +125,30 @@ function ImportForm({ onStatus }: FormProps) {
   const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set());
   const counts = useMemo(() => countSections(files), [files]);
   const saved = useMemo(() => savedOfFiles(files), [files]);
+
+  function chooseFiles() {
+    const input = fileInput.current;
+    if (!input) return;
+    return new Promise<void>((resolve, reject) => {
+      const finish = () => {
+        input.removeEventListener('change', finish);
+        input.removeEventListener('cancel', finish);
+        const chosen = [...(input.files ?? [])];
+        input.value = '';
+        if (chosen.length) readFiles(chosen).then(resolve, reject);
+        else resolve();
+      };
+      input.addEventListener('change', finish);
+      input.addEventListener('cancel', finish);
+      try {
+        input.showPicker();
+      } catch (error) {
+        input.removeEventListener('change', finish);
+        input.removeEventListener('cancel', finish);
+        reject(error);
+      }
+    }).catch((e: unknown) => onStatus({ text: `Не импортировано: ${errorText(e)}`, error: true }));
+  }
 
   /** Files are read one by one; a broken file does not stop the others. */
   async function readFiles(chosen: readonly File[]) {
@@ -165,21 +188,10 @@ function ImportForm({ onStatus }: FormProps) {
         Файлы Tabsurd, BetterOneTab и SupaTabs, можно несколько сразу. Отмеченные настройки заменяют текущие целиком.
       </Typography>
       <Box>
-        <Button startIcon={<FileUploadOutlinedIcon />} onClick={() => fileInput.current?.click()}>
+        <AsyncButton startIcon={<FileUploadOutlinedIcon />} onClick={chooseFiles}>
           Выбрать файлы
-        </Button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json,.json"
-          multiple
-          hidden
-          onChange={(e) => {
-            const chosen = [...(e.target.files ?? [])];
-            e.target.value = '';
-            if (chosen.length > 0) void readFiles(chosen);
-          }}
-        />
+        </AsyncButton>
+        <input ref={fileInput} type="file" accept="application/json,.json" multiple hidden />
       </Box>
       {files.length > 0 && (
         <>
@@ -188,9 +200,9 @@ function ImportForm({ onStatus }: FormProps) {
             <SavedPicker rows={rows} marked={savedIds} onChange={setSavedIds} />
           )}
           <Box>
-            <Button variant="contained" onClick={() => void importChosen()} disabled={sections.size === 0}>
+            <AsyncButton variant="contained" onClick={() => importChosen()} disabled={sections.size === 0}>
               Импорт
-            </Button>
+            </AsyncButton>
           </Box>
         </>
       )}

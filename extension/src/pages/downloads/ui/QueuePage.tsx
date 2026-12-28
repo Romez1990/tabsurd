@@ -3,7 +3,6 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -56,6 +55,7 @@ import type { ListView } from '@/shared/config';
 import { errorText, type Hotkey } from '@/shared/lib';
 import { SortableItem, SortableList } from '@/shared/sortable';
 import {
+  AsyncButton,
   ServiceDown,
   selectionHotkeys,
   useBrowserTabTitle,
@@ -103,7 +103,7 @@ export function QueuePage() {
   const { view, cardSize } = slice.prefs;
 
   const { offerUndo, undoNotice } = useUndo((e) => setMessage(errorText(e)));
-  const run: Run = (action) => void action().catch((e: unknown) => setMessage(errorText(e)));
+  const run: Run = (action) => action().catch((e: unknown) => setMessage(errorText(e)));
   const moving: QueueMoving = { canMove: true, hold, run };
   const groupIds = groups.map((group) => group.id);
   // The window stops before the oldest videos: the list on screen ends midway (docs/extension/queues.md, section 9).
@@ -424,13 +424,13 @@ function VideoItem({
       decisions={
         download.state === 'decision_waiting' &&
         download.messages.some((message) => message.code === 'queue_files_missing' && !message.done) ? (
-          <Button size="small" onClick={() => act('original-done')}>
+          <AsyncButton size="small" onClick={() => act('original-done')}>
             Проверить файлы
-          </Button>
+          </AsyncButton>
         ) : download.state === 'original_waiting' ? (
-          <Button size="small" variant="contained" onClick={() => act('original-done')}>
+          <AsyncButton size="small" variant="contained" onClick={() => act('original-done')}>
             Готово
-          </Button>
+          </AsyncButton>
         ) : undefined
       }
       messageActions={(m) => <MessageActions message={m} download={download} run={run} />}
@@ -459,12 +459,16 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
     // The comment and the base of the archive file disagree: the user decides (tidy-reel/docs/downloader.md, section 10).
     return (
       <>
-        <Button size="small" variant="contained" onClick={() => run(() => decideRedownloadMismatch(download.id, true))}>
+        <AsyncButton
+          size="small"
+          variant="contained"
+          onClick={() => run(() => decideRedownloadMismatch(download.id, true))}
+        >
           Сжать
-        </Button>
-        <Button size="small" onClick={() => run(() => decideRedownloadMismatch(download.id, false))}>
+        </AsyncButton>
+        <AsyncButton size="small" onClick={() => run(() => decideRedownloadMismatch(download.id, false))}>
           Оставить как есть
-        </Button>
+        </AsyncButton>
       </>
     );
   }
@@ -473,15 +477,15 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
     const startSeconds = data && 'start_seconds' in data ? data.start_seconds : null;
     return (
       <>
-        <Button size="small" disabled={startSeconds === null} onClick={() => archive('play', startSeconds)}>
+        <AsyncButton size="small" disabled={startSeconds === null} onClick={() => archive('play', startSeconds)}>
           Воспроизвести с этого места
-        </Button>
-        <Button size="small" onClick={() => archive('show')}>
+        </AsyncButton>
+        <AsyncButton size="small" onClick={() => archive('show')}>
           Показать в папке
-        </Button>
-        <Button size="small" onClick={() => archive('play')}>
+        </AsyncButton>
+        <AsyncButton size="small" onClick={() => archive('play')}>
           Открыть
-        </Button>
+        </AsyncButton>
       </>
     );
   }

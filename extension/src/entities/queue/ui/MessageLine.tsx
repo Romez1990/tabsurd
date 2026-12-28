@@ -1,10 +1,10 @@
 import ErrorOutline from '@mui/icons-material/ErrorOutlineOutlined';
 import PriorityHigh from '@mui/icons-material/PriorityHigh';
-import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, useState } from 'react';
 import type { LocalServiceSchemas } from '@/shared/api';
+import { AsyncButton } from '@/shared/ui';
 
 export type QueueMessage = LocalServiceSchemas['QueueMessageModel'];
 
@@ -68,9 +68,9 @@ export function MessageLine({
       )}
       {!message.done && children}
       {!message.done && message.kind !== 'decision' && (
-        <Button size="small" onClick={onRead}>
+        <AsyncButton size="small" onClick={onRead}>
           Прочитано
-        </Button>
+        </AsyncButton>
       )}
     </Stack>
   );
