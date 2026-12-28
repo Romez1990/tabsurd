@@ -78,7 +78,7 @@ type Run = (action: () => Promise<void>) => void;
 export function QueuePage() {
   const [address, setAddress] = useQueueAddress('downloads');
   const [timing] = useState(() => new QueueTiming('downloads'));
-  const slice = useQueueSlice('downloads', address, setAddress, () => timing.action('page'));
+  const slice = useQueueSlice('downloads', address, setAddress, timing);
   const { window, online, error, hold } = useQueueWindow(
     'downloads',
     {
@@ -148,13 +148,18 @@ export function QueuePage() {
       label: 'убрать группу в корзину',
       run: () => chosen?.group.state === 'cancelled' && trashGroup(chosen.group),
     },
-    { keys: ['ArrowLeft'], shown: '← →', label: 'страницы', run: () => slice.turnPage(-1, queue?.total ?? 0) },
+    {
+      keys: ['ArrowLeft'],
+      shown: '← →',
+      label: 'страницы',
+      run: (event) => slice.turnPage(-1, queue?.total ?? 0, event.timeStamp),
+    },
     {
       keys: ['ArrowRight'],
       shown: '→',
       label: 'вперёд',
       secondary: true,
-      run: () => slice.turnPage(1, queue?.total ?? 0),
+      run: (event) => slice.turnPage(1, queue?.total ?? 0, event.timeStamp),
     },
   ];
   const { hint, help } = usePageHotkeys(hotkeys);

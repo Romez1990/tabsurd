@@ -26,7 +26,7 @@ export interface ListPanelProps {
   /** Items on screen now, for «Показано N из M». */
   shown: number;
   page: number;
-  onPage: (page: number) => void;
+  onPage: (page: number, started: number) => void;
   prefs: ListPrefs;
   /** The list has the «Строки» / «Сетка» switch and the size slider: lists of videos do, «Дубликаты» do not. */
   views?: boolean | undefined;
@@ -42,8 +42,8 @@ export function ListPanel({ pageSize, total, shown, page, onPage, prefs, views =
   const paged = total > pageSize;
   if (!paged && !views) return null;
   const current = Math.min(page, pages);
-  const goTo = (next: number) => {
-    onPage(next);
+  const goTo = (next: number, started: number) => {
+    onPage(next, started);
     window.scrollTo({ top: 0 });
   };
   return (
@@ -74,7 +74,7 @@ export function ListPanel({ pageSize, total, shown, page, onPage, prefs, views =
             <Pagination
               count={pages}
               page={current}
-              onChange={(_, next) => goTo(next)}
+              onChange={(event, next) => goTo(next, event.timeStamp)}
               color="primary"
               size="small"
               renderItem={(item) =>
@@ -170,7 +170,7 @@ function itemsOnPage(): HTMLElement[] {
 }
 
 /** Ellipsis in the page switcher: a click turns it into a field, a page number and Enter navigate. */
-function PageJump({ pages, onJump }: { pages: number; onJump: (page: number) => void }) {
+function PageJump({ pages, onJump }: { pages: number; onJump: (page: number, started: number) => void }) {
   const [editing, setEditing] = useState(false);
   if (!editing) {
     return (
@@ -195,7 +195,7 @@ function PageJump({ pages, onJump }: { pages: number; onJump: (page: number) => 
         if (e.key === 'Escape') setEditing(false);
         if (e.key !== 'Enter') return;
         const page = Number((e.target as HTMLInputElement).value);
-        if (Number.isInteger(page) && page >= 1 && page <= pages) onJump(page);
+        if (Number.isInteger(page) && page >= 1 && page <= pages) onJump(page, e.timeStamp);
         setEditing(false);
       }}
       slotProps={{

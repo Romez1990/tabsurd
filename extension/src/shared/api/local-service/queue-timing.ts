@@ -15,8 +15,9 @@ interface Sample {
 /** One active queue window per page connection (queues.md, section 6.1). */
 export class QueueTiming {
   private request?: { id: number; start: number; reason: Sample['reason'] };
-  private display?: { id: number | null; start: number; reason: Action };
+  private display?: { id: number | null; start: number; reason: Action; locating: boolean; committed: boolean };
   private first = true;
+  private actionNumber = 0;
   private cancelFrame?: () => void;
 
   constructor(
@@ -27,7 +28,27 @@ export class QueueTiming {
   /** Capture the action before changing the address or asking React to render. */
   action(reason: Action, start = performance.now()) {
     this.finishDisplay('replaced');
-    this.display = { id: null, start, reason };
+    this.actionNumber += 1;
+    this.display = { id: null, start, reason, locating: false, committed: false };
+  }
+
+  /** A filter change can show a provisional page while the service locates the anchor. */
+  locate() {
+    const action = this.actionNumber;
+    const display = this.display;
+    if (display?.reason === 'filters') display.locating = true;
+    return (changesWindow: boolean) => {
+      if (action !== this.actionNumber || display !== this.display) return false;
+      if (display?.locating) {
+        display.locating = false;
+        if (changesWindow) {
+          // Only the next subscription may complete this action.
+          display.id = null;
+          display.committed = false;
+        } else if (display.committed && display.id !== null) this.committed(display.id);
+      }
+      return true;
+    };
   }
 
   /** Bind only the next parameter change to the action, never an automatic retry. */
@@ -49,6 +70,8 @@ export class QueueTiming {
   /** Diffs of the same generation can replace the snapshot before the first visible frame. */
   committed(id: number) {
     if (this.display?.id !== id || this.request || this.cancelFrame) return;
+    this.display.committed = true;
+    if (this.display.locating) return;
     let frame: number | undefined;
     const schedule = () => {
       if (frame !== undefined) cancelAnimationFrame(frame);

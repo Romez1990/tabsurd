@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { connectedClient } from '@/shared/api';
+import { connectedClient, type QueueTiming } from '@/shared/api';
 import { ListPanel, type ListPrefs, useListPosition, useListPrefs, useLoadMore, usePageSize } from '@/shared/ui';
 import type { QueueState } from '../model/address';
 import { pageOfIndex, queueSlice } from '../model/slice';
@@ -12,9 +12,9 @@ export interface QueueSlice {
   page_size: number;
   prefs: ListPrefs;
   page: number;
-  setPage: (page: number) => void;
+  setPage: (page: number, started: number) => void;
   /** `←`/`→` over `total` videos: another page; does nothing while the list scrolls on. */
-  turnPage: (delta: number, total: number) => void;
+  turnPage: (delta: number, total: number, started: number) => void;
   /** The scroll mode asks for one more portion. */
   more: () => void;
   /** Make the video with this place among the videos of the filters appear: its page, or enough portions. */
@@ -29,7 +29,7 @@ export function useQueueSlice(
   queue: 'downloads' | 'recompress',
   address: QueueState,
   setAddress: (next: QueueState) => void,
-  onPageAction: () => void,
+  timing: QueueTiming,
 ): QueueSlice {
   const prefs = useListPrefs();
   const pageSize = usePageSize();
@@ -51,29 +51,39 @@ export function useQueueSlice(
     else if (page !== address.page || address.job) setPage(page);
   }
   useListPosition('data-q-job', [filters, prefs.view, prefs.cardSize, prefs.scroll].join('|'), async (ids, signal) => {
-    const previous = previousFilters.current;
-    const client = await connectedClient();
-    if (!client || signal.aborted) return ids[0] ?? null;
-    const { data } = await client.POST('/api/{queue}/selection', {
-      params: { path: { queue } },
-      body: {
-        jobs: ids.map(Number),
-        groups: [],
-        filters: address.filters,
-        locate: true,
-        anchor: ids[0] ? Number(ids[0]) : null,
-        previous_filters: previous,
-      },
-      signal,
-    });
-    if (signal.aborted || !data) return ids[0] ?? null;
-    const id =
-      data.nearest != null
-        ? String(data.nearest)
-        : ids.find((candidate) => data.positions?.[Number(candidate)] !== undefined);
-    const index = id === undefined ? 0 : (data.positions?.[Number(id)] ?? 0);
-    show(index);
-    return id ?? null;
+    const finish = timing.locate();
+    let resolved = false;
+    try {
+      const previous = previousFilters.current;
+      const client = await connectedClient();
+      if (!client || signal.aborted) return ids[0] ?? null;
+      const { data } = await client.POST('/api/{queue}/selection', {
+        params: { path: { queue } },
+        body: {
+          jobs: ids.map(Number),
+          groups: [],
+          filters: address.filters,
+          locate: true,
+          anchor: ids[0] ? Number(ids[0]) : null,
+          previous_filters: previous,
+        },
+        signal,
+      });
+      if (signal.aborted || !data) return ids[0] ?? null;
+      const id =
+        data.nearest != null
+          ? String(data.nearest)
+          : ids.find((candidate) => data.positions?.[Number(candidate)] !== undefined);
+      const index = id === undefined ? 0 : (data.positions?.[Number(id)] ?? 0);
+      const page = pageOfIndex(index, pageSize);
+      const changesWindow = prefs.scroll ? page > portions : page !== address.page;
+      resolved = true;
+      if (!finish(changesWindow)) return null;
+      show(index);
+      return id ?? null;
+    } finally {
+      if (!resolved) finish(false);
+    }
   });
   useLayoutEffect(() => {
     previousFilters.current = address.filters;
@@ -83,15 +93,15 @@ export function useQueueSlice(
     pageSize,
     prefs,
     page: address.page,
-    setPage(page) {
-      if (!prefs.scroll && page !== address.page) onPageAction();
+    setPage(page, started) {
+      if (!prefs.scroll && page !== address.page) timing.action('page', started);
       setPage(page);
     },
-    turnPage(delta, total) {
+    turnPage(delta, total, started) {
       if (prefs.scroll) return;
       const pages = Math.max(1, Math.ceil(total / pageSize));
       const page = Math.min(pages, Math.max(1, address.page + delta));
-      if (page !== address.page) onPageAction();
+      if (page !== address.page) timing.action('page', started);
       setPage(page);
     },
     more: () => setPortions((n) => n + 1),
