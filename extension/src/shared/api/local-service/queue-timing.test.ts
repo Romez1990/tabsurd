@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { QueueTiming } from './queue-timing';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -105,4 +106,60 @@ it('replaces rapid actions and cancels both unfinished measurements on a gap', (
     [2, 'replaced'],
     [2, 'replaced'],
   ]);
+});
+
+it('waits for the restored window but not the measurement frames', () => {
+  vi.useFakeTimers();
+  const { timing, report } = setup();
+  const loading = vi.fn();
+  timing.watchWindow(loading);
+  timing.action('filters', 5);
+  const finish = timing.locate();
+  timing.replace(1, false);
+  timing.committed(1);
+  vi.advanceTimersByTime(194);
+  expect(loading).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(loading.mock.calls).toEqual([[true]]);
+  finish(true);
+  timing.replace(2, false);
+  timing.committed(1);
+  expect(loading.mock.calls).toEqual([[true]]);
+  timing.committed(2);
+  expect(loading.mock.calls).toEqual([[true], [false]]);
+  expect(report).not.toHaveBeenCalled();
+});
+
+it('restarts the delay on replacement and skips fast commits', () => {
+  vi.useFakeTimers();
+  const { timing } = setup();
+  const loading = vi.fn();
+  timing.watchWindow(loading);
+  timing.action('filters');
+  timing.replace(1, false);
+  vi.advanceTimersByTime(150);
+  timing.action('page');
+  timing.replace(2, false);
+  vi.advanceTimersByTime(100);
+  timing.committed(2);
+  vi.advanceTimersByTime(300);
+  expect(loading.mock.calls).toEqual([[false]]);
+});
+
+it.each(['closed', 'error', 'retry'] as const)('ends a slow wait on %s', (end) => {
+  vi.useFakeTimers();
+  const { timing } = setup();
+  const loading = vi.fn();
+  const unwatch = timing.watchWindow(loading);
+  timing.action('filters');
+  vi.advanceTimersByTime(200);
+  timing.action('page');
+  if (end === 'retry') timing.replace(2, true);
+  else timing.stop(end);
+  vi.advanceTimersByTime(200);
+  expect(loading.mock.calls).toEqual([[true], [false]]);
+  timing.action('filters');
+  unwatch();
+  vi.advanceTimersByTime(200);
+  expect(loading).toHaveBeenCalledTimes(2);
 });

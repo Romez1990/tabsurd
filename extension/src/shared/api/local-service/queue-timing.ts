@@ -1,3 +1,6 @@
+// UI.md: show feedback only for operations still pending after 200 ms.
+const WINDOW_DELAY_MS = 200;
+
 type Queue = 'downloads' | 'recompress';
 type Action = 'filters' | 'page';
 type Outcome = 'ok' | 'replaced' | 'closed' | 'error';
@@ -16,6 +19,7 @@ interface Sample {
 export class QueueTiming {
   private request?: { id: number; start: number; reason: Sample['reason'] };
   private display?: { id: number | null; start: number; reason: Action; locating: boolean; committed: boolean };
+  private onWait?: (start: number | null) => void;
   private first = true;
   private actionNumber = 0;
   private cancelFrame?: () => void;
@@ -25,9 +29,24 @@ export class QueueTiming {
     private readonly report: (sample: Sample) => void = (sample) => console.debug(sample),
   ) {}
 
+  /** Follow the wait for data separately from the visible frames used for measurement. */
+  watchWindow(setLoading: (loading: boolean) => void) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    this.onWait = (start) => {
+      clearTimeout(timer);
+      if (start === null) setLoading(false);
+      else timer = setTimeout(() => setLoading(true), Math.max(0, start + WINDOW_DELAY_MS - performance.now()));
+    };
+    return () => {
+      clearTimeout(timer);
+      delete this.onWait;
+    };
+  }
+
   /** Capture the action before changing the address or asking React to render. */
   action(reason: Action, start = performance.now()) {
-    this.finishDisplay('replaced');
+    this.finishDisplay('replaced', true);
+    this.onWait?.(start);
     this.actionNumber += 1;
     this.display = { id: null, start, reason, locating: false, committed: false };
   }
@@ -72,6 +91,7 @@ export class QueueTiming {
     if (this.display?.id !== id || this.request || this.cancelFrame) return;
     this.display.committed = true;
     if (this.display.locating) return;
+    this.onWait?.(null);
     let frame: number | undefined;
     const schedule = () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
@@ -103,12 +123,13 @@ export class QueueTiming {
     delete this.request;
   }
 
-  private finishDisplay(outcome: Outcome) {
+  private finishDisplay(outcome: Outcome, continuing = false) {
     this.cancelFrame?.();
     delete this.cancelFrame;
     if (!this.display) return;
     this.emit('ui.display', this.display, outcome, performance.now());
     delete this.display;
+    if (!continuing && outcome !== 'ok') this.onWait?.(null);
   }
 
   private emit(

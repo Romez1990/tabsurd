@@ -93,7 +93,7 @@ export function RecompressPage() {
   const origin = settings ? serviceOrigin(settings.localServicePort) : '';
   const [timing] = useState(() => new QueueTiming('recompress'));
   const slice = useQueueSlice('recompress', address, setAddress, timing);
-  const { window, online, error, hold } = useQueueWindow(
+  const { window, online, loading, error, hold } = useQueueWindow(
     'recompress',
     {
       filters: address.filters,
@@ -163,6 +163,7 @@ export function RecompressPage() {
                   />
                 )}
                 <QueueFilters
+                  loading={loading}
                   counts={queue?.filter_counts}
                   value={address.filters}
                   onChange={(filters, started) => {

@@ -38,6 +38,7 @@ export function useQueueWindow<N extends QueueName>(
 ): {
   window: QueueWindow<Windows[N]['queue'], Windows[N]['group']> | null;
   online: boolean;
+  loading: boolean;
   error: string;
   hold: (held: boolean) => void;
 } {
@@ -49,6 +50,8 @@ export function useQueueWindow<N extends QueueName>(
   useLayoutEffect(() => {
     if (visible) timing.committed(visible.id);
   }, [visible, timing]);
+  const [loading, setLoading] = useState(false);
+  useLayoutEffect(() => timing.watchWindow(setLoading), [timing]);
   const [online, setOnline] = useState(true);
   const [error, setError] = useState('');
   const connection = useRef<ServiceConnection | null>(null);
@@ -141,5 +144,5 @@ export function useQueueWindow<N extends QueueName>(
     if (!on && state.current) setWindow({ id: subscription.current, window: state.current });
   };
 
-  return { window: visible?.window ?? null, online: available && online, error, hold };
+  return { window: visible?.window ?? null, online: available && online, loading, error, hold };
 }

@@ -79,7 +79,7 @@ export function QueuePage() {
   const [address, setAddress] = useQueueAddress('downloads');
   const [timing] = useState(() => new QueueTiming('downloads'));
   const slice = useQueueSlice('downloads', address, setAddress, timing);
-  const { window, online, error, hold } = useQueueWindow(
+  const { window, online, loading, error, hold } = useQueueWindow(
     'downloads',
     {
       filters: address.filters,
@@ -209,6 +209,7 @@ export function QueuePage() {
                     />
                   )}
                   <QueueFilters
+                    loading={loading}
                     counts={queue?.filter_counts}
                     value={address.filters}
                     onChange={(filters, started) => {

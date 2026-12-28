@@ -2,6 +2,7 @@ import Pause from '@mui/icons-material/PauseCircleOutlined';
 import Play from '@mui/icons-material/PlayCircleOutlined';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
@@ -102,16 +103,21 @@ const FILTER_COLORS: Record<QueueFilter, 'primary' | 'warning' | 'info' | 'error
 
 /** Queue filters, several allowed; clearing all shows every task. Each button has the colour of its meaning. */
 export function QueueFilters({
+  loading,
   counts,
   value,
   onChange,
 }: {
+  loading: boolean;
   counts: Record<string, number> | undefined;
   value: readonly QueueFilter[];
   onChange: (filters: QueueFilter[], started: number) => void;
 }) {
   return (
-    <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+    <Stack useFlexGap spacing={0.5} sx={{ alignItems: 'flex-start', position: 'relative', pr: 3 }}>
+      {loading && (
+        <CircularProgress size={16} aria-label="Обновление очереди" sx={{ position: 'absolute', right: 0, top: 8 }} />
+      )}
       {(
         [
           ['working', 'queued', 'paused', 'cancelled', 'done'],
