@@ -18,6 +18,7 @@ export const STATES: Record<string, { label: string; color: 'default' | 'primary
     done: { label: 'готово', color: 'success' },
     error: { label: 'ошибка', color: 'error' },
     cancelled: { label: 'отменено', color: 'default' },
+    duplicate: { label: 'дубликат', color: 'success' },
     reupload: { label: 'перезалив', color: 'success' },
     no_music: { label: 'без музыки', color: 'warning' },
   };
@@ -37,6 +38,7 @@ const CAPTIONS: Record<string, string> = {
   done: 'Готово',
   cancelled: 'Отменено',
   no_music: 'Без музыки',
+  duplicate: 'Дубликат',
   reupload: 'Перезалив',
 };
 

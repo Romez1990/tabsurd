@@ -101,6 +101,17 @@ export function FiltersForm({ filters, onChange }: { filters: Filters; onChange:
           }
           label="Сохранять видео без музыки отдельно"
         />
+        <FormControlLabel
+          control={
+            <Checkbox
+              size="small"
+              checked={filters.auto_duplicates}
+              onChange={(_, on) => onChange({ ...filters, auto_duplicates: on })}
+            />
+          }
+          label="В корзину новые дубликаты"
+          title="Объединять перезаливы при полном совпадении файла или совпадении более 90% кадров обоих видео"
+        />
       </Stack>
     </Stack>
   );

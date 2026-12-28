@@ -31,6 +31,13 @@ function video(overrides: Partial<DownloadJob> = {}): DownloadJob {
 const open = () => undefined;
 
 describe('toQueueItemView', () => {
+  it('shows a restored duplicate without retry', () => {
+    const item = toQueueItemView(video({ state: 'duplicate', cancel_action: null }), open);
+    expect(item.caption).toBe('Дубликат');
+    expect(item.isLive).toBe(false);
+    expect(item.canRetry).toBe(false);
+  });
+
   it('shows a restored reupload as finished without offering a retry', () => {
     const item = toQueueItemView(video({ state: 'reupload', cancel_action: null }), open);
     expect(item.caption).toBe('Перезалив');

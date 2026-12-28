@@ -9,6 +9,7 @@ describe('queueColor', () => {
     ['compressing', 'working'],
     ['running', 'working'],
     ['done', 'done'],
+    ['duplicate', 'done'],
     ['original_waiting', 'keeping'],
     ['decision_waiting', 'keeping'],
     ['paused', 'paused'],

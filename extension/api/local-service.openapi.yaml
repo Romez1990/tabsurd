@@ -4960,6 +4960,7 @@ components:
             from_end: false
             retry_missing: false
             music_only: false
+            auto_duplicates: false
             keep_no_music: false
       type: object
       required:
@@ -5151,6 +5152,7 @@ components:
             from_end: false
             retry_missing: false
             music_only: false
+            auto_duplicates: false
             keep_no_music: false
         preset_id:
           anyOf:
@@ -5840,6 +5842,11 @@ components:
           - type: boolean
           - type: 'null'
           title: Music Only
+        auto_duplicates:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Auto Duplicates
         keep_no_music:
           anyOf:
           - type: boolean
@@ -5974,6 +5981,11 @@ components:
           - type: boolean
           - type: 'null'
           title: Music Only
+        auto_duplicates:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Auto Duplicates
         keep_no_music:
           anyOf:
           - type: boolean
@@ -6222,6 +6234,11 @@ components:
           type: boolean
           title: Music Only
           description: Only videos with music (section 8)
+          default: false
+        auto_duplicates:
+          type: boolean
+          title: Auto Duplicates
+          description: Recycle new channel and subscription duplicates
           default: false
         keep_no_music:
           type: boolean
@@ -8692,6 +8709,7 @@ components:
             from_end: false
             retry_missing: false
             music_only: false
+            auto_duplicates: false
             keep_no_music: false
         preset_id:
           anyOf:

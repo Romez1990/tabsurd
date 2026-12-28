@@ -116,6 +116,7 @@ function NewDownload({
     from_end: false,
     music_only: false,
     keep_no_music: false,
+    auto_duplicates: false,
   });
   const [onlyNew, setOnlyNew] = useState(false);
   const [keepOriginal, setKeepOriginal] = useState(false);

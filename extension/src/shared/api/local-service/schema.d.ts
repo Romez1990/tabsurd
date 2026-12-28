@@ -2200,6 +2200,7 @@ export interface components {
              *       "from_end": false,
              *       "retry_missing": false,
              *       "music_only": false,
+             *       "auto_duplicates": false,
              *       "keep_no_music": false
              *     }
              */
@@ -2295,6 +2296,7 @@ export interface components {
              *       "from_end": false,
              *       "retry_missing": false,
              *       "music_only": false,
+             *       "auto_duplicates": false,
              *       "keep_no_music": false
              *     }
              */
@@ -2709,6 +2711,8 @@ export interface components {
             thumbnail_only?: boolean | null;
             /** Music Only */
             music_only?: boolean | null;
+            /** Auto Duplicates */
+            auto_duplicates?: boolean | null;
             /** Keep No Music */
             keep_no_music?: boolean | null;
             /** Stage */
@@ -2780,6 +2784,8 @@ export interface components {
             thumbnail_only?: boolean | null;
             /** Music Only */
             music_only?: boolean | null;
+            /** Auto Duplicates */
+            auto_duplicates?: boolean | null;
             /** Keep No Music */
             keep_no_music?: boolean | null;
             /** Revision */
@@ -2958,6 +2964,12 @@ export interface components {
              * @default false
              */
             music_only: boolean;
+            /**
+             * Auto Duplicates
+             * @description Recycle new channel and subscription duplicates
+             * @default false
+             */
+            auto_duplicates: boolean;
             /**
              * Keep No Music
              * @description Keep videos without music separately (section 8)
@@ -4601,6 +4613,7 @@ export interface components {
              *       "from_end": false,
              *       "retry_missing": false,
              *       "music_only": false,
+             *       "auto_duplicates": false,
              *       "keep_no_music": false
              *     }
              */

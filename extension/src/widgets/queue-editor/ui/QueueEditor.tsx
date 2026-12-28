@@ -21,9 +21,10 @@ type Edit = S['Edit'];
 type Plan = S['EditPlan'];
 type Queue = 'downloads' | 'recompress';
 type Target = { groups: number[]; jobs: number[] };
-type Flag = 'keep_original' | 'music_only' | 'keep_no_music' | 'thumbnail_only';
+type Flag = 'keep_original' | 'auto_duplicates' | 'music_only' | 'keep_no_music' | 'thumbnail_only';
 const labels: Record<Flag, string> = {
   keep_original: 'Временно сохранить оригинал',
+  auto_duplicates: 'В корзину новые дубликаты',
   music_only: 'Только с музыкой',
   keep_no_music: 'Сохранять видео без музыки',
   thumbnail_only: 'Только превью',
