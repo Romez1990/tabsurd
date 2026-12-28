@@ -1,3 +1,5 @@
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -72,6 +74,32 @@ export function FiltersForm({ filters, onChange }: { filters: Filters; onChange:
           value={filters.max_duration ? filters.max_duration / 60 : ''}
           onChange={(e) => onChange({ ...filters, max_duration: e.target.value ? Number(e.target.value) * 60 : null })}
           sx={{ width: 140 }}
+        />
+      </Stack>
+      <Stack spacing={0.5}>
+        <FormControlLabel
+          control={
+            <Checkbox
+              size="small"
+              checked={filters.music_only}
+              onChange={(_, on) =>
+                onChange({ ...filters, music_only: on, keep_no_music: on ? filters.keep_no_music : false })
+              }
+            />
+          }
+          label="Только с музыкой"
+        />
+        <FormControlLabel
+          sx={{ pl: 3 }}
+          disabled={!filters.music_only}
+          control={
+            <Checkbox
+              size="small"
+              checked={filters.music_only && filters.keep_no_music}
+              onChange={(_, on) => onChange({ ...filters, keep_no_music: on })}
+            />
+          }
+          label="Сохранять видео без музыки отдельно"
         />
       </Stack>
     </Stack>

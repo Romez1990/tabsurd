@@ -59,11 +59,8 @@ export interface EnqueueOptions {
   keepOriginal: boolean;
   paused: boolean;
   priority: number;
-  musicOnly?: boolean;
   lookup?: Check;
   appendTo?: number;
-  /** Downloads videos without music into `New/No music` instead of deleting them (downloader.md, section 8). */
-  keepNoMusic?: boolean;
   /** False for «Папка без модели»: the service refuses a model folder (downloader.md, section 4). */
   insideModel?: boolean;
 }
@@ -155,8 +152,8 @@ export async function enqueueVideo(
     title,
     ...preset,
     cookies: await siteCookies(url),
-    music_only: options.musicOnly ?? false,
-    keep_no_music: options.keepNoMusic ?? false,
+    music_only: false,
+    keep_no_music: false,
     keep_original: options.keepOriginal,
     paused: options.paused,
     priority: options.priority,

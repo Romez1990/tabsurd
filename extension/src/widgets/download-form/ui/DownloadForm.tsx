@@ -144,11 +144,6 @@ function NewDownload({
         setPaused(previous.paused);
         setPriority(previous.priority);
         setPreset({ preset_id: previous.preset_id, preset_edits: previous.preset_edits });
-        setFilters((current) => ({
-          ...current,
-          music_only: previous.music_only,
-          keep_no_music: previous.keep_no_music,
-        }));
       }
       setPrepared(result);
     } catch (e) {
@@ -223,8 +218,6 @@ function NewDownload({
           keepOriginal,
           paused,
           priority,
-          musicOnly: filters.music_only,
-          keepNoMusic: filters.music_only && filters.keep_no_music,
           insideModel,
         };
         if (kind === 'video') {
@@ -391,36 +384,6 @@ function NewDownload({
           />
         )}
         {channel && <FiltersForm filters={filters} onChange={setFilters} />}
-        {check && (
-          <Stack spacing={0.5}>
-            {/* Music filter (tidy-reel/docs/downloader.md, section 8): without music a video is not downloaded
-                again; "keep separately" downloads it into `New/No music` of the model. */}
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size="small"
-                  checked={filters.music_only}
-                  onChange={(_, on) =>
-                    setFilters({ ...filters, music_only: on, keep_no_music: on ? filters.keep_no_music : false })
-                  }
-                />
-              }
-              label="Только с музыкой"
-            />
-            <FormControlLabel
-              sx={{ pl: 3 }}
-              disabled={!filters.music_only}
-              control={
-                <Checkbox
-                  size="small"
-                  checked={filters.music_only && filters.keep_no_music}
-                  onChange={(_, on) => setFilters({ ...filters, keep_no_music: on })}
-                />
-              }
-              label="Сохранять видео без музыки отдельно"
-            />
-          </Stack>
-        )}
         {check && (
           <GroupSettings
             presets={prepared?.presets}
