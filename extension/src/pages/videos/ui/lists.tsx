@@ -12,6 +12,7 @@ import {
   likeChannel,
   listVideos,
   type QueueStart,
+  SourceButton,
   SympathyControl,
   type VideoReport,
   type WatchFilter,
@@ -64,6 +65,7 @@ export function VideoList({
   if (!loading && visible.length === 0) return <Typography color="text.secondary">{empty}</Typography>;
   return (
     <Stack spacing={1}>
+      <SourceButton queue={queueOf?.(offset)} />
       {visible.map((video, index) => (
         <VideoRow
           key={video.id}

@@ -7,6 +7,21 @@ import { NotConnectedError } from './watch';
  * the actions with the file.
  */
 type S = LocalServiceSchemas;
+export type PlaybackQueue = S['PlaybackQueue'];
+export type QueueCommand = S['QueueCommand'];
+export type QueueSource = S['Continuation'];
+
+export async function readPlaybackQueue(): Promise<PlaybackQueue> {
+  return unwrap(await (await client()).GET('/api/watch/player/queue'));
+}
+
+export async function queuePositions(): Promise<S['Candidate'][]> {
+  return unwrap(await (await client()).GET('/api/watch/player/queue/positions'));
+}
+
+export async function editPlaybackQueue(body: QueueCommand): Promise<PlaybackQueue> {
+  return unwrap(await (await client()).POST('/api/watch/player/queue', { body }));
+}
 export type VideoCard = S['VideoCardModel'];
 export type VideoDetail = S['VideoDetailModel'];
 export type NowPlaying = S['NowPlayingSnapshot'];

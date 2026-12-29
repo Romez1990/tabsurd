@@ -1856,6 +1856,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watch/player/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Playback Queue */
+        get: operations["get_playback_queue"];
+        put?: never;
+        /** Edit Playback Queue */
+        post: operations["edit_playback_queue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/player/queue/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Queue Positions */
+        get: operations["get_queue_positions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/watch/player/changed": {
         parameters: {
             query?: never;
@@ -2175,6 +2210,16 @@ export interface components {
             /** Confirmation */
             confirmation?: string | null;
         };
+        /** Candidate */
+        Candidate: {
+            /** Key */
+            key: string;
+            /**
+             * Path
+             * Format: path
+             */
+            path: string;
+        };
         /** CandidateModel */
         CandidateModel: {
             /** Url */
@@ -2411,6 +2456,22 @@ export interface components {
              * @description Name of the profile
              */
             name: string;
+        };
+        /** Continuation */
+        Continuation: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "folder" | "search" | "watch";
+            /** Request */
+            request: string;
+            anchor?: components["schemas"]["Candidate"] | null;
+            /**
+             * Skipped
+             * @default []
+             */
+            skipped: string[];
         };
         /**
          * Cookie
@@ -2871,6 +2932,25 @@ export interface components {
              * @default 5
              */
             priority: number;
+        };
+        /** Entry */
+        Entry: {
+            /** Key */
+            key: string;
+            /**
+             * Path
+             * Format: path
+             */
+            path: string;
+            /** Entry Id */
+            entry_id?: string;
+            /** Playlist Id */
+            playlist_id?: number | null;
+            /**
+             * Virtual
+             * @default false
+             */
+            virtual: boolean;
         };
         /** FamilyVersionModel */
         FamilyVersionModel: {
@@ -3706,6 +3786,46 @@ export interface components {
             /** @description Where the list is from: the play queue starts; without it the old one resets */
             queue?: components["schemas"]["QueueStart"] | null;
         };
+        /**
+         * PlaybackQueue
+         * @description Edit a private copy under the player lock and publish only after reconciliation.
+         */
+        PlaybackQueue: {
+            /** Entries */
+            entries?: components["schemas"]["Entry"][];
+            /** Current */
+            current?: string | null;
+            source?: components["schemas"]["Continuation"] | null;
+            /** Recent */
+            recent?: components["schemas"]["Continuation"][];
+            /**
+             * Direction
+             * @default 1
+             * @enum {integer}
+             */
+            direction: 1 | -1;
+            /**
+             * Repeat
+             * @default none
+             * @enum {string}
+             */
+            repeat: "none" | "all" | "one";
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /**
+             * Can Undo
+             * @default false
+             */
+            can_undo: boolean;
+        };
         /** PlayerLoopRequest */
         PlayerLoopRequest: {
             /** Loop */
@@ -3920,6 +4040,28 @@ export interface components {
         QueueAnnotation: {
             /** Value */
             value: number | string;
+        };
+        /** QueueCommand */
+        QueueCommand: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "append" | "source" | "move" | "remove" | "play" | "next" | "previous" | "undo";
+            /**
+             * Entry Id
+             * @default
+             */
+            entry_id: string;
+            /** Left */
+            left?: string | null;
+            /** Right */
+            right?: string | null;
+            /** Revision */
+            revision?: number | null;
+            /** File Id */
+            file_id?: number | null;
+            source?: components["schemas"]["Continuation"] | null;
         };
         /** QueuePauseRequest */
         QueuePauseRequest: {
@@ -11833,6 +11975,121 @@ export interface operations {
             };
             /** @description VLC не отвечает. Проверьте запуск плеера и его настройки подключения. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_playback_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackQueue"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    edit_playback_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackQueue"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_queue_positions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Candidate"][];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

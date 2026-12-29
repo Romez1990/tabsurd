@@ -32,6 +32,8 @@ import {
   makeMainReupload,
   type Playing,
   playFile,
+  queueEvents,
+  queueMenu,
   removeMoment,
   SympathySlider,
   showFile,
@@ -269,7 +271,15 @@ export function PlayerPanel({
             <NoData />
           ) : (
             card.similar.map((similar) => (
-              <Stack key={`${similar.kind}:${similar.path}`} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Stack
+                onContextMenu={(event) => {
+                  if (similar.file_id != null) queueMenu(event, similar.file_id);
+                }}
+                key={`${similar.kind}:${similar.path}`}
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'center' }}
+              >
                 <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap title={displayPath(similar.path)}>
                   {SIMILAR[similar.kind] ?? similar.kind}: {similar.title}
                 </Typography>
@@ -330,7 +340,7 @@ export function PlayerPanel({
  * The column on the right: the page gets the same margin, so nothing is covered. The left edge is dragged within
  * 360 px and 70% of the window; Esc collapses only while the focus is inside, the page keeps its own Esc.
  */
-function SidePanel({
+export function SidePanel({
   width,
   onResize,
   onCollapse,
@@ -371,7 +381,7 @@ function SidePanel({
       elevation={4}
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' || event.currentTarget.querySelector('[data-queue-drag="true"]')) return;
         event.stopPropagation();
         onCollapse();
       }}
@@ -616,7 +626,9 @@ function QueueSection({ playing, onStep }: { playing: Playing; onStep: (directio
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-        {playing.queue?.page}
+        <Button size="small" onClick={() => queueEvents.dispatchEvent(new Event('show'))}>
+          Очередь воспроизведения
+        </Button>
       </Typography>
       <StepButtons playing={playing} onStep={onStep} />
     </Stack>

@@ -4025,6 +4025,77 @@ paths:
           description: VLC не отвечает. Проверьте запуск плеера и его настройки подключения.
       security:
       - HTTPBearer: []
+  /api/watch/player/queue:
+    get:
+      tags:
+      - watch
+      summary: Get Playback Queue
+      operationId: get_playback_queue
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybackQueue'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - watch
+      summary: Edit Playback Queue
+      operationId: edit_playback_queue
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueueCommand'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybackQueue'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/watch/player/queue/positions:
+    get:
+      tags:
+      - watch
+      summary: Get Queue Positions
+      operationId: get_queue_positions
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Candidate'
+                type: array
+                title: Response Get Queue Positions
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+      security:
+      - HTTPBearer: []
   /api/watch/player/changed:
     post:
       tags:
@@ -4936,6 +5007,20 @@ components:
           title: Confirmation
       type: object
       title: CancelRequest
+    Candidate:
+      properties:
+        key:
+          type: string
+          title: Key
+        path:
+          type: string
+          format: path
+          title: Path
+      type: object
+      required:
+      - key
+      - path
+      title: Candidate
     CandidateModel:
       properties:
         url:
@@ -5337,6 +5422,33 @@ components:
       - profile_id
       - name
       title: ConnectionRequest
+    Continuation:
+      properties:
+        kind:
+          type: string
+          enum:
+          - folder
+          - search
+          - watch
+          title: Kind
+        request:
+          type: string
+          title: Request
+        anchor:
+          anyOf:
+          - $ref: '#/components/schemas/Candidate'
+          - type: 'null'
+        skipped:
+          items:
+            type: string
+          type: array
+          title: Skipped
+          default: []
+      type: object
+      required:
+      - kind
+      - request
+      title: Continuation
     Cookie:
       properties:
         domain:
@@ -6126,6 +6238,32 @@ components:
       - url
       - folder
       title: EnqueueRequest
+    Entry:
+      properties:
+        key:
+          type: string
+          title: Key
+        path:
+          type: string
+          format: path
+          title: Path
+        entry_id:
+          type: string
+          title: Entry Id
+        playlist_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Playlist Id
+        virtual:
+          type: boolean
+          title: Virtual
+          default: false
+      type: object
+      required:
+      - key
+      - path
+      title: Entry
     FamilyVersionModel:
       properties:
         path:
@@ -7328,6 +7466,57 @@ components:
           description: 'Where the list is from: the play queue starts; without it the old one resets'
       type: object
       title: PlayRequest
+    PlaybackQueue:
+      properties:
+        entries:
+          items:
+            $ref: '#/components/schemas/Entry'
+          type: array
+          title: Entries
+        current:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Current
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/Continuation'
+          - type: 'null'
+        recent:
+          items:
+            $ref: '#/components/schemas/Continuation'
+          type: array
+          title: Recent
+        direction:
+          type: integer
+          enum:
+          - 1
+          - -1
+          title: Direction
+          default: 1
+        repeat:
+          type: string
+          enum:
+          - none
+          - all
+          - one
+          title: Repeat
+          default: none
+        revision:
+          type: integer
+          title: Revision
+          default: 0
+        notice:
+          type: string
+          title: Notice
+          default: ''
+        can_undo:
+          type: boolean
+          title: Can Undo
+          default: false
+      type: object
+      title: PlaybackQueue
+      description: Edit a private copy under the player lock and publish only after reconciliation.
     PlayerLoopRequest:
       properties:
         loop:
@@ -7674,6 +7863,52 @@ components:
       required:
       - value
       title: QueueAnnotation
+    QueueCommand:
+      properties:
+        action:
+          type: string
+          enum:
+          - append
+          - source
+          - move
+          - remove
+          - play
+          - next
+          - previous
+          - undo
+          title: Action
+        entry_id:
+          type: string
+          title: Entry Id
+          default: ''
+        left:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Left
+        right:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Right
+        revision:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Revision
+        file_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: File Id
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/Continuation'
+          - type: 'null'
+      type: object
+      required:
+      - action
+      title: QueueCommand
     QueuePauseRequest:
       properties:
         paused:

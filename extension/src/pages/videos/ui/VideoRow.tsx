@@ -12,6 +12,7 @@ import {
   playFile,
   profileText,
   type QueueStart,
+  queueMenu,
   SympathyControl,
   type VideoReport,
   WatchMapBar,
@@ -65,7 +66,13 @@ export function VideoRow({
     profile,
   ].filter(Boolean);
   return (
-    <Paper variant="outlined" sx={{ px: 1.5, py: 1 }}>
+    <Paper
+      onContextMenu={(event) => {
+        if (fileId != null) queueMenu(event, fileId, queue);
+      }}
+      variant="outlined"
+      sx={{ px: 1.5, py: 1 }}
+    >
       <Stack
         direction="row"
         spacing={1.5}

@@ -1,6 +1,7 @@
 export {
   addMoment,
   chooseFrame,
+  editPlaybackQueue,
   type FoundFile,
   type FrameInfo,
   type FrameVersion,
@@ -14,6 +15,11 @@ export {
   makeMainReupload,
   mergeFiles,
   type NowPlaying,
+  type PlaybackQueue,
+  type QueueCommand,
+  type QueueSource,
+  queuePositions,
+  readPlaybackQueue,
   removeMoment,
   seekPlayer,
   showFile,
@@ -81,5 +87,6 @@ export {
 export { boundaryIndex } from './model/preview-index';
 export { hasSympathy } from './model/sympathy';
 export { FramePicker } from './ui/FramePicker';
+export { queueEvents, queueMenu, SourceButton } from './ui/QueueActions';
 export { SympathyControl, SympathySlider } from './ui/SympathyControl';
 export { MAP_MIN_SECONDS, WatchMapBar, WatchMapStrip } from './ui/WatchMapBar';

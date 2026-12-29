@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
+import { queueMenu } from '@/entities/watch';
 import { formatDateTime } from '@/shared/lib';
 import { Favicon, LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { type Found, SOURCE_TITLES } from '../model/collect';
@@ -30,6 +31,9 @@ export function ResultCard({
   const when = found.date ? ` · ${formatDateTime(found.date)}` : '';
   return (
     <Paper
+      onContextMenu={(event) => {
+        if (isArchive) queueMenu(event, found.fileId, found.queue);
+      }}
       variant="outlined"
       title={`${SOURCE_TITLES[found.source]}${when}`}
       onClick={onClick}

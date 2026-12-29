@@ -3,7 +3,7 @@ import Chip from '@mui/material/Chip';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { MAP_MIN_SECONDS, playFile, WatchMapBar } from '@/entities/watch';
+import { MAP_MIN_SECONDS, playFile, queueMenu, WatchMapBar } from '@/entities/watch';
 import { errorText, formatDateTime } from '@/shared/lib';
 import { Favicon, LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { type Found, SOURCE_TITLES } from '../model/collect';
@@ -29,6 +29,9 @@ export function ResultRow({
   const isArchive = found.source === 'archive';
   return (
     <Paper
+      onContextMenu={(event) => {
+        if (isArchive) queueMenu(event, found.fileId, found.queue);
+      }}
       variant="outlined"
       sx={{ px: 1.5, py: 1, ...(selected ? SELECTED_ROW_SX : {}) }}
       {...{ [LIST_ITEM_ATTRIBUTE]: found.key }}

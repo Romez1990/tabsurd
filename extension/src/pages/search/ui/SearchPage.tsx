@@ -15,7 +15,8 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
 import { trashSavedTabAt } from '@/entities/saved';
 import { forgetSearch, listSearchHistory, rememberSearch, type SearchQuery, suggest } from '@/entities/search-query';
-import { useServerStatus } from '@/shared/api';
+import { type QueueStart, SourceButton } from '@/entities/watch';
+import { type LocalServiceSchemas, useServerStatus } from '@/shared/api';
 import { getSettings } from '@/shared/config';
 import {
   type Condition,
@@ -64,6 +65,7 @@ export function SearchPage() {
   const [connected, setConnected] = useState(false);
   const [sort, setSort] = useState<Sort>('relevance');
   const [direction, setDirection] = useState<Direction>('desc');
+  const [continuation, setContinuation] = useState<QueueStart>();
   const [ran, setRan] = useState<SearchState | null>(null);
   useBrowserTabTitle({ query: titleQuery });
   const [loader, setLoader] = useState<SearchLoader | null>(null);
@@ -115,6 +117,21 @@ export function SearchPage() {
         if (turn === generation.current) setNote(`Архив: ${message}`);
       });
       if (turn !== generation.current) return;
+      setContinuation(
+        active.includes('archive')
+          ? {
+              page: state.query,
+              offset: 0,
+              request: {
+                op: 'search',
+                query: condition as LocalServiceSchemas['SearchRequest']['query'],
+                sort: state.sort,
+                direction: state.direction,
+                page_size: 100,
+              },
+            }
+          : undefined,
+      );
       setLoader(() => outcome);
       setRan(state);
     } catch (e) {
@@ -365,6 +382,7 @@ export function SearchPage() {
           Найдено: {total}
         </Typography>
       )}
+      <SourceButton queue={loader ? continuation : undefined} />
       {view === 'grid' ? (
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: `repeat(auto-fill, minmax(${cardSize}px, 1fr))` }}>
           {visible.map((found) => (
