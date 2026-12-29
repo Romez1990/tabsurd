@@ -5,6 +5,7 @@ import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
+import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
@@ -251,9 +252,24 @@ function Channels({
       {channels.map((channel) => (
         <Box key={channel.url}>
           <CheckRow row={channel.url} list={list}>
-            <Typography variant="body2" noWrap>
+            <Link
+              href={channel.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="body2"
+              sx={{ display: 'block' }}
+              noWrap
+              title={channel.url}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.stopPropagation();
+              }}
+              onClick={(event) => {
+                if (event.detail === 0 || event.ctrlKey || event.metaKey) event.stopPropagation();
+                else event.preventDefault();
+              }}
+            >
               {channel.name} · {channel.url}
-            </Typography>
+            </Link>
           </CheckRow>
           {errors.has(channel.url) && (
             <Typography variant="body2" color="error" sx={{ pl: 4 }}>
