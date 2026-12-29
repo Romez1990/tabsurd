@@ -4,7 +4,6 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import RepeatOneIcon from '@mui/icons-material/RepeatOne';
 import StarIcon from '@mui/icons-material/Star';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -26,7 +25,6 @@ import {
   formatWatched,
   hasSympathy,
   likeVideo,
-  loopPlayer,
   type Moment,
   type MomentsWarning,
   makeMainReupload,
@@ -51,6 +49,7 @@ import { clampPanelWidth } from '../model/panel';
 import { type PlayerControl, StepButtons } from './controls';
 import { FramePicker, MergeDialog } from './dialogs';
 import { PlayerMap } from './PlayerMap';
+import { ModeButtons } from './QueueModes';
 
 /**
  * The expanded player (docs/extension/pages/player.md, section 3): a panel beside the page, which narrows and stays
@@ -256,7 +255,6 @@ export function PlayerPanel({
             playing={playing}
             fileId={fileId}
             sympathy={card?.video.sympathy ?? null}
-            onLoop={(on) => run(() => loopPlayer(on))}
             onShow={(id) => run(() => showFile(id))}
             onTrash={(id) =>
               window.confirm('Отправить файл в корзину Windows?') && run(() => trashFile(id), 'Файл в корзине Windows')
@@ -442,7 +440,6 @@ function Actions({
   playing,
   fileId,
   sympathy,
-  onLoop,
   onShow,
   onTrash,
   onLike,
@@ -451,7 +448,6 @@ function Actions({
   playing: Playing;
   fileId: number | null;
   sympathy: number | null;
-  onLoop: (on: boolean) => void;
   onShow: (fileId: number) => void;
   onTrash: (fileId: number) => void;
   onLike: ((sympathy: number) => void) | null;
@@ -471,18 +467,7 @@ function Actions({
         </Stack>
       )}
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
-        {vlc && (
-          <Tooltip title="Повтор">
-            <AsyncIconButton
-              aria-label="Повтор"
-              aria-pressed={playing.loop}
-              color={playing.loop ? 'primary' : 'default'}
-              onClick={() => onLoop(!playing.loop)}
-            >
-              <RepeatOneIcon />
-            </AsyncIconButton>
-          </Tooltip>
-        )}
+        {vlc && <ModeButtons />}
         {fileId !== null && (
           <>
             <Tooltip title="Показать в папке">

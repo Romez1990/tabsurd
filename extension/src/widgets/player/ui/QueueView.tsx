@@ -25,6 +25,7 @@ import {
 import { appendPlayback, errorText, type PlaybackAction } from '@/shared/lib';
 import { DragHandle, SortableItem, SortableList } from '@/shared/sortable';
 import { SidePanel } from './PlayerPanel';
+import { ModeButtons, QueueModes } from './QueueModes';
 
 type Rows = NonNullable<PlaybackQueue['entries']>;
 type Position = NonNullable<QueueSource['anchor']>;
@@ -85,7 +86,7 @@ export function QueueHost({
       } catch (e) {
         if (alive && open) setError(errorText(e));
       } finally {
-        if (alive) timer = window.setTimeout(poll, open ? 1000 : 5000);
+        if (alive) timer = window.setTimeout(poll, open || !hidden ? 1000 : 5000);
       }
     };
     void poll();
@@ -93,7 +94,7 @@ export function QueueHost({
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [open, accept]);
+  }, [open, accept, hidden]);
   useEffect(() => {
     const show = () => setOpen(true);
     const append = (event: Event) => {
@@ -130,7 +131,7 @@ export function QueueHost({
   }, [act, accept]);
   const close = () => setOpen(false);
   return (
-    <>
+    <QueueModes.Provider value={{ snapshot, act }}>
       {open ? (
         <SidePanel width={width} onResize={onResize} onCollapse={close}>
           <QueueView snapshot={snapshot} page={page} act={act} close={close} report={setError}>
@@ -210,7 +211,7 @@ export function QueueHost({
           {error}
         </Alert>
       </Snackbar>
-    </>
+    </QueueModes.Provider>
   );
 }
 
@@ -311,6 +312,7 @@ function QueueView({
       </Stack>
       {children}
       <Stack direction="row" spacing={1}>
+        <ModeButtons />
         <Button disabled={index <= 0} onClick={() => void act({ action: 'previous', entry_id: '' })}>
           Назад
         </Button>

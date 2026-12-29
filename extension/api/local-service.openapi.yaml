@@ -7906,6 +7906,8 @@ components:
           - next
           - previous
           - undo
+          - reverse
+          - cycle_repeat
           title: Action
         entry_id:
           type: string

@@ -4047,7 +4047,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "append" | "source" | "move" | "remove" | "play" | "next" | "previous" | "undo";
+            action: "append" | "source" | "move" | "remove" | "play" | "next" | "previous" | "undo" | "reverse" | "cycle_repeat";
             /**
              * Entry Id
              * @default
