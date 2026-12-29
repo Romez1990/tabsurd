@@ -62,7 +62,8 @@ export function parseQuery(query: string): Condition | null;
 export function parseQuery(query: string, scope: 'queue'): QueueCondition | null;
 export function parseQuery(query: string, scope?: 'queue'): Parsed | null {
   const text = query.trim().replace(/^path:/i, '');
-  if (!/[\s|]/.test(text) && /^https?:\/\//i.test(text) && URL.canParse(text)) {
+  // In a standalone URL even "|" and parentheses are data. For a mixed expression use path:"URL" | term.
+  if (!/[\s"]/.test(text) && /^https?:\/\//i.test(text) && URL.canParse(text)) {
     return { op: 'term', field: 'path', text, phrase: false };
   }
   const tokens = tokenize(query, scope === 'queue' ? QUEUE_PREFIXES : PREFIXES);

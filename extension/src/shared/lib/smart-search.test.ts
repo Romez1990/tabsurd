@@ -15,6 +15,36 @@ describe('parseQuery', () => {
       expect(() => parseQuery(`${field}:x`, 'queue')).toThrow(SearchSyntaxError);
   });
 
+  it.each([
+    'https://example.test/a?filter=A|B#x',
+    'https://example.test/a_(b)?filter=(A|B)&x=%25#x|y',
+    'http://example.test/a?filter=A%7CB#x',
+  ])('keeps an entire URL as one path term in both scopes: %s', (url) => {
+    for (const query of [url, `path:${url}`, `  PATH:${url}  `]) {
+      expect(parseQuery(query)).toEqual(term(url, 'path'));
+      expect(parseQuery(query, 'queue')).toEqual(term(url, 'path'));
+    }
+  });
+
+  it('preserves expressions outside a whole URL', () => {
+    const url = 'https://example.test/a?filter=A|B#x';
+    for (const parse of [(q: string) => parseQuery(q), (q: string) => parseQuery(q, 'queue')]) {
+      expect(parse('a|-b')).toEqual({ op: 'or', items: [term('a'), { op: 'not', item: term('b') }] });
+      expect(parse('path:abc|name:def')).toEqual({ op: 'or', items: [term('abc', 'path'), term('def')] });
+      expect(parse('path:https://example.test/a | -b')).toEqual({
+        op: 'or',
+        items: [term('https://example.test/a', 'path'), { op: 'not', item: term('b') }],
+      });
+      expect(parse(`ok -path:"${url}"`)).toEqual({
+        op: 'and',
+        items: [term('ok'), { op: 'not', item: term(url, 'path', true) }],
+      });
+      expect(parse('"a|b"')).toEqual(term('a|b', 'name', true));
+      expect(() => parse('https://bad|host')).toThrow(SearchSyntaxError);
+      expect(() => parse('https://')).toThrow(SearchSyntaxError);
+    }
+  });
+
   it('reads words, or, not, phrases, groups and prefixes', () => {
     expect(parseQuery('rain dance')).toEqual({ op: 'and', items: [term('rain'), term('dance')] });
     expect(parseQuery('rain | snow')).toEqual({ op: 'or', items: [term('rain'), term('snow')] });
