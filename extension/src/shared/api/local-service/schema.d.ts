@@ -286,6 +286,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files/queue/{queue}/{job_id}/annotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Annotation
+         * @description Save a source second or shortcut folder until the job publishes its video.
+         */
+        post: operations["add_annotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{file_id}/thumbnail": {
         parameters: {
             query?: never;
@@ -3896,6 +3916,11 @@ export interface components {
          * @enum {string}
          */
         Profile: "watches_long" | "opens_often" | "both";
+        /** QueueAnnotation */
+        QueueAnnotation: {
+            /** Value */
+            value: number | string;
+        };
         /** QueuePauseRequest */
         QueuePauseRequest: {
             /**
@@ -7453,6 +7478,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    add_annotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue: "downloads" | "recompress";
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueAnnotation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

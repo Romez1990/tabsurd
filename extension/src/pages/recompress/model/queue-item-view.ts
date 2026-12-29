@@ -61,6 +61,7 @@ export function toQueueItemView(
   const percent = progress == null ? '' : ` ${Math.round(progress * 100)}%`;
   return {
     id: file.id,
+    queue: 'recompress',
     title: file.title,
     subtitle: displayPath(file.path),
     isError: false,

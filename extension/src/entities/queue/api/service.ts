@@ -33,3 +33,11 @@ export async function saveQueueSettings(settings: QueueSettings): Promise<QueueS
   await saveNotifyMinutes(data.notify_every_minutes);
   return data;
 }
+
+export async function addAnnotation(queue: 'downloads' | 'recompress', jobId: number, value: string | number) {
+  const { response, error } = await (await client()).POST('/api/files/queue/{queue}/{job_id}/annotations', {
+    params: { path: { queue, job_id: jobId } },
+    body: { value },
+  });
+  if (!response.ok) throw new Error(serviceErrorText(response.status, error));
+}

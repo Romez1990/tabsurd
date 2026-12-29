@@ -88,6 +88,7 @@ export function toQueueItemView(download: DownloadJob, open: () => void): QueueI
     : `${CAPTIONS[download.state] ?? download.state}${download.state === 'downloading' || download.state === 'compressing' ? percent : ''}`;
   return {
     id: download.id,
+    queue: 'downloads',
     title: download.title ?? download.url,
     subtitle: download.error?.text ?? displayPath(download.file_path ?? download.folder),
     isError,

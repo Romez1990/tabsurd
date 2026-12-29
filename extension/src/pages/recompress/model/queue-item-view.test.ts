@@ -112,3 +112,11 @@ describe('toQueueItemView', () => {
     expect(toQueueItemView(file({ state: 'queued' }), '', null, open, 300).times).toEqual(['≈ 2 мин']);
   });
 });
+
+it('identifies the queue as well as the job for pending annotations', () => {
+  expect(toQueueItemView(file({ state: 'running' }), '', null, open)).toMatchObject({
+    queue: 'recompress',
+    id: 7,
+    isLive: true,
+  });
+});

@@ -106,3 +106,11 @@ describe('toQueueItemView', () => {
     expect(compressing.times.some((time) => time.startsWith('сжатие'))).toBe(false); // the live time replaces the estimate
   });
 });
+
+it('identifies the queue as well as the job for pending annotations', () => {
+  expect(toQueueItemView(video({ id: 7, state: 'downloading' }), open)).toMatchObject({
+    queue: 'downloads',
+    id: 7,
+    isLive: true,
+  });
+});

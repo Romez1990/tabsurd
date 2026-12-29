@@ -670,6 +670,49 @@ paths:
           description: The video cannot be read or the thumbnail cannot be embedded
         '422':
           description: There is no frame with this number
+  /api/files/queue/{queue}/{job_id}/annotations:
+    post:
+      tags:
+      - files
+      summary: Add Annotation
+      description: Save a source second or shortcut folder until the job publishes its video.
+      operationId: add_annotation
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: queue
+        in: path
+        required: true
+        schema:
+          enum:
+          - downloads
+          - recompress
+          type: string
+          title: Queue
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueueAnnotation'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/files/{file_id}/thumbnail:
     get:
       tags:
@@ -7618,6 +7661,19 @@ components:
       - opens_often
       - both
       title: Profile
+    QueueAnnotation:
+      properties:
+        value:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: string
+            minLength: 1
+          title: Value
+      type: object
+      required:
+      - value
+      title: QueueAnnotation
     QueuePauseRequest:
       properties:
         paused:

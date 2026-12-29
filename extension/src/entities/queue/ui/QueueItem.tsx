@@ -20,6 +20,7 @@ import { openNextTab } from '@/shared/tab-opening';
 import { AsyncButton, AsyncIconButton, LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
 import { progressText } from '../model/format';
+import { AnnotationDialog, type AnnotationKind } from './AnnotationDialog';
 import { MessageKindIcon, MessageLine, type QueueMessage } from './MessageLine';
 import { useSelection } from './Queue';
 import { MoveMenuItems, type QueueMove, QueueTrashButton } from './QueueMoveMenu';
@@ -30,6 +31,7 @@ import { queueRowSx } from './queue-row-sx';
  * sections 1 and 8): the page turns its item into this, the rest is common.
  */
 export interface QueueItemView {
+  queue?: 'downloads' | 'recompress';
   id: number;
   title: string;
   /** The second line of a row: the error, or where the file is. */
@@ -97,6 +99,7 @@ export function QueueItem(props: QueueItemProps) {
     caption: item.caption.replace(/ [0-9]+%$/, '') + percent,
   };
 
+  const [annotation, setAnnotation] = useState<AnnotationKind | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   return (
     <Box
@@ -116,7 +119,17 @@ export function QueueItem(props: QueueItemProps) {
       {...{ [LIST_ITEM_ATTRIBUTE]: `queue-${item.id}` }}
     >
       {props.view === 'grid' ? <QueueCard {...props} item={display} /> : <QueueRow {...props} item={display} />}
+      {annotation && item.queue && (
+        <AnnotationDialog
+          key={item.id}
+          kind={annotation}
+          queue={item.queue}
+          jobId={item.id}
+          onClose={() => setAnnotation(null)}
+        />
+      )}
       <QueueItemMenu
+        annotate={setAnnotation}
         item={item}
         position={menu}
         move={props.move}
@@ -326,6 +339,7 @@ function MessageBadge({
 
 /** The menu on the right button, one in both views and both queues (docs/extension/queues.md, section 8). */
 function QueueItemMenu({
+  annotate,
   item,
   position,
   move,
@@ -333,6 +347,7 @@ function QueueItemMenu({
   onAction,
 }: {
   item: QueueItemView;
+  annotate: (kind: AnnotationKind) => void;
   position: { x: number; y: number } | null;
   move: QueueMove | undefined;
   onClose: () => void;
@@ -353,6 +368,20 @@ function QueueItemMenu({
       {...(position ? { anchorPosition: { top: position.y, left: position.x } } : {})}
       slotProps={{ root: { onContextMenu: (event: MouseEvent) => event.preventDefault() } }}
     >
+      {!multiple &&
+        item.queue &&
+        (item.isLive || item.state === 'original_waiting' || item.state === 'decision_waiting') &&
+        (['Добавить ярлык', 'Добавить Hot-момент'] as const).map((kind) => (
+          <MenuItem
+            key={kind}
+            onClick={() => {
+              onClose();
+              annotate(kind);
+            }}
+          >
+            {kind}
+          </MenuItem>
+        ))}
       {item.isLive && !batchMenu && (
         <MenuItem onClick={act(item.isPaused ? 'resume' : 'pause')}>
           <ListItemIcon>
