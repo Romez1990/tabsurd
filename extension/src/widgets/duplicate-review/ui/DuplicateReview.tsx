@@ -23,14 +23,18 @@ import {
   caption,
   type Decision,
   decide,
+  duration,
   folderOf,
   loadRelated,
   openReviewFile,
+  picture,
   quality,
   type RelatedChoice,
   searchFiles,
+  sizeOf,
   stem,
 } from '../api/files';
+import { durationColor } from '../model/duration';
 import { mergeSympathy } from '../model/sympathy';
 import { initialSource, versionBadge } from '../model/version';
 import { Pending, Recovery } from './Recovery';
@@ -106,6 +110,7 @@ export function DuplicateReview({
   const [focus, highlight] = useState(group.best ?? group.files[0]?.id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const durations = group.files.map((file) => file.duration);
   const chosen = group.files.filter((f) => ids.includes(f.id));
   const file = (key: Field) =>
     chosen.find((f) => f.id === sources[key]) ??
@@ -371,7 +376,22 @@ export function DuplicateReview({
                               }}
                             />
                             {k === 'version' && <Chip size="small" sx={{ mr: 1 }} {...versionBadge(f.processing)} />}
-                            {display(f, k)}
+                            {k === 'version' && f.duration !== null ? (
+                              <>
+                                {picture(f) && `${picture(f)} · `}Длительность{' '}
+                                <Typography
+                                  component="span"
+                                  variant="inherit"
+                                  color={durationColor(f.duration, durations)}
+                                >
+                                  {duration(f.duration)}
+                                </Typography>
+                                {' · '}
+                                {sizeOf(f.size)}
+                              </>
+                            ) : (
+                              display(f, k)
+                            )}
                           </label>
                         </td>
                       ))}

@@ -38,21 +38,21 @@ export function folderOf(path: string) {
 export function stem(path: string) {
   return baseName(path).replace(/\.[^.]*$/, '');
 }
-function duration(seconds: number) {
+export function duration(seconds: number) {
   const total = Math.round(seconds);
   return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
     .slice(total >= 3600 ? 0 : 1)
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
 }
-export function quality(f: Copy) {
+export function picture(f: Copy) {
   const r = f.resolution;
-  return [
-    r >= 2160 ? '4K' : r >= 1440 ? '2K' : r ? `${r}p` : '',
-    f.fps ? `${Number(f.fps.toFixed(2))} FPS` : '',
-    f.duration ? `Длительность ${duration(f.duration)}` : '',
-    sizeOf(f.size),
-  ]
+  return [r >= 2160 ? '4K' : r >= 1440 ? '2K' : r ? `${r}p` : '', f.fps ? `${Number(f.fps.toFixed(2))} FPS` : '']
+    .filter(Boolean)
+    .join(' · ');
+}
+export function quality(f: Copy) {
+  return [picture(f), f.duration ? `Длительность ${duration(f.duration)}` : '', sizeOf(f.size)]
     .filter(Boolean)
     .join(' · ');
 }
