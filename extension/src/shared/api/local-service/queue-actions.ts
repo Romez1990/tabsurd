@@ -26,10 +26,14 @@ export const playQueueItem = singleFlight(async function playQueueItem(
   queue: QueueName,
   id: number,
   which: ItemFile,
+  enqueue: boolean = false,
 ): Promise<void> {
   done(
     await (await client()).POST('/api/{queue}/jobs/{job_id}/play', {
-      params: { path: { queue, job_id: id }, query: { which, ...(await playbackQuery()) } },
+      params: {
+        path: { queue, job_id: id },
+        query: { which, ...(enqueue ? { enqueue } : {}), ...(await playbackQuery()) },
+      },
     }),
   );
 });

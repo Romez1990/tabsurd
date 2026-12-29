@@ -27,3 +27,20 @@ export {
 } from './smart-search';
 export { DAY, dayIndex, dayKey, formatDateTime, HOUR, hourKey, MINUTE, monthKey, sleep } from './time';
 export { hostOf, mostCommonHostUrl, parseUrl } from './url';
+
+/** A verified local video may use a library token, a review token or a job ID. */
+export type PlaybackAction = () => Promise<unknown>;
+
+export function appendPlayback(run: PlaybackAction) {
+  window.dispatchEvent(new CustomEvent('tabsurd:append-playback', { detail: run }));
+}
+
+export function playbackMenu(event: import('react').MouseEvent, run: PlaybackAction) {
+  event.preventDefault();
+  event.stopPropagation();
+  window.dispatchEvent(
+    new CustomEvent('tabsurd:playback-menu', {
+      detail: { top: event.clientY, left: event.clientX, run },
+    }),
+  );
+}

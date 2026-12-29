@@ -22,7 +22,7 @@ import {
   useServiceTopic,
 } from '@/shared/api';
 import { useSettings } from '@/shared/config';
-import { errorText, formatDateTime, type Hotkey, hotkeyTitle, singleFlight } from '@/shared/lib';
+import { errorText, formatDateTime, type Hotkey, hotkeyTitle, playbackMenu, singleFlight } from '@/shared/lib';
 import {
   AsyncButton,
   LIST_ITEM_ATTRIBUTE,
@@ -127,6 +127,9 @@ export function TrashPage() {
                     {job.reupload_of != null && (
                       <AsyncButton
                         size="small"
+                        onContextMenu={(event) =>
+                          playbackMenu(event, () => playQueueItem('downloads', job.reupload_of!, 'compressed', true))
+                        }
                         onClick={() =>
                           playQueueItem('downloads', job.reupload_of!, 'compressed').catch((e) =>
                             setError(errorText(e)),

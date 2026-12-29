@@ -5286,6 +5286,11 @@ export interface components {
             group_kind?: components["schemas"]["GroupKind"] | null;
             /** Group Key */
             group_key?: string | null;
+            /** Downloaded */
+            downloaded?: boolean | null;
+            /** Site */
+            site?: string | null;
+            profile?: components["schemas"]["Profile"] | null;
             /** @default interest */
             sort: components["schemas"]["VideoSort"];
             /**
@@ -8447,6 +8452,7 @@ export interface operations {
     play_message_video: {
         parameters: {
             query?: {
+                enqueue?: boolean;
                 prefer_censored?: boolean;
             };
             header?: never;
@@ -8965,7 +8971,9 @@ export interface operations {
     };
     tree_action: {
         parameters: {
-            query?: never;
+            query?: {
+                enqueue?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9641,7 +9649,9 @@ export interface operations {
     };
     duplicate_file_action: {
         parameters: {
-            query?: never;
+            query?: {
+                enqueue?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10603,6 +10613,7 @@ export interface operations {
     play_item: {
         parameters: {
             query?: {
+                enqueue?: boolean;
                 which?: "original" | "compressed";
                 prefer_censored?: boolean;
             };

@@ -6,9 +6,9 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { errorText } from '@/shared/lib';
+import { errorText, playbackMenu } from '@/shared/lib';
 import { type CheckList, CheckRow, useCheckList } from '@/shared/ui';
-import { folderTree } from '../api/tree';
+import { folderTree, treeAction } from '../api/tree';
 import { type Commands, createCommands } from '../model/commands';
 import {
   buildTree,
@@ -126,7 +126,13 @@ function Level(props: LevelProps) {
         const file = child;
         const reason = reasonOf(file);
         return (
-          <Box key={file.path} sx={{ pl: depth * INDENT + 4 }}>
+          <Box
+            key={file.path}
+            onContextMenu={(event) => {
+              if (file.token) playbackMenu(event, () => treeAction(file, 'play', true));
+            }}
+            sx={{ pl: depth * INDENT + 4 }}
+          >
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <CheckRow row={file.path} list={list} disabled={reason !== null} sx={{ flex: 1, minWidth: 0, ml: -1 }}>
                 <Stack direction="row" spacing={1} sx={{ minWidth: 0 }}>

@@ -62,10 +62,10 @@ export function VideoList({
 }) {
   const { visible, footer, error, reload, offset, loading } = useServerPaging(load, { resetKey: loadKey, views: true });
   if (error) return <Alert severity="error">{error}</Alert>;
-  if (!loading && visible.length === 0) return <Typography color="text.secondary">{empty}</Typography>;
   return (
     <Stack spacing={1}>
-      <SourceButton queue={queueOf?.(offset)} />
+      {!loading && <SourceButton queue={queueOf?.(offset)} />}
+      {!loading && visible.length === 0 && <Typography color="text.secondary">{empty}</Typography>}
       {visible.map((video, index) => (
         <VideoRow
           key={video.id}

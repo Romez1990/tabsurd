@@ -15,7 +15,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useState } from 'react';
-import { errorText } from '@/shared/lib';
+import { errorText, playbackMenu } from '@/shared/lib';
 import { baseName, type Copy, openReviewFile } from '../api/files';
 import { type CensoredVersion, censoredPath, chooseCensored, isKept, keepOnly, suffixError } from '../model/censored';
 
@@ -118,7 +118,16 @@ function CensoredCard({ item, versions, kept, token, target, change }: CardProps
           </Typography>
           <Tooltip title={playLabel} describeChild>
             <span>
-              <IconButton color="primary" aria-label={playLabel} disabled={playing} loading={loading} onClick={play}>
+              <IconButton
+                color="primary"
+                onContextMenu={(event) =>
+                  playbackMenu(event, () => openReviewFile({ token, action: 'play', related: choice }, true))
+                }
+                aria-label={playLabel}
+                disabled={playing}
+                loading={loading}
+                onClick={play}
+              >
                 <PlayArrowIcon />
               </IconButton>
             </span>

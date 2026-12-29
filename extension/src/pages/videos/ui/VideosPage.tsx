@@ -329,7 +329,7 @@ function SiteField({ value, onChange }: { value: string; onChange: (site: string
   );
 }
 
-/** A list of `GET /api/watch/videos`: the play queue of VLC repeats it, when no filter of the extension narrows it. */
+/** A list of `GET /api/watch/videos`: the play queue of VLC repeats it, including the loaded filters. */
 function WatchVideos({
   filter,
   sort,
@@ -350,28 +350,16 @@ function WatchVideos({
     ...(profile ? { profile } : {}),
     ...(site ? { site } : {}),
   };
-  const repeatable = downloaded === undefined && !profile && !site;
+
   return (
     <VideoList
       load={(page) => listVideos({ ...query, ...page })}
       loadKey={JSON.stringify(query)}
-      {...(repeatable
-        ? {
-            queueOf: (offset: number) => ({
-              page: 'Статистика просмотров',
-              request: {
-                op: 'watch' as const,
-                sort,
-                descending: true,
-                since: filter.since ?? null,
-                source: filter.source ?? null,
-                origin: filter.origin ?? null,
-                kind: filter.kind ?? null,
-              },
-              offset,
-            }),
-          }
-        : {})}
+      queueOf={(offset) => ({
+        page: 'Статистика просмотров',
+        request: { ...query, op: 'watch', descending: true },
+        offset,
+      })}
       empty="Видео нет"
       onMessage={onMessage}
     />

@@ -250,13 +250,14 @@ export async function messageAction(
   id: number,
   action: 'play' | 'show',
   startSeconds: number | null = null,
+  enqueue = false,
 ): Promise<void> {
   const c = await client();
   const path = { params: { path: { message_id: id } } };
   if (action === 'show') return done(await c.POST('/api/downloads/messages/{message_id}/show', path));
   done(
     await c.POST('/api/downloads/messages/{message_id}/play', {
-      params: { ...path.params, query: await playbackQuery() },
+      params: { ...path.params, query: { ...(await playbackQuery()), ...(enqueue ? { enqueue } : {}) } },
       body: { start_seconds: startSeconds },
     }),
   );

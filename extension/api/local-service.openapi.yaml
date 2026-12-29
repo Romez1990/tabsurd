@@ -1253,6 +1253,13 @@ paths:
         schema:
           type: integer
           title: Message Id
+      - name: enqueue
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Enqueue
       - name: prefer_censored
         in: query
         required: false
@@ -1626,12 +1633,22 @@ paths:
       summary: Tree Action
       description: Open the exact video from the tree, including temporary copies.
       operationId: tree_action
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: enqueue
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Enqueue
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/TreeAction'
-        required: true
       responses:
         '204':
           description: Successful Response
@@ -1649,8 +1666,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
   /api/subscriptions:
     post:
       tags:
@@ -2077,12 +2092,22 @@ paths:
       summary: Duplicate File Action
       description: Play a file from a duplicate search or select it in Explorer.
       operationId: duplicate_file_action
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: enqueue
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Enqueue
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/DuplicateFileAction'
-        required: true
       responses:
         '204':
           description: Successful Response
@@ -2092,8 +2117,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
   /api/duplicates/{key}/resume:
     post:
       tags:
@@ -2844,6 +2867,13 @@ paths:
         schema:
           type: integer
           title: Job Id
+      - name: enqueue
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Enqueue
       - name: which
         in: query
         required: false
@@ -9832,6 +9862,20 @@ components:
           - type: string
           - type: 'null'
           title: Group Key
+        downloaded:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Downloaded
+        site:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Site
+        profile:
+          anyOf:
+          - $ref: '#/components/schemas/Profile'
+          - type: 'null'
         sort:
           $ref: '#/components/schemas/VideoSort'
           default: interest

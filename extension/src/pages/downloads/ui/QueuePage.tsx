@@ -52,7 +52,7 @@ import {
 } from '@/entities/queue';
 import { QueueTiming, restoreTrashedGroup, setQueueGroupPriority, trashQueueJob, useQueueWindow } from '@/shared/api';
 import type { ListView } from '@/shared/config';
-import { errorText, type Hotkey } from '@/shared/lib';
+import { errorText, type Hotkey, playbackMenu } from '@/shared/lib';
 import { SortableItem, SortableList } from '@/shared/sortable';
 import {
   AsyncButton,
@@ -477,13 +477,22 @@ function MessageActions({ message, download, run }: { message: QueueMessage; dow
     const startSeconds = data && 'start_seconds' in data ? data.start_seconds : null;
     return (
       <>
-        <AsyncButton size="small" disabled={startSeconds === null} onClick={() => archive('play', startSeconds)}>
+        <AsyncButton
+          size="small"
+          disabled={startSeconds === null}
+          onContextMenu={(event) => playbackMenu(event, () => messageAction(message.id, 'play', null, true))}
+          onClick={() => archive('play', startSeconds)}
+        >
           Воспроизвести с этого места
         </AsyncButton>
         <AsyncButton size="small" onClick={() => archive('show')}>
           Показать в папке
         </AsyncButton>
-        <AsyncButton size="small" onClick={() => archive('play')}>
+        <AsyncButton
+          size="small"
+          onContextMenu={(event) => playbackMenu(event, () => messageAction(message.id, 'play', null, true))}
+          onClick={() => archive('play')}
+        >
           Открыть
         </AsyncButton>
       </>

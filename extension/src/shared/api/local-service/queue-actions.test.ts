@@ -126,6 +126,12 @@ describe('actions on both queues', () => {
     ]);
   });
 
+  it.each(['downloads', 'recompress'] as const)('appends a file from %s without opening it', async (queue) => {
+    const sent = recordRequests();
+    await playQueueItem(queue, 2, 'compressed', true);
+    expect(sent).toEqual([`POST /api/${queue}/jobs/2/play?which=compressed&enqueue=true`]);
+  });
+
   it('uses the current censored preference only for playback', async () => {
     const sent = recordRequests();
     await updateSettings({ preferCensored: true });

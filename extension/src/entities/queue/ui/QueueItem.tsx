@@ -14,8 +14,9 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ItemAction } from '@/shared/api';
+import { playQueueItem } from '@/shared/api';
 import type { ListView } from '@/shared/config';
-import { hotkeyTitle } from '@/shared/lib';
+import { appendPlayback, hotkeyTitle } from '@/shared/lib';
 import { openNextTab } from '@/shared/tab-opening';
 import { AsyncButton, AsyncIconButton, LIST_ITEM_ATTRIBUTE, SELECTED_ROW_SX, Thumbnail } from '@/shared/ui';
 import { queueColor } from '../model/colors';
@@ -368,6 +369,26 @@ function QueueItemMenu({
       {...(position ? { anchorPosition: { top: position.y, left: position.x } } : {})}
       slotProps={{ root: { onContextMenu: (event: MouseEvent) => event.preventDefault() } }}
     >
+      {!multiple && item.queue && item.open && (
+        <MenuItem
+          onClick={() => {
+            onClose();
+            appendPlayback(() => playQueueItem(item.queue!, item.id, 'compressed', true));
+          }}
+        >
+          Добавить в очередь воспроизведения
+        </MenuItem>
+      )}
+      {!multiple && item.queue && item.state === 'original_waiting' && (
+        <MenuItem
+          onClick={() => {
+            onClose();
+            appendPlayback(() => playQueueItem(item.queue!, item.id, 'original', true));
+          }}
+        >
+          Добавить оригинал в очередь воспроизведения
+        </MenuItem>
+      )}
       {!multiple &&
         item.queue &&
         (item.isLive || item.state === 'original_waiting' || item.state === 'decision_waiting') &&

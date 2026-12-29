@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pickFolder } from '@/entities/download';
-import { errorText } from '@/shared/lib';
+import { errorText, playbackMenu } from '@/shared/lib';
 import { AsyncButton, Thumbnail, usePaging, withPageSize } from '@/shared/ui';
 import {
   asDate,
@@ -384,6 +384,11 @@ export function FileCopies({ section }: { section: Search['section'] }) {
                   <Box sx={{ width: view === 'grid' ? '100%' : 120 }}>
                     <AsyncButton
                       aria-label="Воспроизвести видео"
+                      onContextMenu={(event) =>
+                        playbackMenu(event, () =>
+                          openReviewFile({ token: g.token, id: f.id, action: 'play', seconds: null }, true),
+                        )
+                      }
                       onClick={() => openFile(g.token, f.id, 'play')}
                       sx={{ width: '100%', p: 0 }}
                     >
@@ -395,7 +400,16 @@ export function FileCopies({ section }: { section: Search['section'] }) {
                     <br />
                     {quality(f)}
                     <Stack direction="row">
-                      <AsyncButton onClick={() => openFile(g.token, f.id, 'play')}>Play</AsyncButton>
+                      <AsyncButton
+                        onContextMenu={(event) =>
+                          playbackMenu(event, () =>
+                            openReviewFile({ token: g.token, id: f.id, action: 'play', seconds: null }, true),
+                          )
+                        }
+                        onClick={() => openFile(g.token, f.id, 'play')}
+                      >
+                        Play
+                      </AsyncButton>
                       <AsyncButton onClick={() => openFile(g.token, f.id, 'show')}>Показать в папке</AsyncButton>
                     </Stack>
                   </div>

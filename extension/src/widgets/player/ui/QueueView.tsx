@@ -22,7 +22,7 @@ import {
   queuePositions,
   readPlaybackQueue,
 } from '@/entities/watch';
-import { errorText } from '@/shared/lib';
+import { appendPlayback, errorText, type PlaybackAction } from '@/shared/lib';
 import { DragHandle, SortableItem, SortableList } from '@/shared/sortable';
 import { SidePanel } from './PlayerPanel';
 
@@ -48,13 +48,14 @@ export function QueueHost({
 }) {
   const [snapshot, setSnapshot] = useState<PlaybackQueue>();
   const [open, setOpen] = useState(false);
+  const [extra, setExtra] = useState<{ top: number; left: number; run: PlaybackAction }>();
   const [context, setContext] = useState<typeof queueEvents.context>();
   const [page, setPage] = useState(queueEvents.page);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const sequence = useRef(0);
   const accept = useCallback((next: PlaybackQueue) => {
-    setSnapshot((old) => (old && old.revision > next.revision ? old : next));
+    setSnapshot((old) => (old && old.revision >= next.revision ? old : next));
   }, []);
   const act = useCallback(
     async (command: QueueCommand) => {
@@ -95,6 +96,19 @@ export function QueueHost({
   }, [open, accept]);
   useEffect(() => {
     const show = () => setOpen(true);
+    const append = (event: Event) => {
+      const run = (event as CustomEvent<PlaybackAction>).detail;
+      void run()
+        .then(() => {
+          setMessage('Видео добавлено в очередь воспроизведения');
+          return readPlaybackQueue();
+        })
+        .then(accept)
+        .catch((e) => setError(errorText(e)));
+    };
+    const extraMenu = (event: Event) => setExtra((event as CustomEvent).detail);
+    window.addEventListener('tabsurd:append-playback', append);
+    window.addEventListener('tabsurd:playback-menu', extraMenu);
     const menu = () => setContext(queueEvents.context);
     const change = () => setPage(queueEvents.page);
     const source = () => {
@@ -106,12 +120,14 @@ export function QueueHost({
     queueEvents.addEventListener('source', source);
     change();
     return () => {
+      window.removeEventListener('tabsurd:append-playback', append);
+      window.removeEventListener('tabsurd:playback-menu', extraMenu);
       queueEvents.removeEventListener('show', show);
       queueEvents.removeEventListener('context', menu);
       queueEvents.removeEventListener('page', change);
       queueEvents.removeEventListener('source', source);
     };
-  }, [act]);
+  }, [act, accept]);
   const close = () => setOpen(false);
   return (
     <>
@@ -134,6 +150,23 @@ export function QueueHost({
           Очередь воспроизведения
         </Button>
       ) : null}
+      {extra && (
+        <Menu
+          open
+          anchorReference="anchorPosition"
+          anchorPosition={{ top: extra.top, left: extra.left }}
+          onClose={() => setExtra(undefined)}
+        >
+          <MenuItem
+            onClick={() => {
+              setExtra(undefined);
+              appendPlayback(extra.run);
+            }}
+          >
+            Добавить в очередь воспроизведения
+          </MenuItem>
+        </Menu>
+      )}
       {context && (
         <Menu
           open
@@ -202,6 +235,7 @@ function QueueView({
   const [positions, setPositions] = useState<Position[] | null>(null);
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(batch);
+  const [first, setFirst] = useState(0);
   const picking = useRef(false);
   const currentRef = useRef<HTMLButtonElement>(null);
   const [jump, setJump] = useState(true);
@@ -212,13 +246,16 @@ function QueueView({
   const source = snapshot?.source;
   useEffect(() => {
     if (!jump || !snapshot || positions) return;
-    if (index >= limit) {
+    if (index >= limit || (index >= 0 && index < first)) {
+      setFirst(Math.max(0, index - batch));
       setLimit(index + batch);
       return;
     }
     currentRef.current?.scrollIntoView({ block: 'center' });
     setJump(false);
-  }, [jump, index, limit, snapshot, positions]);
+  }, [jump, index, first, limit, snapshot, positions]);
+  const start = Math.min(first, Math.max(0, rows.length - batch));
+  const visible = rows.slice(start, limit);
   function move(id: string, to: number) {
     const rest = real.filter((row) => row.entry_id !== id);
     const at = Math.max(0, Math.min(to, rest.length));
@@ -361,49 +398,54 @@ function QueueView({
             </Button>
           ))
         ) : (
-          <SortableList
-            ids={rows.slice(0, limit).map((row) => row.entry_id!)}
-            onDragging={(dragging) => setHeld(dragging ? rows : null)}
-            onMove={({ id, to }) => move(id, to)}
-          >
-            {rows.slice(0, limit).map((row, i) => {
-              const id = row.entry_id!;
-              const selected = id === snapshot?.current;
-              return (
-                <Box key={id}>
-                  {i === real.length && <Typography variant="overline">Автоматически дальше</Typography>}
-                  <SortableItem id={id}>
-                    {(handle) => (
-                      <Stack
-                        direction="row"
-                        sx={{
-                          alignItems: 'center',
-                          opacity: row.virtual ? 0.58 : 1,
-                          bgcolor: selected ? 'action.selected' : 'background.paper',
-                        }}
-                      >
-                        <DragHandle handle={handle} />
-                        <Button
-                          ref={selected ? currentRef : null}
-                          aria-current={selected}
-                          title={row.path}
-                          sx={{ minWidth: 0, flex: 1, justifyContent: 'start' }}
-                          onClick={() => void act({ action: 'play', entry_id: id })}
+          <>
+            {start > 0 && (
+              <Button onClick={() => setFirst(Math.max(0, start - batch))}>Показать предыдущие записи</Button>
+            )}
+            <SortableList
+              ids={visible.map((row) => row.entry_id!)}
+              onDragging={(dragging) => setHeld(dragging ? rows : null)}
+              onMove={({ id, to }) => move(id, start + to)}
+            >
+              {visible.map((row, i) => {
+                const id = row.entry_id!;
+                const selected = id === snapshot?.current;
+                return (
+                  <Box key={id}>
+                    {start + i === real.length && <Typography variant="overline">Автоматически дальше</Typography>}
+                    <SortableItem id={id}>
+                      {(handle) => (
+                        <Stack
+                          direction="row"
+                          sx={{
+                            alignItems: 'center',
+                            opacity: row.virtual ? 0.58 : 1,
+                            bgcolor: selected ? 'action.selected' : 'background.paper',
+                          }}
                         >
-                          <Typography noWrap variant="body2">
-                            {name(row.path)}
-                          </Typography>
-                        </Button>
-                        <IconButton aria-label="Действия" onClick={(e) => setMenu({ element: e.currentTarget, id })}>
-                          <MoreHorizIcon />
-                        </IconButton>
-                      </Stack>
-                    )}
-                  </SortableItem>
-                </Box>
-              );
-            })}
-          </SortableList>
+                          <DragHandle handle={handle} />
+                          <Button
+                            ref={selected ? currentRef : null}
+                            aria-current={selected}
+                            title={row.path}
+                            sx={{ minWidth: 0, flex: 1, justifyContent: 'start' }}
+                            onClick={() => void act({ action: 'play', entry_id: id })}
+                          >
+                            <Typography noWrap variant="body2">
+                              {name(row.path)}
+                            </Typography>
+                          </Button>
+                          <IconButton aria-label="Действия" onClick={(e) => setMenu({ element: e.currentTarget, id })}>
+                            <MoreHorizIcon />
+                          </IconButton>
+                        </Stack>
+                      )}
+                    </SortableItem>
+                  </Box>
+                );
+              })}
+            </SortableList>
+          </>
         )}
       </Box>
       {menu && (

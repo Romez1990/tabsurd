@@ -13,7 +13,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useContext, useEffect, useState } from 'react';
 import { pickFolder } from '@/entities/download';
-import { errorText } from '@/shared/lib';
+import { errorText, playbackMenu } from '@/shared/lib';
 import { AsyncButton, OverrideField, Thumbnail } from '@/shared/ui';
 import {
   asDate,
@@ -257,7 +257,15 @@ export function DuplicateReview({
                             focus === f.id ? 'rgba(75,150,240,.18)' : link ? 'rgba(30,170,90,.12)' : undefined,
                         }}
                       >
-                        <Stack spacing={0.5} sx={{ p: 1 }}>
+                        <Stack
+                          onContextMenu={(event) =>
+                            playbackMenu(event, () =>
+                              openReviewFile({ token: group.token, action: 'play', id: f.id }, true),
+                            )
+                          }
+                          spacing={0.5}
+                          sx={{ p: 1 }}
+                        >
                           <Stack direction="row" sx={{ alignItems: 'center' }}>
                             <Checkbox
                               checked={ids.includes(f.id)}

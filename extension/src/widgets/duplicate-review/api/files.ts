@@ -15,8 +15,14 @@ export async function searchFiles(body: Search) {
   if (!data) throw new Error(serviceErrorText(response.status, error));
   return data;
 }
-export const openReviewFile = singleFlight(async function openReviewFile(body: S['DuplicateFileAction']) {
-  const { error, response } = await (await client()).POST('/api/duplicates/file', { body });
+export const openReviewFile = singleFlight(async function openReviewFile(
+  body: S['DuplicateFileAction'],
+  enqueue: boolean = false,
+) {
+  const { error, response } = await (await client()).POST('/api/duplicates/file', {
+    body,
+    params: { query: { enqueue } },
+  });
   if (!response.ok) throw new Error(serviceErrorText(response.status, error));
 });
 export type RelatedChoice = S['RelatedChoice'];
