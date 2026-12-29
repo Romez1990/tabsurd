@@ -27,7 +27,7 @@ export function QueuePriorityField({ value, onChange }: { value: number; onChang
 
 /** A group's priority in the palette used by the status filters. */
 export function QueuePriorityBadge({ value }: { value: number }) {
-  const color = value <= 2 ? 'error' : value >= 8 ? 'success' : value === 5 ? null : 'warning';
+  const color = value <= 3 ? 'error' : value >= 7 ? 'success' : value === 5 ? null : 'warning';
   return (
     <Box
       component="span"
