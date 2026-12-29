@@ -11,7 +11,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CopyDecisionActions,
   type CounterKind,
@@ -33,9 +33,11 @@ import {
   type QueueMoving,
   QueuePanel,
   QueuePriorityBadge,
+  QueueSearch,
   QueueTrashButton,
   queueColor,
   queueRowSx,
+  queueView,
   readyShare,
   remainingText,
   sendMoves,
@@ -91,11 +93,13 @@ export function RecompressPage() {
   const settings = useSettings();
   const origin = settings ? serviceOrigin(settings.localServicePort) : '';
   const [timing] = useState(() => new QueueTiming('recompress'));
+  const searchView = useMemo(() => queueView(address), [address]);
   const slice = useQueueSlice('recompress', address, setAddress, timing);
   const { window, online, loading, error, hold } = useQueueWindow(
     'recompress',
     {
       filters: address.filters,
+      view: searchView,
       offset: slice.offset,
       page_size: slice.page_size,
     },
@@ -116,14 +120,14 @@ export function RecompressPage() {
   const { view, cardSize } = slice.prefs;
 
   const run: Run = (action) => action().catch((e: unknown) => setMessage(errorText(e)));
-  const moving: QueueMoving = { canMove: true, hold, run };
+  const moving: QueueMoving = { canMove: !searchView && !address.filters.length, hold, run };
   const groupIds = groups.map((group) => group.id);
   // The window stops before the oldest files: the list on screen ends midway (docs/extension/queues.md, section 9).
   const endsMidway = slice.offset + shown < (queue?.total ?? 0);
 
   const jump = (kind: CounterKind) =>
     run(async () => {
-      const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters);
+      const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters, searchView);
       if (!found) return;
       lastJump.current[kind] = found.id;
       slice.show(found.index);
@@ -150,6 +154,7 @@ export function RecompressPage() {
             run={run}
             hold={hold}
             filters={address.filters.join(',')}
+            searchView={searchView}
             page={address.page}
             controls={
               <>
@@ -161,13 +166,22 @@ export function RecompressPage() {
                     onPause={(paused) => run(() => pauseQueue(paused))}
                   />
                 )}
+                <QueueSearch
+                  address={address}
+                  change={(next) => {
+                    timing.action('filters', performance.now());
+                    setAddress(next);
+                  }}
+                  downloads={false}
+                />
                 <QueueFilters
                   loading={loading}
                   counts={queue?.filter_counts}
                   value={address.filters}
                   onChange={(filters, started) => {
                     timing.action('filters', started);
-                    setAddress({ filters, page: 1 });
+                    const { job, ...rest } = address;
+                    setAddress({ ...rest, filters, page: 1 });
                   }}
                 />
               </>
@@ -175,7 +189,9 @@ export function RecompressPage() {
           >
             {window && groups.length === 0 && (
               <Typography color="text.secondary">
-                {address.filters.length === 0 ? 'Заданий нет: создайте новое выше.' : 'По этим фильтрам файлов нет.'}
+                {!searchView && address.filters.length === 0
+                  ? 'Заданий нет: создайте новое выше.'
+                  : 'По этим фильтрам файлов нет.'}
               </Typography>
             )}
             <SortableList

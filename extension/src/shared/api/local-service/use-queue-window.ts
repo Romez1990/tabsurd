@@ -17,6 +17,7 @@ type QueueName = keyof Windows;
 
 /** The window to ask for: the filters and a slice of the items under them (docs/extension/queues.md, section 6). */
 export interface WindowParams {
+  view?: S['QueueView'] | null;
   filters: readonly string[];
   offset: number;
   page_size: number;
@@ -46,7 +47,7 @@ export function useQueueWindow<N extends QueueName>(
   type Update =
     | WindowSnapshot<Windows[N]['queue'], Windows[N]['group']>
     | WindowDiff<Windows[N]['queue'], Windows[N]['group']>;
-  const [visible, setWindow] = useVisibleState<{ id: number; window: Window } | null>(null);
+  const [visible, setWindow] = useVisibleState<{ id: number; key: string; window: Window } | null>(null);
   useLayoutEffect(() => {
     if (visible) timing.committed(visible.id);
   }, [visible, timing]);
@@ -73,9 +74,15 @@ export function useQueueWindow<N extends QueueName>(
     retrying.current = retry;
     timing.replace(subscription.current, retry);
     state.current = null;
-    const { filters, offset, page_size } = wanted.current;
+    const { filters, offset, page_size, view } = wanted.current;
     const topics: ServiceTopics = {
-      [name]: { filter: [...filters], offset, page_size, subscription_id: subscription.current },
+      [name]: {
+        filter: [...filters],
+        ...(view ? { view } : {}),
+        offset,
+        page_size,
+        subscription_id: subscription.current,
+      },
     };
     connection.current?.subscribe(topics);
   };
@@ -107,7 +114,8 @@ export function useQueueWindow<N extends QueueName>(
           if (applied === null) return;
           if (update.kind === 'snapshot') timing.snapshot(update.subscription_id, received);
           state.current = applied;
-          if (!held.current) setWindow({ id: subscription.current, window: applied });
+          if (!held.current)
+            setWindow({ id: subscription.current, key: JSON.stringify(wanted.current), window: applied });
           setError('');
         } else if ('error' in message) {
           timing.stop('error');
@@ -141,8 +149,9 @@ export function useQueueWindow<N extends QueueName>(
 
   const hold = (on: boolean) => {
     held.current = on;
-    if (!on && state.current) setWindow({ id: subscription.current, window: state.current });
+    if (!on && state.current)
+      setWindow({ id: subscription.current, key: JSON.stringify(wanted.current), window: state.current });
   };
 
-  return { window: visible?.window ?? null, online: available && online, loading, error, hold };
+  return { window: visible?.key === key ? visible.window : null, online: available && online, loading, error, hold };
 }

@@ -222,10 +222,11 @@ export async function nextItem(
   kind: string,
   after: number | null,
   filters: readonly string[],
+  view?: import('@/shared/api').LocalServiceSchemas['QueueView'] | null,
 ): Promise<{ id: number; index: number } | null> {
   return unwrap(
     await (await client()).GET('/api/downloads/jobs/next', {
-      params: { query: { kind, after, filter: filters.join(',') } },
+      params: { query: { kind, after, filter: filters.join(','), ...(view ? { view: JSON.stringify(view) } : {}) } },
     }),
   );
 }

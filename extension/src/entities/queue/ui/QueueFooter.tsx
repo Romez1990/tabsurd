@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { connectedClient, type QueueTiming } from '@/shared/api';
 import { ListPanel, type ListPrefs, useListPosition, useListPrefs, useLoadMore, usePageSize } from '@/shared/ui';
-import type { QueueState } from '../model/address';
+import { type QueueState, queueView } from '../model/address';
 import { pageOfIndex, queueSlice } from '../model/slice';
 
 /** What a queue page needs for the slice of the queue it asks for and for the panel under the list. */
@@ -33,8 +33,9 @@ export function useQueueSlice(
 ): QueueSlice {
   const prefs = useListPrefs();
   const pageSize = usePageSize();
-  const filters = [pageSize, ...address.filters].join(',');
-  const previousFilters = useRef(address.filters);
+  const view = queueView(address);
+  const filters = JSON.stringify([pageSize, address.filters, view]);
+  const previousFilters = useRef(address);
   const [window, setWindow] = useState({ filters, portions: 1 });
   const portions = window.filters === filters ? window.portions : 1;
   const setPortions = (change: (previous: number) => number) => {
@@ -43,7 +44,10 @@ export function useQueueSlice(
       portions: change(previous.filters === filters ? previous.portions : 1),
     }));
   };
-  const setPage = (page: number) => setAddress({ filters: address.filters, page });
+  const setPage = (page: number) => {
+    const { job, ...rest } = address;
+    setAddress({ ...rest, page });
+  };
   function show(index: number, linked = false) {
     const page = pageOfIndex(index, pageSize);
     if (prefs.scroll) setPortions((n) => Math.max(n, page));
@@ -66,7 +70,9 @@ export function useQueueSlice(
           actions: false,
           locate: true,
           anchor: ids[0] ? Number(ids[0]) : null,
-          previous_filters: previous,
+          previous_filters: previous.filters,
+          view,
+          previous_view: queueView(previous),
         },
         signal,
       });
@@ -87,8 +93,8 @@ export function useQueueSlice(
     }
   });
   useLayoutEffect(() => {
-    previousFilters.current = address.filters;
-  }, [address.filters]);
+    previousFilters.current = address;
+  }, [address]);
   return {
     ...queueSlice(prefs.scroll, address.page, portions, pageSize),
     pageSize,

@@ -1073,6 +1073,14 @@ paths:
           type: string
           default: ''
           title: Filter
+      - name: view
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: View
       responses:
         '200':
           description: Successful Response
@@ -1950,6 +1958,14 @@ paths:
           type: string
           default: ''
           title: Filter
+      - name: view
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: View
       responses:
         '200':
           description: Successful Response
@@ -7893,6 +7909,25 @@ components:
       required:
       - value
       title: QueueAnnotation
+    QueueBranch:
+      properties:
+        op:
+          type: string
+          enum:
+          - and
+          - or
+          title: Op
+        items:
+          items:
+            $ref: '#/components/schemas/QueueNode'
+          type: array
+          maxItems: 50
+          title: Items
+      type: object
+      required:
+      - op
+      - items
+      title: QueueBranch
     QueueCommand:
       properties:
         action:
@@ -7941,6 +7976,31 @@ components:
       required:
       - action
       title: QueueCommand
+    QueueNode:
+      oneOf:
+      - $ref: '#/components/schemas/QueueTerm'
+      - $ref: '#/components/schemas/QueueBranch'
+      - $ref: '#/components/schemas/QueueNot'
+      discriminator:
+        propertyName: op
+        mapping:
+          and: '#/components/schemas/QueueBranch'
+          not: '#/components/schemas/QueueNot'
+          or: '#/components/schemas/QueueBranch'
+          term: '#/components/schemas/QueueTerm'
+    QueueNot:
+      properties:
+        op:
+          type: string
+          const: not
+          title: Op
+        item:
+          $ref: '#/components/schemas/QueueNode'
+      type: object
+      required:
+      - op
+      - item
+      title: QueueNot
     QueuePauseRequest:
       properties:
         paused:
@@ -7984,6 +8044,82 @@ components:
       title: QueueStart
       description: 'Where the play queue comes from (vlc_tracking.md, section 3): the request that gave
         the listing.'
+    QueueTerm:
+      properties:
+        op:
+          type: string
+          const: term
+          title: Op
+        field:
+          type: string
+          enum:
+          - name
+          - model
+          - path
+          - group
+          - any
+          title: Field
+        text:
+          type: string
+          maxLength: 8192
+          minLength: 1
+          title: Text
+        phrase:
+          type: boolean
+          title: Phrase
+          default: false
+      type: object
+      required:
+      - op
+      - field
+      - text
+      title: QueueTerm
+    QueueView:
+      properties:
+        query:
+          anyOf:
+          - $ref: '#/components/schemas/QueueNode'
+          - type: 'null'
+        priorities:
+          items:
+            type: integer
+            maximum: 9.0
+            minimum: 1.0
+          type: array
+          maxItems: 9
+          title: Priorities
+          default: []
+        kinds:
+          items:
+            type: string
+            enum:
+            - video
+            - channel
+            - subscription
+            - redownload
+          type: array
+          maxItems: 4
+          title: Kinds
+          default: []
+        sort:
+          type: string
+          enum:
+          - queue
+          - relevance
+          - date
+          - name
+          - priority
+          title: Sort
+          default: queue
+        direction:
+          type: string
+          enum:
+          - asc
+          - desc
+          title: Direction
+          default: desc
+      type: object
+      title: QueueView
     RecompressGroupRequest:
       properties:
         folder:
@@ -8685,6 +8821,14 @@ components:
       title: SearchResponse
     SelectionQuery:
       properties:
+        view:
+          anyOf:
+          - $ref: '#/components/schemas/QueueView'
+          - type: 'null'
+        previous_view:
+          anyOf:
+          - $ref: '#/components/schemas/QueueView'
+          - type: 'null'
         groups:
           items:
             type: integer
@@ -9215,7 +9359,6 @@ components:
           enum:
           - name
           - path
-          - url
           - title
           - channel
           - song
@@ -9224,7 +9367,7 @@ components:
           title: Field
         text:
           type: string
-          maxLength: 200
+          maxLength: 8192
           minLength: 1
           title: Text
         phrase:
@@ -11177,6 +11320,11 @@ components:
       type: object
     QueueTopic:
       properties:
+        view:
+          anyOf:
+          - $ref: '#/components/schemas/QueueView'
+          - type: 'null'
+          default: null
         filter:
           default: []
           description: working, paused, queued, cancelled, original_waiting, decision, unread, errors,

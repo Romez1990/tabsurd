@@ -4041,6 +4041,16 @@ export interface components {
             /** Value */
             value: number | string;
         };
+        /** QueueBranch */
+        QueueBranch: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "and" | "or";
+            /** Items */
+            items: components["schemas"]["QueueNode"][];
+        };
         /** QueueCommand */
         QueueCommand: {
             /**
@@ -4062,6 +4072,16 @@ export interface components {
             /** File Id */
             file_id?: number | null;
             source?: components["schemas"]["Continuation"] | null;
+        };
+        QueueNode: components["schemas"]["QueueTerm"] | components["schemas"]["QueueBranch"] | components["schemas"]["QueueNot"];
+        /** QueueNot */
+        QueueNot: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "not";
+            item: components["schemas"]["QueueNode"];
         };
         /** QueuePauseRequest */
         QueuePauseRequest: {
@@ -4092,6 +4112,52 @@ export interface components {
              * @description The place of the video the playing starts at, from 0
              */
             offset: number;
+        };
+        /** QueueTerm */
+        QueueTerm: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "term";
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "name" | "model" | "path" | "group" | "any";
+            /** Text */
+            text: string;
+            /**
+             * Phrase
+             * @default false
+             */
+            phrase: boolean;
+        };
+        /** QueueView */
+        QueueView: {
+            query?: components["schemas"]["QueueNode"] | null;
+            /**
+             * Priorities
+             * @default []
+             */
+            priorities: number[];
+            /**
+             * Kinds
+             * @default []
+             */
+            kinds: ("video" | "channel" | "subscription" | "redownload")[];
+            /**
+             * Sort
+             * @default queue
+             * @enum {string}
+             */
+            sort: "queue" | "relevance" | "date" | "name" | "priority";
+            /**
+             * Direction
+             * @default desc
+             * @enum {string}
+             */
+            direction: "asc" | "desc";
         };
         /** RecompressGroupRequest */
         RecompressGroupRequest: {
@@ -4578,6 +4644,8 @@ export interface components {
         };
         /** SelectionQuery */
         SelectionQuery: {
+            view?: components["schemas"]["QueueView"] | null;
+            previous_view?: components["schemas"]["QueueView"] | null;
             /** Groups */
             groups: number[];
             /** Jobs */
@@ -4911,7 +4979,7 @@ export interface components {
              * Field
              * @enum {string}
              */
-            field: "name" | "path" | "url" | "title" | "channel" | "song" | "group" | "any";
+            field: "name" | "path" | "title" | "channel" | "song" | "group" | "any";
             /** Text */
             text: string;
             /**
@@ -6123,6 +6191,8 @@ export interface components {
         };
         /** QueueTopic */
         QueueTopic: {
+            /** @default null */
+            view: components["schemas"]["QueueView"] | null;
             /**
              * Filter
              * @description working, paused, queued, cancelled, original_waiting, decision, unread, errors, done; empty means everything
@@ -8177,6 +8247,7 @@ export interface operations {
                 kind: string;
                 after?: number | null;
                 filter?: string;
+                view?: string | null;
             };
             header?: never;
             path?: never;
@@ -9459,6 +9530,7 @@ export interface operations {
                 kind: string;
                 after?: number | null;
                 filter?: string;
+                view?: string | null;
             };
             header?: never;
             path?: never;

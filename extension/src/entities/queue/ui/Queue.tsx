@@ -17,6 +17,7 @@ type Request = LocalServiceSchemas['Arrangement'];
 type Draft = { patch: LocalServiceSchemas['Edit']; sources: Record<number, string>; target: Selection };
 interface Controls {
   run: Props['run'];
+  searchView?: LocalServiceSchemas['QueueView'] | null;
   filters: string;
   revision: unknown;
   draft: Draft | null;
@@ -40,6 +41,7 @@ export function useSelection() {
 /** Only the handle starts a drag. Retain the sortable keyboard sensor. */
 export function QueueGrip({ handle, kind, id }: { handle: DragHandleProps; kind: Kind; id: number }) {
   const selection = useSelection();
+  if (selection?.filters || selection?.searchView) return null;
   return (
     <Box
       data-q-grip
@@ -61,6 +63,7 @@ interface Props {
   revision: unknown;
   editor: (target: Selection, close: () => void) => ReactNode;
   queue: Controls['queue'];
+  searchView?: LocalServiceSchemas['QueueView'] | null;
   filters: string;
   page: number;
   run: (action: () => Promise<void>) => void;
@@ -70,16 +73,30 @@ interface Props {
 }
 
 /** Selection survives paging, but a range belongs to one visible window. */
-export function Queue({ revision, editor, queue, filters, page, run, hold, children, controls }: Props) {
+export function Queue({
+  revision,
+  editor,
+  queue,
+  filters,
+  searchView = null,
+  page,
+  run,
+  hold,
+  children,
+  controls,
+}: Props) {
   const [draft, store] = useState<Draft | null>(null);
   const [changing, setChanging] = useState(false);
   const [resuming, resume] = useState(false);
   const [editing, setEditing] = useState<Selection | null>(null);
-  const [saved, setSaved] = useState({ filters, page, value: empty });
+  const scope = JSON.stringify([filters, searchView]);
+  const [saved, setSaved] = useState({ scope, page, value: empty });
   const selection =
-    saved.filters === filters && saved.page === page
+    saved.scope === scope && saved.page === page
       ? saved.value
-      : { groups: saved.value.groups, jobs: saved.value.jobs };
+      : saved.scope !== scope
+        ? empty
+        : { groups: saved.value.groups, jobs: saved.value.jobs };
   useEffect(() => {
     if (revision === null) return;
     const { groups, jobs } = saved.value;
@@ -95,6 +112,7 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
           locate: false,
           groups,
           jobs,
+          view: searchView,
           filters: QUEUE_FILTERS.filter((f) => filters.split(',').includes(f)),
         },
       });
@@ -102,10 +120,10 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
       if (
         groups.length !== data.groups.length ||
         jobs.length !== data.jobs.length ||
-        saved.filters !== filters ||
+        saved.scope !== scope ||
         saved.page !== page
       )
-        setSaved((prev) => (prev === saved ? { filters, page, value: data } : prev));
+        setSaved((prev) => (prev === saved ? { scope, page, value: data } : prev));
     }
     void reconcile().catch(() => {
       /* Keep the last confirmed selection while disconnected. */
@@ -113,8 +131,8 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
     return () => {
       active = false;
     };
-  }, [revision, saved, filters, page, queue]);
-  const save = (value: Selection) => setSaved({ filters, page, value });
+  }, [revision, saved, filters, page, queue, scope, searchView]);
+  const save = (value: Selection) => setSaved({ scope, page, value });
   const marker = useRef<HTMLDivElement>(null);
   const cancel = useRef<(() => void) | null>(null);
   useEffect(() => () => cancel.current?.(), []);
@@ -179,7 +197,12 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
   const clear = () => save(empty);
   useEffect(() => {
     const dismissSelection = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSaved((prev) => ({ ...prev, value: empty }));
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !(event.target instanceof Element && event.target.closest('[role=menu],input'))
+      )
+        setSaved((prev) => ({ ...prev, value: empty }));
     };
     document.addEventListener('keydown', dismissSelection);
     return () => document.removeEventListener('keydown', dismissSelection);
@@ -193,6 +216,7 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
       if (body.action === 'create' || body.action === 'jobs' || body.action === 'groups') clear();
     });
   const drag: Controls['drag'] = (event, kind, id) => {
+    if (filters || searchView) return;
     if (!marker.current || !(event.currentTarget instanceof HTMLElement)) return;
     cancel.current?.();
     cancel.current = startDrag(
@@ -209,6 +233,7 @@ export function Queue({ revision, editor, queue, filters, page, run, hold, child
     <Context.Provider
       value={{
         filters,
+        searchView,
         run,
         revision,
         draft: resuming ? draft : null,

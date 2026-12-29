@@ -41,6 +41,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
   const key = ids.join(',');
   const queue = selection?.queue;
   const filters = selection?.filters;
+  const view = selection?.searchView ?? null;
   const ready = selection?.revision !== null;
   const multiple = kind === 'jobs' && ids.length > 1;
   useEffect(() => {
@@ -59,6 +60,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
             groups: [],
             jobs: [],
             [kind]: batch,
+            view,
             filters: QUEUE_FILTERS.filter((f) => filters?.split(',').includes(f)),
           },
         });
@@ -70,7 +72,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
     return () => {
       active = false;
     };
-  }, [queue, id, key, kind, filters, ready, multiple]);
+  }, [queue, id, key, kind, filters, ready, multiple, view]);
   const priority =
     move.priority && selection
       ? {
@@ -122,7 +124,7 @@ export function MoveMenuItems({ move, onClose }: { move: QueueMove; onClose: () 
       ? jobCommands(available).map(({ action, label }) => (
           <MenuItem
             key={action}
-            onClick={act(() => selection.run(() => runJobCommand(selection.queue, ids, filters ?? '', action)))}
+            onClick={act(() => selection.run(() => runJobCommand(selection.queue, ids, filters ?? '', action, view)))}
           >
             {label}
           </MenuItem>

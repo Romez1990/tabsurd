@@ -1,5 +1,6 @@
 export { getQueueSettings, muteAttention, type QueueSettings, saveQueueSettings } from './api/service';
 export type { QueueFilter } from './model/address';
+export { queueView } from './model/address';
 export { type AttentionCase, type AttentionSnapshot, saveAttention, useAttention } from './model/attention-store';
 export { type QueueColor, queueColor, readyShare } from './model/colors';
 export { formatDuration, formatSize, type Remaining, remainingText } from './model/format';
@@ -21,5 +22,6 @@ export {
   type QueuePause,
 } from './ui/QueuePanel';
 export { DEFAULT_QUEUE_PRIORITY, QueuePriorityBadge, QueuePriorityField } from './ui/QueuePriority';
+export { QueueSearch } from './ui/QueueSearch';
 export { queueRowSx } from './ui/queue-row-sx';
 export { useQueueAddress, useScrollTarget } from './ui/useQueueAddress';

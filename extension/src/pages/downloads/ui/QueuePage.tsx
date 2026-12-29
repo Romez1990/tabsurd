@@ -6,7 +6,7 @@ import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
 import {
   type DownloadAction,
   type DownloadGroup,
@@ -40,9 +40,11 @@ import {
   type QueueMoving,
   QueuePanel,
   QueuePriorityBadge,
+  QueueSearch,
   QueueTrashButton,
   queueColor,
   queueRowSx,
+  queueView,
   readyShare,
   remainingText,
   sendMoves,
@@ -78,11 +80,13 @@ type Run = (action: () => Promise<void>) => Promise<void>;
 export function QueuePage() {
   const [address, setAddress] = useQueueAddress('downloads');
   const [timing] = useState(() => new QueueTiming('downloads'));
+  const searchView = useMemo(() => queueView(address), [address]);
   const slice = useQueueSlice('downloads', address, setAddress, timing);
   const { window, online, loading, error, hold } = useQueueWindow(
     'downloads',
     {
       filters: address.filters,
+      view: searchView,
       offset: slice.offset,
       page_size: slice.page_size,
     },
@@ -104,7 +108,7 @@ export function QueuePage() {
 
   const { offerUndo, undoNotice } = useUndo((e) => setMessage(errorText(e)));
   const run: Run = (action) => action().catch((e: unknown) => setMessage(errorText(e)));
-  const moving: QueueMoving = { canMove: true, hold, run };
+  const moving: QueueMoving = { canMove: !searchView && !address.filters.length, hold, run };
   const groupIds = groups.map((group) => group.id);
   // The window stops before the oldest videos: the list on screen ends midway (docs/extension/queues.md, section 9).
   const endsMidway = slice.offset + shown < (queue?.total ?? 0);
@@ -169,7 +173,7 @@ export function QueuePage() {
   useBrowserTabTitle({ detail: redownload ? 'Перескачивание' : 'Очередь' });
   const jump = (kind: CounterKind) =>
     run(async () => {
-      const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters);
+      const found = await nextItem(kind, lastJump.current[kind] ?? null, address.filters, searchView);
       if (!found) return;
       lastJump.current[kind] = found.id;
       slice.show(found.index);
@@ -197,6 +201,7 @@ export function QueuePage() {
               run={run}
               hold={hold}
               filters={address.filters.join(',')}
+              searchView={searchView}
               page={address.page}
               controls={
                 <>
@@ -208,13 +213,22 @@ export function QueuePage() {
                       onPause={(paused) => run(() => pauseQueue(paused))}
                     />
                   )}
+                  <QueueSearch
+                    address={address}
+                    change={(next) => {
+                      timing.action('filters', performance.now());
+                      setAddress(next);
+                    }}
+                    downloads={true}
+                  />
                   <QueueFilters
                     loading={loading}
                     counts={queue?.filter_counts}
                     value={address.filters}
                     onChange={(filters, started) => {
                       timing.action('filters', started);
-                      setAddress({ filters, page: 1 });
+                      const { job, ...rest } = address;
+                      setAddress({ ...rest, filters, page: 1 });
                     }}
                   />
                 </>
@@ -222,7 +236,7 @@ export function QueuePage() {
             >
               {window && groups.length === 0 && (
                 <Typography color="text.secondary">
-                  {address.filters.length === 0
+                  {!searchView && address.filters.length === 0
                     ? 'Очередь пуста. Скачать можно кнопкой на странице видео или в popup расширения.'
                     : 'По этим фильтрам видео нет.'}
                 </Typography>
