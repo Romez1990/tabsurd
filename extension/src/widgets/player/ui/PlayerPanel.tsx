@@ -252,7 +252,6 @@ export function PlayerPanel({
         <Section title="Действия" state={sectionState(cardLoad)}>
           <Actions
             key={videoId}
-            playing={playing}
             fileId={fileId}
             sympathy={card?.video.sympathy ?? null}
             onShow={(id) => run(() => showFile(id))}
@@ -432,12 +431,11 @@ function NoData() {
 }
 
 /**
- * The actions in a row: «Повтор», «Показать в папке», «В корзину» and the heart, then the text buttons (section 3.5).
+ * The actions in a row: «Показать в папке», «В корзину» and the heart, then the text buttons (section 3.5).
  * The slider is a row of its own above them: always while the sympathy is set, else by the heart; a new video starts
  * by its own sympathy, as the panel gives it a new key.
  */
 function Actions({
-  playing,
   fileId,
   sympathy,
   onShow,
@@ -445,7 +443,6 @@ function Actions({
   onLike,
   onDialog,
 }: {
-  playing: Playing;
   fileId: number | null;
   sympathy: number | null;
   onShow: (fileId: number) => void;
@@ -455,7 +452,6 @@ function Actions({
 }) {
   const [opened, setOpened] = useState(false);
   const isSet = hasSympathy(sympathy);
-  const vlc = playing.source === 'vlc';
   return (
     <Stack spacing={1}>
       {onLike && (isSet || opened) && (
@@ -467,7 +463,6 @@ function Actions({
         </Stack>
       )}
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
-        {vlc && <ModeButtons />}
         {fileId !== null && (
           <>
             <Tooltip title="Показать в папке">
@@ -615,6 +610,7 @@ function QueueSection({ playing, onStep }: { playing: Playing; onStep: (directio
           Очередь воспроизведения
         </Button>
       </Typography>
+      <ModeButtons />
       <StepButtons playing={playing} onStep={onStep} />
     </Stack>
   );
