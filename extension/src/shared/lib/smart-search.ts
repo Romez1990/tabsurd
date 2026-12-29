@@ -4,26 +4,31 @@
  * format as `POST /api/files/search` (tidy-reel/docs/local_service/local_service.md, section 7.2).
  */
 
-export type Field = 'name' | 'path' | 'url' | 'title' | 'channel' | 'song' | 'group' | 'any';
+export type Field = 'name' | 'path' | 'title' | 'channel' | 'song' | 'group' | 'any';
 
 /** Search sources (docs/extension/pages/search.md, section 1), the values of `source:`. */
 export type SearchSource = 'open' | 'saved' | 'archive' | 'closed' | 'snapshot';
 
 export const SEARCH_SOURCES: readonly SearchSource[] = ['open', 'saved', 'archive', 'closed', 'snapshot'];
 
-export type Condition =
-  | { op: 'term'; field: Field; text: string; phrase: boolean }
-  | { op: 'source'; source: SearchSource }
-  | { op: 'and'; items: Condition[] }
-  | { op: 'or'; items: Condition[] }
-  | { op: 'not'; item: Condition };
+type Tree<F extends string, Extra = never> =
+  | { op: 'term'; field: F; text: string; phrase: boolean }
+  | Extra
+  | { op: 'and'; items: Tree<F, Extra>[] }
+  | { op: 'or'; items: Tree<F, Extra>[] }
+  | { op: 'not'; item: Tree<F, Extra> };
+
+type SourceTerm = { op: 'source'; source: SearchSource };
+export type Condition = Tree<Field, SourceTerm>;
+type QueueCondition = Tree<'name' | 'model' | 'group' | 'path' | 'any'>;
+type Parsed = Tree<Field | 'model', SourceTerm>;
 
 export class SearchSyntaxError extends Error {}
 
 /** Prefix of a word or a bracketed group; `null` means no prefix. */
-type Prefix = Field | 'source' | null;
+type Prefix = Field | 'model' | 'source' | null;
 
-const FIELDS: readonly Field[] = ['name', 'path', 'url', 'title', 'channel', 'song', 'group', 'any'];
+const FIELDS: readonly Field[] = ['name', 'path', 'title', 'channel', 'song', 'group', 'any'];
 const PREFIXES: readonly string[] = [...FIELDS, 'source'];
 
 type Token =
@@ -39,26 +44,33 @@ export interface SearchDoc {
   source: SearchSource;
   name: string;
   path?: string;
-  url?: string;
   title?: string;
   channel?: string;
   song?: string;
   group?: string | undefined;
 }
 
-const ANY_FIELDS = ['name', 'path', 'url', 'title', 'channel', 'song', 'group'] as const;
+const ANY_FIELDS = ['name', 'path', 'title', 'channel', 'song', 'group'] as const;
 
 /**
  * Parses a query; an empty query gives `null`. A syntax error throws `SearchSyntaxError`.
  * A prefix before brackets applies to the group words without their own prefix: `any:(a | path:b)`.
  */
-export function parseQuery(query: string): Condition | null {
-  const tokens = tokenize(query);
+const QUEUE_PREFIXES = ['name', 'model', 'path', 'group', 'any'];
+
+export function parseQuery(query: string): Condition | null;
+export function parseQuery(query: string, scope: 'queue'): QueueCondition | null;
+export function parseQuery(query: string, scope?: 'queue'): Parsed | null {
+  const text = query.trim().replace(/^path:/i, '');
+  if (!/[\s|]/.test(text) && /^https?:\/\//i.test(text) && URL.canParse(text)) {
+    return { op: 'term', field: 'path', text, phrase: false };
+  }
+  const tokens = tokenize(query, scope === 'queue' ? QUEUE_PREFIXES : PREFIXES);
   if (tokens.length === 0) return null;
   let pos = 0;
   const peek = () => tokens[pos];
 
-  function or(context: Prefix): Condition {
+  function or(context: Prefix): Parsed {
     const items = [and(context)];
     while (peek()?.kind === 'or') {
       pos++;
@@ -66,13 +78,13 @@ export function parseQuery(query: string): Condition | null {
     }
     return items.length === 1 ? items[0]! : { op: 'or', items };
   }
-  function and(context: Prefix): Condition {
-    const items: Condition[] = [];
+  function and(context: Prefix): Parsed {
+    const items: Parsed[] = [];
     while (pos < tokens.length && peek()!.kind !== 'or' && peek()!.kind !== 'close') items.push(unary(context));
     if (items.length === 0) throw new SearchSyntaxError('Пустое условие: проверьте «|» и скобки');
     return items.length === 1 ? items[0]! : { op: 'and', items };
   }
-  function unary(context: Prefix): Condition {
+  function unary(context: Prefix): Parsed {
     const token = peek();
     if (token?.kind === 'not') {
       pos++;
@@ -81,7 +93,7 @@ export function parseQuery(query: string): Condition | null {
     }
     return primary(context);
   }
-  function primary(context: Prefix): Condition {
+  function primary(context: Prefix): Parsed {
     const token = tokens[pos++];
     if (!token) throw new SearchSyntaxError('Запрос оборвался');
     if (token.kind === 'open') {
@@ -98,7 +110,7 @@ export function parseQuery(query: string): Condition | null {
   return tree;
 }
 
-function tokenize(query: string): Token[] {
+function tokenize(query: string, prefixes: readonly string[]): Token[] {
   const tokens: Token[] = [];
   let i = 0;
   while (i < query.length) {
@@ -115,7 +127,7 @@ function tokenize(query: string): Token[] {
       tokens.push({ kind: 'not' });
       i++;
     } else {
-      const { prefix, length } = readPrefix(query, i);
+      const { prefix, length } = readPrefix(query, i, prefixes);
       i += length;
       if (prefix && query[i] === '(') {
         tokens.push({ kind: 'open', prefix });
@@ -138,19 +150,19 @@ function tokenize(query: string): Token[] {
   return tokens;
 }
 
-function readPrefix(query: string, i: number): { prefix: Prefix; length: number } {
+function readPrefix(query: string, i: number, prefixes: readonly string[]): { prefix: Prefix; length: number } {
   const match = /^([^\s()|":-][^\s()|":]*):/.exec(query.slice(i));
   if (!match) return { prefix: null, length: 0 };
   const name = match[1]!.toLowerCase();
-  if (!PREFIXES.includes(name)) {
+  if (!prefixes.includes(name)) {
     throw new SearchSyntaxError(
-      `Неизвестный префикс «${match[0]}». Есть: ${PREFIXES.map((p) => `${p}:`).join(', ')}. Двоеточие в тексте — в кавычках: "12:30"`,
+      `Неизвестный префикс «${match[0]}». Есть: ${prefixes.map((p) => `${p}:`).join(', ')}. Двоеточие в тексте — в кавычках: "12:30"`,
     );
   }
   return { prefix: name as Prefix, length: match[0].length };
 }
 
-function word(text: string, phrase: boolean, prefix: Prefix): Condition {
+function word(text: string, phrase: boolean, prefix: Prefix): Parsed {
   if (prefix !== 'source') return { op: 'term', field: prefix ?? 'name', text, phrase };
   const source = text.toLowerCase();
   if (!SEARCH_SOURCES.includes(source as SearchSource)) {

@@ -1,16 +1,10 @@
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import CloseIcon from '@mui/icons-material/Close';
 import Alert from '@mui/material/Alert';
-import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState } from 'react';
 import { trashSavedTabAt } from '@/entities/saved';
@@ -24,14 +18,13 @@ import {
   type Hotkey,
   mentionedSources,
   parseQuery,
-  SEARCH_FIELD_ATTRIBUTE,
   SEARCH_SOURCES,
   SearchSyntaxError,
 } from '@/shared/lib';
 import {
-  AsyncIconButton,
   SMART_SEARCH_HINT,
-  SmartHint,
+  SmartSearch,
+  SmartSort,
   selectionHotkeys,
   useBrowserTabTitle,
   usePageHotkeys,
@@ -255,52 +248,15 @@ export function SearchPage() {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Autocomplete
-          freeSolo
-          fullWidth
-          options={options}
-          filterOptions={(o) => o}
-          inputValue={input}
-          onInputChange={(_, value) => setInput(value)}
-          onChange={(_, value) => {
-            if (typeof value === 'string' && value) {
-              setInput(value);
-              void run(value);
-            }
-          }}
-          renderOption={({ key, ...props }, option) => (
-            <Box component="li" key={key} {...props} sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>{option}</span>
-              <AsyncIconButton
-                size="small"
-                aria-label="Забыть запрос"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  return forgetSearch(option).then(setHistory);
-                }}
-              >
-                <CloseIcon fontSize="small" />
-              </AsyncIconButton>
-            </Box>
-          )}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              {...{ [SEARCH_FIELD_ATTRIBUTE]: true }}
-              autoFocus
-              placeholder="Поиск: Enter — найти"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) {
-                  e.preventDefault();
-                  void run(input);
-                }
-              }}
-            />
-          )}
-        />
-        <SmartHint rows={SMART_SEARCH_HINT} />
-      </Stack>
+      <SmartSearch
+        input={input}
+        setInput={setInput}
+        onRun={run}
+        options={options}
+        onForget={(option) => forgetSearch(option).then(setHistory)}
+        autoFocus
+        hint={SMART_SEARCH_HINT}
+      />
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         {SEARCH_SOURCES.map((source) => (
           <FormControlLabel
@@ -321,14 +277,16 @@ export function SearchPage() {
           />
         ))}
         <Box sx={{ flex: 1 }} />
-        <ToggleButtonGroup
-          size="small"
-          exclusive
-          value={sort}
-          onChange={(_, value: Sort | null) => {
-            if (!value) return;
+        <SmartSort<Sort>
+          sort={sort}
+          direction={direction}
+          onSort={(value) => {
             setSort(value);
             rerun({ sort: value });
+          }}
+          onDirection={(next) => {
+            setDirection(next);
+            rerun({ direction: next });
           }}
         >
           <ToggleButton value="relevance">По совпадению</ToggleButton>
@@ -340,19 +298,7 @@ export function SearchPage() {
                 {SORT_TITLES[value]}
               </ToggleButton>
             ))}
-        </ToggleButtonGroup>
-        <AsyncIconButton
-          size="small"
-          aria-label={direction === 'desc' ? 'По убыванию' : 'По возрастанию'}
-          title={direction === 'desc' ? 'По убыванию' : 'По возрастанию'}
-          onClick={() => {
-            const next = direction === 'desc' ? 'asc' : 'desc';
-            setDirection(next);
-            return rerun({ direction: next });
-          }}
-        >
-          {direction === 'desc' ? <ArrowDownwardIcon /> : <ArrowUpwardIcon />}
-        </AsyncIconButton>
+        </SmartSort>
       </Stack>
       {!connected && (
         <Typography variant="body2" color="text.secondary">

@@ -4,6 +4,17 @@ import { matches, mentionedSources, parseQuery, relevance, type SearchDoc, Searc
 const term = (text: string, field = 'name', phrase = false) => ({ op: 'term', field, text, phrase });
 
 describe('parseQuery', () => {
+  it('keeps pasted links intact and limits prefixes by scope', () => {
+    const url = 'https://example.test/a_(b)?id=1&x=%25_#frag';
+    expect(parseQuery(url)).toEqual(term(url, 'path'));
+    expect(parseQuery(url, 'queue')).toEqual(term(url, 'path'));
+    expect(parseQuery('model:cat', 'queue')).toEqual(term('cat', 'model'));
+    expect(() => parseQuery('url:x')).toThrow(SearchSyntaxError);
+    expect(() => parseQuery('model:x')).toThrow(SearchSyntaxError);
+    for (const field of ['url', 'channel', 'kind', 'source', 'title', 'song'])
+      expect(() => parseQuery(`${field}:x`, 'queue')).toThrow(SearchSyntaxError);
+  });
+
   it('reads words, or, not, phrases, groups and prefixes', () => {
     expect(parseQuery('rain dance')).toEqual({ op: 'and', items: [term('rain'), term('dance')] });
     expect(parseQuery('rain | snow')).toEqual({ op: 'or', items: [term('rain'), term('snow')] });
@@ -17,7 +28,7 @@ describe('parseQuery', () => {
       op: 'and',
       items: [term('R lang T', 'path', true), term('rain')],
     });
-    expect(parseQuery('url:tiktok')).toEqual(term('tiktok', 'url'));
+    expect(parseQuery('path:tiktok')).toEqual(term('tiktok', 'path'));
     expect(parseQuery('Song:Ankha name:x')).toEqual({ op: 'and', items: [term('Ankha', 'song'), term('x')] });
     expect(parseQuery('pre-roll')).toEqual(term('pre-roll'));
     expect(parseQuery('"12:30"')).toEqual(term('12:30', 'name', true));
@@ -55,12 +66,17 @@ describe('parseQuery', () => {
 });
 
 describe('matches', () => {
-  const doc: SearchDoc = { source: 'saved', name: 'Ёлка Rain Dance', url: 'https://tiktok.com/@maria', group: 'Мария' };
+  const doc: SearchDoc = {
+    source: 'saved',
+    name: 'Ёлка Rain Dance',
+    path: 'https://tiktok.com/@maria',
+    group: 'Мария',
+  };
 
   it('ignores case and ё but not the keyboard layout', () => {
     expect(matches(parseQuery('елка danc')!, doc)).toBe(true);
-    expect(matches(parseQuery('url:maria')!, doc)).toBe(true);
-    expect(matches(parseQuery('url:ьфкшф')!, doc)).toBe(false);
+    expect(matches(parseQuery('path:maria')!, doc)).toBe(true);
+    expect(matches(parseQuery('path:ьфкшф')!, doc)).toBe(false);
     expect(matches(parseQuery('rain -dance')!, doc)).toBe(false);
   });
 
@@ -68,7 +84,7 @@ describe('matches', () => {
     expect(matches(parseQuery('path:x')!, doc)).toBe(false);
     expect(matches(parseQuery('-channel:x')!, doc)).toBe(true);
     expect(matches(parseQuery('-channel:x source:archive')!, doc)).toBe(false);
-    expect(matches(parseQuery('channel:x | url:tiktok')!, doc)).toBe(true);
+    expect(matches(parseQuery('channel:x | path:tiktok')!, doc)).toBe(true);
   });
 
   it('searches any field with any:, and the source with source:', () => {

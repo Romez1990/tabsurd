@@ -11,6 +11,7 @@ export { OverrideField } from './OverrideField';
 export { useListPosition, usePaging } from './Paging';
 export { type PageLoader, useServerPaging } from './ServerPaging';
 export { SMART_SEARCH_HINT, SMART_TIME_HINT, SmartHint } from './SmartHint';
+export { SmartSearch, SmartSort } from './SmartSearch';
 export { ServiceDown } from './service-down';
 export { useSharedAction } from './shared-action';
 export { Thumbnail } from './Thumbnail';

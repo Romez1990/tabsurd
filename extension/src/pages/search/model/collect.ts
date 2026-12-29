@@ -159,7 +159,7 @@ async function openTabs(query: Condition): Promise<Found[]> {
 }
 
 function tabDoc(source: Source, title: string, url: string, group?: string): SearchDoc {
-  return { source, name: title, url, group };
+  return { source, name: title, path: url, group };
 }
 
 async function savedTabs(query: Condition): Promise<Found[]> {
