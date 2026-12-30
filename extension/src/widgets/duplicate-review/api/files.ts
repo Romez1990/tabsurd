@@ -103,3 +103,9 @@ export async function resumeMerge(key: number, action: RecoveryAction, path = ''
   });
   if (!response.ok) throw new Error(serviceErrorText(response.status, error));
 }
+
+export async function previewMerge(body: Decision) {
+  const { data, error, response } = await (await client()).POST('/api/duplicates/preview', { body });
+  if (!data) throw new Error(serviceErrorText(response.status, error));
+  return data;
+}

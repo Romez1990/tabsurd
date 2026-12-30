@@ -14,7 +14,7 @@ import Typography from '@mui/material/Typography';
 import { useContext, useEffect, useState } from 'react';
 import { pickFolder } from '@/entities/download';
 import { errorText, playbackMenu } from '@/shared/lib';
-import { AsyncButton, OverrideField, Thumbnail } from '@/shared/ui';
+import { AsyncButton, MergeConfirmation, OverrideField, QueueImpact, Thumbnail } from '@/shared/ui';
 import {
   asDate,
   baseName,
@@ -28,19 +28,13 @@ import {
   loadRelated,
   openReviewFile,
   picture,
+  previewMerge,
   quality,
   searchFiles,
   sizeOf,
   stem,
 } from '../api/files';
-import {
-  automaticCensored,
-  type CensoredVersion,
-  censoredPath,
-  groupCensored,
-  isKept,
-  suffixError,
-} from '../model/censored';
+import { automaticCensored, type CensoredVersion, groupCensored, isKept, suffixError } from '../model/censored';
 import { durationColor } from '../model/duration';
 import { mergeSympathy } from '../model/sympathy';
 import { initialSource, versionBadge } from '../model/version';
@@ -165,7 +159,8 @@ export function DuplicateReview({
   function change(k: Field, s?: string) {
     override((prev) => ({ ...prev, [k]: s }));
   }
-  async function submit(action: Decision['action']) {
+  const [plan, showPlan] = useState<Awaited<ReturnType<typeof previewMerge>>>();
+  async function submit(action: Decision['action'], confirm = false) {
     const used = Object.fromEntries(
       fields.map((k) => [k, k === 'sympathy' && sources.sympathy === 0 ? 0 : file(k).id]),
     );
@@ -181,35 +176,13 @@ export function DuplicateReview({
       };
       if (action === 'merge') {
         if (invalid) return;
-        const destination = await decide({ ...request, action: 'preview' });
-        for (const item of related) {
-          const kept = related.find((x) => x.source === item.version);
-          if (!kept) return;
-          const dest = censoredPath(destination, kept);
-          if (item.source !== kept.source) {
-            if (
-              !window.confirm(
-                `Объединить цензурированную версию и переместить её в корзину?\n${item.source}\nОстанется содержимое ${kept.source}\nИтоговый путь: ${dest}`,
-              )
-            )
-              return;
-          } else if (
-            item.source !== dest &&
-            !window.confirm(`Переместить цензурированную версию?\n${item.source}\n→ ${dest}`)
-          )
-            return;
-        }
-        if (destination !== version.path && !window.confirm(`Переместить файл?\n${version.path}\n→ ${destination}`))
+        if (!confirm) {
+          showPlan(await previewMerge(request));
           return;
-        for (const f of chosen) {
-          if (
-            f.id !== version.id &&
-            !window.confirm(
-              `Переместить в корзину после объединения?\n${f.path}\n\nОстанется ${destination}\n\nИзменения применятся после всех подтверждений.`,
-            )
-          )
-            return;
         }
+        if (!plan) return;
+        request.confirmation = plan.confirmation;
+        showPlan(undefined);
       }
       await decide(request);
       if (action === 'merge')
@@ -227,6 +200,14 @@ export function DuplicateReview({
   }
   return (
     <Dialog open fullWidth maxWidth="xl" onClose={() => !busy && close()}>
+      {plan && (
+        <MergeConfirmation
+          plan={plan}
+          busy={busy}
+          cancel={() => showPlan(undefined)}
+          accept={() => submit('merge', true)}
+        />
+      )}
       <DialogTitle>Объединить · {caption(group)}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
@@ -327,6 +308,36 @@ export function DuplicateReview({
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <th>Очередь</th>
+                  {group.files.map((f) => (
+                    <td key={f.id}>
+                      {f.jobs?.length ? f.jobs.map((j) => <QueueImpact job={j} key={j.queue + j.id} />) : '—'}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th>После объединения</th>
+                  {group.files.map((f) => (
+                    <td key={f.id}>
+                      {!hasVersion || !ids.includes(f.id)
+                        ? '—'
+                        : f.id === version.id
+                          ? f.jobs?.length
+                            ? 'Сохранить задачи'
+                            : 'Сохранить файл'
+                          : f.jobs?.length
+                            ? f.jobs.map((j) => (
+                                <div key={j.queue + j.id}>
+                                  {j.queue === 'downloads' && j.kind !== 'redownload'
+                                    ? 'Дубликат → в корзину'
+                                    : 'Отмена'}
+                                </div>
+                              ))
+                            : 'В корзину Windows'}
+                    </td>
+                  ))}
+                </tr>
                 {fields.map((k) => {
                   if (k === 'sympathy' && !sympathyField.visible) return null;
                   const initial =

@@ -393,6 +393,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/files/{file_id}/merge/preview:
+    post:
+      tags:
+      - files
+      summary: Preview Merge Video
+      operationId: preview_merge_video
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MergePreview'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/files/{file_id}/merge:
     post:
       tags:
@@ -2107,6 +2141,33 @@ paths:
                   $ref: '#/components/schemas/RelatedChoice'
                 type: array
                 title: Response Duplicate Related
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/duplicates/preview:
+    post:
+      tags:
+      - duplicates
+      summary: Preview Merge
+      operationId: preview_merge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MergePreview'
         '422':
           description: Validation Error
           content:
@@ -5585,6 +5646,12 @@ components:
       title: CookiesRequest
     Copy:
       properties:
+        jobs:
+          items:
+            $ref: '#/components/schemas/Impact'
+          type: array
+          title: Jobs
+          default: []
         path:
           type: string
           title: Path
@@ -5728,6 +5795,11 @@ components:
       title: DaySecondsModel
     Decision:
       properties:
+        confirmation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Confirmation
         related:
           items:
             $ref: '#/components/schemas/RelatedChoice'
@@ -6769,6 +6841,50 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    Impact:
+      properties:
+        queue:
+          type: string
+          enum:
+          - downloads
+          - recompress
+          title: Queue
+        id:
+          type: integer
+          title: Id
+        group_id:
+          type: integer
+          title: Group Id
+        kind:
+          type: string
+          title: Kind
+        state:
+          type: string
+          title: State
+        path:
+          type: string
+          title: Path
+        revision:
+          type: integer
+          title: Revision
+        action:
+          type: string
+          enum:
+          - keep
+          - duplicate
+          - cancel
+          title: Action
+      type: object
+      required:
+      - queue
+      - id
+      - group_id
+      - kind
+      - state
+      - path
+      - revision
+      - action
+      title: Impact
     InterestModel:
       properties:
         replay:
@@ -7071,8 +7187,54 @@ components:
       - groups
       - jobs
       title: MatchingSelection
+    MergePreview:
+      properties:
+        jobs:
+          items:
+            $ref: '#/components/schemas/Impact'
+          type: array
+          title: Jobs
+        permanent:
+          items:
+            type: string
+          type: array
+          title: Permanent
+        recycle:
+          items:
+            type: string
+          type: array
+          title: Recycle
+        moves:
+          additionalProperties:
+            type: string
+          type: object
+          title: Moves
+        confirmation:
+          type: string
+          title: Confirmation
+        labels:
+          additionalProperties:
+            items:
+              type: string
+            type: array
+          type: object
+          title: Labels
+          default: {}
+      type: object
+      required:
+      - jobs
+      - permanent
+      - recycle
+      - moves
+      - confirmation
+      title: MergePreview
     MergeRequest:
       properties:
+        confirmation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Confirmation
         other:
           type: integer
           title: Other

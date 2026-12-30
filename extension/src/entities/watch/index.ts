@@ -17,6 +17,7 @@ export {
   type NowPlaying,
   type PlaybackQueue,
   playerRemoval,
+  previewPlayerMerge,
   type QueueCommand,
   type QueueSource,
   queuePositions,

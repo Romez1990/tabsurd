@@ -108,11 +108,28 @@ export async function makeMainReupload(fileId: number, site: string, videoId: st
 }
 
 /** «Отметить как перезалив и объединить»: a confirmed duplicate, the other file goes to the Windows trash. */
-export async function mergeFiles(fileId: number, other: number, keep: 'this' | 'other'): Promise<void> {
+export async function previewPlayerMerge(
+  fileId: number,
+  other: number,
+  keep: 'this' | 'other',
+): Promise<S['MergePreview']> {
+  return unwrap(
+    await (await client()).POST('/api/files/{file_id}/merge/preview', {
+      params: { path: { file_id: fileId } },
+      body: { other, keep },
+    }),
+  );
+}
+export async function mergeFiles(
+  fileId: number,
+  other: number,
+  keep: 'this' | 'other',
+  confirmation: string,
+): Promise<void> {
   done(
     await (await client()).POST('/api/files/{file_id}/merge', {
       params: { path: { file_id: fileId } },
-      body: { other, keep },
+      body: { other, keep, confirmation },
     }),
   );
 }

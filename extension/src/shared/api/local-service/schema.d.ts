@@ -164,6 +164,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files/{file_id}/merge/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Merge Video */
+        post: operations["preview_merge_video"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{file_id}/merge": {
         parameters: {
             query?: never;
@@ -1049,6 +1066,23 @@ export interface paths {
          * @description List linked versions for individual confirmation.
          */
         post: operations["duplicate_related"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/duplicates/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Merge */
+        post: operations["preview_merge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2529,6 +2563,11 @@ export interface components {
         };
         /** Copy */
         Copy: {
+            /**
+             * Jobs
+             * @default []
+             */
+            jobs: components["schemas"]["Impact"][];
             /** Path */
             path: string;
             /** Id */
@@ -2623,6 +2662,8 @@ export interface components {
         };
         /** Decision */
         Decision: {
+            /** Confirmation */
+            confirmation?: string | null;
             /** Related */
             related?: components["schemas"]["RelatedChoice"][];
             /**
@@ -3259,6 +3300,31 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Impact */
+        Impact: {
+            /**
+             * Queue
+             * @enum {string}
+             */
+            queue: "downloads" | "recompress";
+            /** Id */
+            id: number;
+            /** Group Id */
+            group_id: number;
+            /** Kind */
+            kind: string;
+            /** State */
+            state: string;
+            /** Path */
+            path: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "keep" | "duplicate" | "cancel";
+        };
         /**
          * InterestModel
          * @description Coefficients of the interest score (watch_stats.md, section 5.3).
@@ -3482,8 +3548,32 @@ export interface components {
             /** Nearest */
             nearest?: number | null;
         };
+        /** MergePreview */
+        MergePreview: {
+            /** Jobs */
+            jobs: components["schemas"]["Impact"][];
+            /** Permanent */
+            permanent: string[];
+            /** Recycle */
+            recycle: string[];
+            /** Moves */
+            moves: {
+                [key: string]: string;
+            };
+            /** Confirmation */
+            confirmation: string;
+            /**
+             * Labels
+             * @default {}
+             */
+            labels: {
+                [key: string]: string[];
+            };
+        };
         /** MergeRequest */
         MergeRequest: {
+            /** Confirmation */
+            confirmation?: string | null;
             /**
              * Other
              * @description The file id of the other video
@@ -7355,6 +7445,41 @@ export interface operations {
             };
         };
     };
+    preview_merge_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     merge_videos: {
         parameters: {
             query?: never;
@@ -9796,6 +9921,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelatedChoice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_merge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergePreview"];
                 };
             };
             /** @description Validation Error */

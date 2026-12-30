@@ -7,37 +7,15 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
-import Link from '@mui/material/Link';
+
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { playerRemoval, type RemovalPlan } from '@/entities/watch';
-import { browser } from '@/shared/browser';
-import { errorText } from '@/shared/lib';
-import { usePendingAction } from '@/shared/ui';
-import { toggleVersion } from '../model/removal';
 
-const kinds: Record<string, string> = {
-  video: 'Скачивание',
-  channel: 'Канал',
-  subscription: 'Подписка',
-  redownload: 'Перескачивание',
-  recompress: 'Сжатие',
-};
-const states: Record<string, string> = {
-  queued: 'В очереди',
-  paused: 'На паузе',
-  downloading: 'Скачивание',
-  checking_music: 'Проверка музыки',
-  checking_duplicates: 'Проверка дубликатов',
-  compression_queued: 'В очереди сжатия',
-  compressing: 'Сжатие',
-  running: 'Сжатие',
-  original_waiting: 'Ждёт «Готово»',
-  decision_waiting: 'Ждёт решения',
-  done: 'Готово',
-  error: 'Ошибка',
-};
+import { errorText } from '@/shared/lib';
+import { FileLabel, QueueImpact, usePendingAction } from '@/shared/ui';
+import { toggleVersion } from '../model/removal';
 
 /** Keep the confirmed target independent of VLC advancing to a different video. */
 export function RemovalDialog({
@@ -85,7 +63,7 @@ export function RemovalDialog({
                       onChange={() => update(toggleVersion(plan, path))}
                     />
                   }
-                  label={path}
+                  label={<span title={path}>{path.split(/[\\/]/).at(-1)}</span>}
                 />
               ))}
               {plan.original && (
@@ -102,14 +80,7 @@ export function RemovalDialog({
                 <Stack spacing={0.5}>
                   <Typography variant="subtitle2">Будут отменены задания</Typography>
                   {plan.jobs.map((job) => (
-                    <Link
-                      key={job.queue + job.id}
-                      target="_blank"
-                      rel="noopener"
-                      href={`${browser.runtime.getURL('/app.html')}#${job.queue}?job=${job.id}`}
-                    >
-                      {kinds[job.kind] ?? 'Задание'} · Группа №{job.group_id} · {states[job.state] ?? 'В обработке'}
-                    </Link>
+                    <QueueImpact job={job} key={job.queue + job.id} effect="Отмена" />
                   ))}
                 </Stack>
               )}
@@ -117,7 +88,9 @@ export function RemovalDialog({
                 <Alert severity="warning">
                   <Typography variant="subtitle2">Будут удалены безвозвратно</Typography>
                   {plan.permanent.map((path) => (
-                    <div key={path}>{path}</div>
+                    <div key={path}>
+                      <FileLabel path={path} others={[...plan.recycle, ...plan.permanent]} />
+                    </div>
                   ))}
                 </Alert>
               )}
@@ -126,7 +99,7 @@ export function RemovalDialog({
                   <Typography variant="subtitle2">В корзину Windows</Typography>
                   {plan.recycle.map((path) => (
                     <Typography variant="body2" key={path}>
-                      {path}
+                      <FileLabel path={path} others={[...plan.recycle, ...plan.permanent]} />
                     </Typography>
                   ))}
                 </Stack>
