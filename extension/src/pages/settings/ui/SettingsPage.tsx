@@ -12,7 +12,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { getQueueSettings, type QueueSettings, saveQueueSettings } from '@/entities/queue';
 import { useWindows } from '@/entities/window';
 import { BackgroundCheck } from '@/features/background-check';
@@ -402,18 +402,22 @@ function QueueSettingsForm({ guard }: { guard: ReturnType<typeof useSavingGuard>
       .then(setValue)
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
-  // The form of interest saves the same settings: what it changed meanwhile is read again, not overwritten.
-  const save = (next: QueueSettings) =>
-    guard
-      .track('queueSettings', async () =>
-        saveQueueSettings({
-          ...(await getQueueSettings()),
-          notify_every_minutes: next.notify_every_minutes,
-          strict_order: next.strict_order,
-        }),
-      )
-      .then(setValue)
-      .catch((e: unknown) => setError(errorText(e)));
+  // Serialize quick consecutive edits and merge just the changed field with the latest service settings.
+  const pending = useRef(Promise.resolve());
+  const save = (patch: Partial<QueueSettings>) => {
+    setValue((previous) => previous && { ...previous, ...patch });
+    const key = Object.keys(patch)[0]!;
+    return guard
+      .track(key, () => {
+        const request = pending.current.then(async () => {
+          await saveQueueSettings({ ...(await getQueueSettings()), ...patch });
+          setError('');
+        });
+        pending.current = request.catch((e: unknown) => setError(errorText(e)));
+        return request;
+      })
+      .catch(() => undefined);
+  };
   if (!value) return <Typography color={error ? 'error' : 'text.secondary'}>{error || '…'}</Typography>;
   return (
     <Stack spacing={1}>
@@ -424,13 +428,34 @@ function QueueSettingsForm({ guard }: { guard: ReturnType<typeof useSavingGuard>
         helperText="Как часто звучит уведомление, пока очереди нужно ваше решение"
         defaultValue={value.notify_every_minutes}
         onBlur={(e) =>
-          save({ ...value, notify_every_minutes: Math.min(1440, Math.max(1, Math.round(Number(e.target.value) || 1))) })
+          save({ notify_every_minutes: Math.min(1440, Math.max(1, Math.round(Number(e.target.value) || 1))) })
         }
         slotProps={{ htmlInput: { min: 1, max: 1440 } }}
         sx={{ width: 320 }}
       />
+      {(['download_margin_mb', 'compression_margin_mb'] as const).map((field) => (
+        <TextField
+          key={field}
+          type="number"
+          label={field === 'download_margin_mb' ? 'Запас места для скачивания, МБ' : 'Запас места для сжатия, МБ'}
+          helperText={
+            field === 'download_margin_mb'
+              ? 'Сверх двойного размера видео. Если размер неизвестен, принимаем его за 400 МБ'
+              : 'Сверх размера исходного файла'
+          }
+          defaultValue={value[field]}
+          onBlur={(event) => {
+            const amount = Number(event.target.value);
+            const margin = Number.isSafeInteger(amount) && amount >= 0 && event.target.value ? amount : value[field];
+            event.target.value = String(margin);
+            if (margin !== value[field]) save({ [field]: margin });
+          }}
+          slotProps={{ htmlInput: { min: 0, step: 1 } }}
+          sx={{ width: 320, maxWidth: '100%' }}
+        />
+      ))}
       <FormControlLabel
-        control={<Checkbox checked={value.strict_order} onChange={(_, on) => save({ ...value, strict_order: on })} />}
+        control={<Checkbox checked={value.strict_order} onChange={(_, on) => save({ strict_order: on })} />}
         label="Строгий порядок: ошибка или нужные куки у видео ставят на паузу всю очередь"
       />
       {error && <Typography color="error">{error}</Typography>}

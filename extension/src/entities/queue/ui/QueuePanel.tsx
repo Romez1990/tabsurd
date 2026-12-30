@@ -12,8 +12,9 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import type { LocalServiceSchemas } from '@/shared/api';
-import { AsyncIconButton, usePendingAction } from '@/shared/ui';
+import { AsyncButton, AsyncIconButton, usePendingAction } from '@/shared/ui';
 import { FILTER_TITLES, QUEUE_FILTERS, type QueueFilter } from '../model/address';
+import { formatSize } from '../model/format';
 
 /** Components shared by "Download queue" and "Compression queue" (docs/extension/queues.md, section 1). */
 
@@ -25,7 +26,6 @@ export type CounterKind = 'decision' | 'unread' | 'errors';
 /** Reasons the whole queue is paused (tidy-reel/docs/recompress.md, section 6.3). */
 const PAUSE_REASONS: Record<string, string> = {
   user: 'Пауза',
-  no_space: 'Кончилось место',
   error: 'Ошибка у видео',
   need_cookies: 'Нужны куки',
 };
@@ -46,7 +46,11 @@ export function QueuePanel({
   pause,
   remaining,
   onPause,
+  freezes = [],
+  onRunOnce,
 }: {
+  freezes: LocalServiceSchemas['Freeze'][] | undefined;
+  onRunOnce: (token: string) => void;
   pause: QueuePause | null;
   remaining: string;
   onPause: (paused: boolean) => void;
@@ -57,13 +61,30 @@ export function QueuePanel({
         <Chip
           size="small"
           color={pause ? (pause.reason === 'user' ? 'default' : 'warning') : 'primary'}
-          label={pause ? (PAUSE_REASONS[pause.reason] ?? pause.reason) : 'Идёт'}
+          label={pause ? (PAUSE_REASONS[pause.reason] ?? pause.reason) : freezes.length ? 'Ожидание места' : 'Идёт'}
         />
         <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
           {remaining}
         </Typography>
         <PauseButton paused={!!pause} onClick={() => onPause(!pause)} />
       </Stack>
+      {pause?.reason !== 'user' && freezes.length > 0 && (
+        <Stack spacing={1} sx={{ mt: 1 }} role="status">
+          {freezes.map((freeze) => (
+            <Typography key={freeze.token} variant="body2">
+              {freeze.operation === 'download' ? 'Скачивание заморожено' : 'Сжатие заморожено'}. На диске {freeze.drive}{' '}
+              свободно {formatSize(freeze.free_bytes)}, требуется {formatSize(freeze.required_bytes)}
+            </Typography>
+          ))}
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            {freezes.map((freeze) => (
+              <AsyncButton key={freeze.token} size="small" variant="outlined" onClick={() => onRunOnce(freeze.token)}>
+                {freeze.operation === 'download' ? 'Скачать одно видео' : 'Сжать одно видео'}
+              </AsyncButton>
+            ))}
+          </Stack>
+        </Stack>
+      )}
     </Paper>
   );
 }

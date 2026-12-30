@@ -40,6 +40,7 @@ import {
   queueView,
   readyShare,
   remainingText,
+  runOnce,
   sendMoves,
   useQueueAddress,
   useQueueSlice,
@@ -162,6 +163,8 @@ export function RecompressPage() {
                 {queue && (
                   <QueuePanel
                     pause={queue.pause}
+                    freezes={queue.freezes}
+                    onRunOnce={(token) => run(() => runOnce(token))}
                     remaining={remainingText(queue.remaining, 'video')}
                     onPause={(paused) => run(() => pauseQueue(paused))}
                   />

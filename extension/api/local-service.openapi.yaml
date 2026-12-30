@@ -3406,6 +3406,36 @@ paths:
           description: A file is unavailable or cannot be selected
       security:
       - HTTPBearer: []
+  /api/queues/run-once:
+    post:
+      tags:
+      - attention
+      summary: Run Once
+      description: Allow one attempt for the frozen operation and job.
+      operationId: run_once
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunOnce'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '409':
+          description: Expired wait
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/attention/mute:
     post:
       tags:
@@ -8972,6 +9002,15 @@ components:
       required:
       - reuploads
       title: ReuploadsResponse
+    RunOnce:
+      properties:
+        token:
+          type: string
+          title: Token
+      type: object
+      required:
+      - token
+      title: RunOnce
     ScoreModel:
       properties:
         engagement:
@@ -9263,6 +9302,16 @@ components:
         7.6).
     SettingsModel:
       properties:
+        download_margin_mb:
+          type: integer
+          minimum: 0.0
+          title: Download Margin Mb
+          default: 500
+        compression_margin_mb:
+          type: integer
+          minimum: 0.0
+          title: Compression Margin Mb
+          default: 200
         notify_every_minutes:
           type: integer
           maximum: 1440.0
@@ -9304,6 +9353,16 @@ components:
       title: SettingsModel
     SettingsResponse:
       properties:
+        download_margin_mb:
+          type: integer
+          minimum: 0.0
+          title: Download Margin Mb
+          default: 500
+        compression_margin_mb:
+          type: integer
+          minimum: 0.0
+          title: Compression Margin Mb
+          default: 200
         notify_every_minutes:
           type: integer
           maximum: 1440.0
@@ -10623,7 +10682,7 @@ components:
           title: Queue
           type: string
         reason:
-          description: no_space, error or need_cookies
+          description: error or need_cookies
           title: Reason
           type: string
         text:
@@ -10883,6 +10942,11 @@ components:
     DownloadQueueModel:
       description: 'The header of the queue: sent whole in every message (local_service.md, section 7.7).'
       properties:
+        freezes:
+          items:
+            $ref: '#/components/schemas/Freeze'
+          title: Freezes
+          type: array
         pause:
           anyOf:
           - $ref: '#/components/schemas/PauseModel'
@@ -11084,6 +11148,30 @@ components:
       required:
       - error
       title: ErrorMessage
+      type: object
+    Freeze:
+      properties:
+        operation:
+          $ref: '#/components/schemas/Operation'
+        drive:
+          title: Drive
+          type: string
+        free_bytes:
+          title: Free Bytes
+          type: integer
+        required_bytes:
+          title: Required Bytes
+          type: integer
+        token:
+          title: Token
+          type: string
+      required:
+      - operation
+      - drive
+      - free_bytes
+      - required_bytes
+      - token
+      title: Freeze
       type: object
     GroupState:
       enum:
@@ -11385,6 +11473,12 @@ components:
       - preview
       title: NowPlayingVideo
       type: object
+    Operation:
+      enum:
+      - download
+      - compress
+      - recompress
+      type: string
     PageQueueStage:
       enum:
       - download
@@ -11486,7 +11580,7 @@ components:
     PauseModel:
       properties:
         reason:
-          description: user (the user paused it) or no_space (the disk is full)
+          description: user, error or need_cookies
           title: Reason
           type: string
         since:
@@ -11924,6 +12018,11 @@ components:
     RecompressQueueModel:
       description: 'The header of the queue: sent whole in every message (local_service.md, section 7.7).'
       properties:
+        freezes:
+          items:
+            $ref: '#/components/schemas/Freeze'
+          title: Freezes
+          type: array
         pause:
           anyOf:
           - $ref: '#/components/schemas/PauseModel'

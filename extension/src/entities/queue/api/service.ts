@@ -41,3 +41,9 @@ export async function addAnnotation(queue: 'downloads' | 'recompress', jobId: nu
   });
   if (!response.ok) throw new Error(serviceErrorText(response.status, error));
 }
+
+/** Grant one attempt to the worker and job identified by this wait. */
+export async function runOnce(token: string): Promise<void> {
+  const { response, error } = await (await client()).POST('/api/queues/run-once', { body: { token } });
+  if (!response.ok) throw new Error(serviceErrorText(response.status, error));
+}

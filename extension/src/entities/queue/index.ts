@@ -1,4 +1,4 @@
-export { getQueueSettings, muteAttention, type QueueSettings, saveQueueSettings } from './api/service';
+export { getQueueSettings, muteAttention, type QueueSettings, runOnce, saveQueueSettings } from './api/service';
 export type { QueueFilter } from './model/address';
 export { queueView } from './model/address';
 export { type AttentionCase, type AttentionSnapshot, saveAttention, useAttention } from './model/attention-store';

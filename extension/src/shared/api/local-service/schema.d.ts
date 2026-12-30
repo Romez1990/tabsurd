@@ -1620,6 +1620,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queues/run-once": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Once
+         * @description Allow one attempt for the frozen operation and job.
+         */
+        post: operations["run_once"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attention/mute": {
         parameters: {
             query?: never;
@@ -4701,6 +4721,11 @@ export interface components {
              */
             reuploads: components["schemas"]["ReuploadModel"][];
         };
+        /** RunOnce */
+        RunOnce: {
+            /** Token */
+            token: string;
+        };
         /** ScoreModel */
         ScoreModel: {
             /** Engagement */
@@ -4872,6 +4897,16 @@ export interface components {
         /** SettingsModel */
         SettingsModel: {
             /**
+             * Download Margin Mb
+             * @default 500
+             */
+            download_margin_mb: number;
+            /**
+             * Compression Margin Mb
+             * @default 200
+             */
+            compression_margin_mb: number;
+            /**
              * Notify Every Minutes
              * @description How often the notification rings
              */
@@ -4900,6 +4935,16 @@ export interface components {
         };
         /** SettingsResponse */
         SettingsResponse: {
+            /**
+             * Download Margin Mb
+             * @default 500
+             */
+            download_margin_mb: number;
+            /**
+             * Compression Margin Mb
+             * @default 200
+             */
+            compression_margin_mb: number;
             /**
              * Notify Every Minutes
              * @description How often the notification rings
@@ -5701,7 +5746,7 @@ export interface components {
             queue: string;
             /**
              * Reason
-             * @description no_space, error or need_cookies
+             * @description error or need_cookies
              */
             reason: string;
             /** Text */
@@ -5865,6 +5910,8 @@ export interface components {
          * @description The header of the queue: sent whole in every message (local_service.md, section 7.7).
          */
         DownloadQueueModel: {
+            /** Freezes */
+            freezes?: components["schemas"]["Freeze"][];
             /** @description The pause of the whole queue, None — it goes */
             pause: components["schemas"]["PauseModel"] | null;
             /** Filter Counts */
@@ -6000,6 +6047,18 @@ export interface components {
              * @description A message the service did not understand
              */
             error: string;
+        };
+        /** Freeze */
+        Freeze: {
+            operation: components["schemas"]["Operation"];
+            /** Drive */
+            drive: string;
+            /** Free Bytes */
+            free_bytes: number;
+            /** Required Bytes */
+            required_bytes: number;
+            /** Token */
+            token: string;
         };
         /**
          * GroupState
@@ -6202,6 +6261,8 @@ export interface components {
             preview: string | null;
         };
         /** @enum {string} */
+        Operation: "download" | "compress" | "recompress";
+        /** @enum {string} */
         PageQueueStage: "download" | "compression" | "original_waiting";
         /** PageStatusChange */
         PageStatusChange: {
@@ -6253,7 +6314,7 @@ export interface components {
         PauseModel: {
             /**
              * Reason
-             * @description user (the user paused it) or no_space (the disk is full)
+             * @description user, error or need_cookies
              */
             reason: string;
             /** Since */
@@ -6552,6 +6613,8 @@ export interface components {
          * @description The header of the queue: sent whole in every message (local_service.md, section 7.7).
          */
         RecompressQueueModel: {
+            /** Freezes */
+            freezes?: components["schemas"]["Freeze"][];
             /** @description The pause of the whole queue, None — it goes */
             pause: components["schemas"]["PauseModel"] | null;
             /** Filter Counts */
@@ -11537,6 +11600,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    run_once: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunOnce"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expired wait */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
