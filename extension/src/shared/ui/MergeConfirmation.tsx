@@ -20,6 +20,7 @@ export function MergeConfirmation({
   accept: () => Promise<void>;
   busy?: boolean;
 }) {
+  const sources = [...Object.keys(plan.moves), ...plan.permanent, ...plan.recycle];
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={() => !busy && cancel()}>
       <DialogTitle>Подтвердить объединение</DialogTitle>
@@ -30,7 +31,7 @@ export function MergeConfirmation({
             const [left = a, right = b] = plan.labels?.[a] ?? [a, b];
             return a === b ? (
               <div key={a}>
-                <FileLabel path={a} others={Object.values(plan.moves)} />
+                <FileLabel path={a} others={sources} />
               </div>
             ) : (
               <div key={a}>
@@ -43,7 +44,7 @@ export function MergeConfirmation({
               Удалить безвозвратно · {plan.permanent.length}
               {plan.permanent.map((path) => (
                 <div key={path}>
-                  <FileLabel path={path} others={[...plan.permanent, ...plan.recycle]} />
+                  <FileLabel path={path} others={sources} />
                 </div>
               ))}
             </Alert>
@@ -53,7 +54,7 @@ export function MergeConfirmation({
               В корзину Windows · {plan.recycle.length}
               {plan.recycle.map((path) => (
                 <div key={path}>
-                  <FileLabel path={path} others={[...plan.permanent, ...plan.recycle]} />
+                  <FileLabel path={path} others={sources} />
                 </div>
               ))}
             </div>
@@ -63,7 +64,7 @@ export function MergeConfirmation({
               <Typography variant="subtitle2">Изменения в очередях</Typography>
               {plan.jobs.map((j) => (
                 <Stack key={j.queue + j.id} direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                  <FileLabel path={j.path} others={plan.jobs.map((item) => item.path)} />
+                  <FileLabel path={j.path} others={sources} />
                   <QueueImpact
                     job={j}
                     key={j.queue + j.id}
