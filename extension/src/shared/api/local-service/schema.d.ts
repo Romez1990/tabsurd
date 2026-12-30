@@ -181,6 +181,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files/{file_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Player Video
+         * @description Preview or confirm removal of the selected versions and cancellation of related work.
+         */
+        post: operations["remove_player_video"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{file_id}": {
         parameters: {
             query?: never;
@@ -4432,6 +4452,46 @@ export interface components {
              */
             approximate: boolean;
         };
+        /** RemovalJob */
+        RemovalJob: {
+            /**
+             * Queue
+             * @enum {string}
+             */
+            queue: "downloads" | "recompress";
+            /** Id */
+            id: number;
+            /** Group Id */
+            group_id: number;
+            /** Kind */
+            kind: string;
+            /** State */
+            state: string;
+        };
+        /** RemovalPlan */
+        RemovalPlan: {
+            /** Original */
+            original: string | null;
+            /** Videos */
+            videos: string[];
+            /** Selected */
+            selected: string[];
+            /** Permanent */
+            permanent: string[];
+            /** Recycle */
+            recycle: string[];
+            /** Jobs */
+            jobs: components["schemas"]["RemovalJob"][];
+            /** Confirmation */
+            confirmation: string;
+        };
+        /** RemovalRequest */
+        RemovalRequest: {
+            /** Selected */
+            selected?: string[] | null;
+            /** Confirmation */
+            confirmation?: string | null;
+        };
         /**
          * ReportThresholdsModel
          * @description Thresholds of the reports of the viewing pages (watch_stats.md, section 5.5).
@@ -7333,6 +7393,69 @@ export interface operations {
             };
             /** @description The file was not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_player_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalPlan"];
+                };
+            };
+            /** @description Wrong key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not the connected extension */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Removal plan changed or unavailable */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

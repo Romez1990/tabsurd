@@ -429,6 +429,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/files/{file_id}/removal:
+    post:
+      tags:
+      - files
+      summary: Remove Player Video
+      description: Preview or confirm removal of the selected versions and cancellation of related work.
+      operationId: remove_player_video
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: file_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: File Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemovalRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemovalPlan'
+        '401':
+          description: Wrong key
+        '403':
+          description: Not the connected extension
+        '404':
+          description: The file was not found
+        '409':
+          description: Removal plan changed or unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/files/{file_id}:
     delete:
       tags:
@@ -8513,6 +8556,95 @@ components:
       - count
       title: RemainingModel
       description: What is left of a group, a job or a whole queue (recompress.md, section 2.12.1).
+    RemovalJob:
+      properties:
+        queue:
+          type: string
+          enum:
+          - downloads
+          - recompress
+          title: Queue
+        id:
+          type: integer
+          title: Id
+        group_id:
+          type: integer
+          title: Group Id
+        kind:
+          type: string
+          title: Kind
+        state:
+          type: string
+          title: State
+      type: object
+      required:
+      - queue
+      - id
+      - group_id
+      - kind
+      - state
+      title: RemovalJob
+    RemovalPlan:
+      properties:
+        original:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Original
+        videos:
+          items:
+            type: string
+          type: array
+          title: Videos
+        selected:
+          items:
+            type: string
+          type: array
+          title: Selected
+        permanent:
+          items:
+            type: string
+          type: array
+          title: Permanent
+        recycle:
+          items:
+            type: string
+          type: array
+          title: Recycle
+        jobs:
+          items:
+            $ref: '#/components/schemas/RemovalJob'
+          type: array
+          title: Jobs
+        confirmation:
+          type: string
+          title: Confirmation
+      type: object
+      required:
+      - original
+      - videos
+      - selected
+      - permanent
+      - recycle
+      - jobs
+      - confirmation
+      title: RemovalPlan
+    RemovalRequest:
+      properties:
+        selected:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Selected
+        confirmation:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Confirmation
+      type: object
+      title: RemovalRequest
     ReportThresholdsModel:
       properties:
         opened_min_opens:

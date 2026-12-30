@@ -35,7 +35,6 @@ import {
   removeMoment,
   SympathySlider,
   showFile,
-  trashFile,
   type VideoCard,
   type WatchMap,
 } from '@/entities/watch';
@@ -66,6 +65,7 @@ export function PlayerPanel({
   reload,
   tabButton,
   error: controlError,
+  onRemove,
   onResize,
   onCollapse,
   onClose,
@@ -75,6 +75,7 @@ export function PlayerPanel({
   reload: (previewChanged?: boolean) => void;
   tabButton: ReactNode;
   error: string;
+  onRemove: (id: number) => Promise<void>;
   /** The watch map, kept fresh by the player while the video plays (section 3.1). */
   map: WatchMap | null | undefined;
   preview: string | null | undefined;
@@ -255,9 +256,7 @@ export function PlayerPanel({
             fileId={fileId}
             sympathy={card?.video.sympathy ?? null}
             onShow={(id) => run(() => showFile(id))}
-            onTrash={(id) =>
-              window.confirm('Отправить файл в корзину Windows?') && run(() => trashFile(id), 'Файл в корзине Windows')
-            }
+            onTrash={onRemove}
             onLike={videoId === null ? null : (sympathy) => run(() => likeVideo(videoId, sympathy))}
             onDialog={setDialog}
           />
@@ -431,7 +430,7 @@ function NoData() {
 }
 
 /**
- * The actions in a row: «Показать в папке», «В корзину» and the heart, then the text buttons (section 3.5).
+ * The actions in a row: «Показать в папке», «Удалить» and the heart, then the text buttons (section 3.5).
  * The slider is a row of its own above them: always while the sympathy is set, else by the heart; a new video starts
  * by its own sympathy, as the panel gives it a new key.
  */
@@ -470,9 +469,9 @@ function Actions({
                 <FolderOpenIcon />
               </AsyncIconButton>
             </Tooltip>
-            <Tooltip title="В корзину">
+            <Tooltip title="Удалить">
               <AsyncIconButton
-                aria-label="В корзину"
+                aria-label="Удалить"
                 onClick={() => onTrash(fileId)}
                 sx={{
                   borderRadius: 1,

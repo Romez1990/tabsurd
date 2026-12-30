@@ -7,7 +7,7 @@ import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
-import { type Playing, queueEvents, seekPlayer, stepPlayer } from '@/entities/watch';
+import { type Playing, playerRemoval, queueEvents, type RemovalPlan, seekPlayer, stepPlayer } from '@/entities/watch';
 import { seekTab, showTab, useTabOpen } from '@/features/watch-tracking';
 import { serviceOrigin } from '@/shared/api';
 import { useSettings } from '@/shared/config';
@@ -18,6 +18,7 @@ import { usePlaying } from '../model/playing';
 import type { PlayerControl } from './controls';
 import { PlayerPanel } from './PlayerPanel';
 import { QueueHost } from './QueueView';
+import { RemovalDialog } from './RemovalDialog';
 
 const MINI_WIDTH = 340;
 
@@ -33,6 +34,7 @@ function ConnectedPlayer({ port }: { port: number }) {
   const { shared, position, send } = usePlaying();
   const video = shared?.video;
   const isTabOpen = useTabOpen(video?.tabId ?? null, video?.url ?? null);
+  const [removal, setRemoval] = useState<{ id: number; plan: RemovalPlan } | null>(null);
   const [error, setError] = useState('');
   return (
     <QueueHost
@@ -42,6 +44,17 @@ function ConnectedPlayer({ port }: { port: number }) {
       controls={null}
     >
       {renderPlayer()}
+      {removal && (
+        <RemovalDialog
+          fileId={removal.id}
+          initial={removal.plan}
+          onClose={() => setRemoval(null)}
+          onDone={() => {
+            setRemoval(null);
+            if (video?.videoId != null) send({ refresh: video.videoId, previewChanged: true });
+          }}
+        />
+      )}
     </QueueHost>
   );
   function renderPlayer() {
@@ -81,6 +94,14 @@ function ConnectedPlayer({ port }: { port: number }) {
           map={live?.map}
           preview={preview}
           error={error}
+          onRemove={async (id) => {
+            try {
+              setError('');
+              setRemoval({ id, plan: await playerRemoval(id) });
+            } catch (e) {
+              report(e);
+            }
+          }}
           control={control}
           width={panel.width}
           tabButton={

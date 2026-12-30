@@ -86,9 +86,16 @@ export async function showFile(fileId: number): Promise<void> {
   done(await (await client()).POST('/api/files/{file_id}/show', { params: { path: { file_id: fileId } } }));
 }
 
-/** «В корзину»: the file goes to the Windows trash; VLC goes to the next video or stops. */
-export async function trashFile(fileId: number): Promise<void> {
-  done(await (await client()).DELETE('/api/files/{file_id}', { params: { path: { file_id: fileId } } }));
+export type RemovalPlan = S['RemovalPlan'];
+
+/** Omitting confirmation only previews the current consequences. */
+export async function playerRemoval(fileId: number, body: S['RemovalRequest'] = {}): Promise<RemovalPlan> {
+  return unwrap(
+    await (await client()).POST('/api/files/{file_id}/removal', {
+      params: { path: { file_id: fileId } },
+      body,
+    }),
+  );
 }
 
 export async function makeMainReupload(fileId: number, site: string, videoId: string): Promise<void> {
